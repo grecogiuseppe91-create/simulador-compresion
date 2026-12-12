@@ -1,0 +1,14 @@
+:root { font-family: system-ui, sans-serif; font-size: 14px; color: #1d1d1f; background: #fafafa; }
+header { padding: 12px 20px; border-bottom: 1px solid #ddd; background: #fff; }
+h1 { font-size: 18px; margin: 0 0 4px; }
+#estado { margin: 0 0 8px; color: #666; font-size: 12px; }
+nav button { border: 1px solid #ccc; background: #fff; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+nav button.activa { background: #1f6feb; color: #fff; border-color: #1f6feb; }
+main { padding: 16px 20px; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { border-bottom: 1px solid #eee; padding: 4px 8px; text-align: left; }
+form, #datos { display: grid; gap: 8px; max-width: 560px; }
+label { display: grid; gap: 2px; }
+dl { display: grid; grid-template-columns: max-content auto; gap: 4px 16px; }
+dd { margin: 0; font-variant-numeric: tabular-nums; }
+@media (prefers-color-scheme: dark) { :root { color: #eee; background: #1c1c1e; } header, table { background: #2c2c2e; } nav button { background: #2c2c2e; color: #eee; } }

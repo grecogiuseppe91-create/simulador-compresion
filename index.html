@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simulador de compresión</title>
+    <script type="module" src="/src/main.ts" defer></script>
+  </head>
+  <body>
+    <header>
+      <h1>Simulador de compresión</h1>
+      <p id="estado">Abriendo la base local…</p>
+      <nav>
+        <button data-vista="biblioteca" class="activa">Biblioteca</button>
+        <button data-vista="medicion">Nueva medición</button>
+        <button data-vista="simulacion">Simulación</button>
+        <button data-vista="datos">Datos</button>
+      </nav>
+    </header>
+    <main>
+      <section id="biblioteca">
+        <table><thead><tr><th>Material</th><th>Parámetro</th><th>Valor</th><th>IC 95 %</th><th>Síntesis</th><th>Mediciones</th></tr></thead><tbody id="tabla-biblioteca"></tbody></table>
+      </section>
+      <section id="medicion" hidden>
+        <form id="form-medicion">
+          <label>Material <select name="material_id" required></select></label>
+          <label>Parámetro <select name="parametro" required></select></label>
+          <label>Valor <input name="valor" type="number" step="any" required /></label>
+          <label>Incertidumbre típica u <input name="incertidumbre" type="number" step="any" min="0" /></label>
+          <label>n <input name="n" type="number" min="1" step="1" /></label>
+          <label>Fuente <select name="fuente_id" required></select></label>
+          <label>Nueva fuente (cita completa) <input name="cita" placeholder="Opcional: autor, año, título, revista" /></label>
+          <label>Notas <input name="notas" /></label>
+          <label><input name="aceptar" type="checkbox" checked /> Aceptar y usar en la biblioteca</label>
+          <button type="submit">Guardar medición</button>
+          <p id="msg-medicion"></p>
+        </form>
+      </section>
+      <section id="simulacion" hidden>
+        <label>Modo <select id="modo"><option value="mono">Monocapa</option><option value="bi">Bicapa</option><option value="tri">Tricapa</option><option value="tit">Tablet-in-tablet</option></select></label>
+        <button id="simular">Simular con la biblioteca actual</button>
+        <dl id="resultado"></dl>
+        <ul id="avisos"></ul>
+      </section>
+      <section id="datos" hidden>
+        <p id="version"></p>
+        <button id="exportar">Exportar instantánea de biblioteca</button>
+        <label>Importar instantánea <input id="importar" type="file" accept="application/json" /></label>
+        <label>URL de actualización <input id="url" placeholder="https://…/biblioteca.json" /></label>
+        <button id="actualizar">Buscar actualización</button>
+        <button id="copia">Hacer copia de seguridad</button>
+        <p id="msg-datos"></p>
+      </section>
+    </main>
+  </body>
+</html>
