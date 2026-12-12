@@ -1,8 +1,8 @@
 /* Conecta el motor (engine.js y defaults.js, módulos que se registran en globalThis) con la biblioteca
    de la base. Los valores de la base sustituyen en su sitio a los de SimData.LIB, de modo que
    DEFAULTS() y el resto del motor los usan sin cambios en su código. */
-import './defaults.js';
-import './engine.js';
+import '../../public/defaults.js';
+import '../../public/engine.js';
 
 type Lib = Record<string, Record<string, unknown>>;
 interface SimData { LIB: Lib; DEFAULTS: () => any; comp: (n: string, w: number) => any; }

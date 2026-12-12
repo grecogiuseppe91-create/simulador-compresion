@@ -17,3 +17,4 @@ export interface ValorBiblioteca {
   metodo_agreg: MetodoAgregacion; mediciones: string[]; actualizado_en: string;
 }
 export interface VersionBiblioteca { numero: number; sha256: string; origen: 'local' | 'descargada'; notas?: string | null; creado_en: string; }
+export interface Proyecto { id: string; nombre: string; estado: string; version_motor: string; creado_en: string; actualizado_en: string; }

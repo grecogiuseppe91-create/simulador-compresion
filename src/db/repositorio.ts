@@ -5,7 +5,7 @@ import type { Ejecutor, Valor } from './ejecutor';
 import { migrar } from './migrador';
 import { sintetizar } from './agregacion';
 import { ahoraISO, jsonCanonico, sha256Hex, uuidv7 } from './util';
-import type { Estado, Fuente, Material, Medicion, Metodo, NuevaMedicion, ValorBiblioteca, VersionBiblioteca } from './tipos';
+import type { Estado, Fuente, Proyecto, Material, Medicion, Metodo, NuevaMedicion, ValorBiblioteca, VersionBiblioteca } from './tipos';
 
 export interface Instantanea {
   formato: 'simulador-compresion/biblioteca';
@@ -36,6 +36,10 @@ export interface Repositorio {
   importarInstantanea(i: InstantaneaFirmada): Promise<{ nuevas: number }>;
   versionBiblioteca(): Promise<VersionBiblioteca | null>;
   copiaSeguridad(rutaDestino: string): Promise<void>;
+  guardarProyecto(nombre: string, estado: string, versionMotor: string): Promise<Proyecto>;
+  listarProyectos(): Promise<Omit<Proyecto, 'estado'>[]>;
+  cargarProyecto(id: string): Promise<Proyecto | null>;
+  borrarProyecto(id: string): Promise<void>;
 }
 
 const bool = (v: unknown): boolean => Number(v) === 1;
@@ -225,5 +229,31 @@ export class RepositorioLocal implements Repositorio {
   /* Copia coherente aunque la base esté abierta (VACUUM INTO, SQLite ≥ 3.27). El destino no debe existir. */
   async copiaSeguridad(rutaDestino: string): Promise<void> {
     await this.db.ejecutar('VACUUM INTO $1', [rutaDestino]);
+  }
+
+  /* Guarda el estado con un nombre; si ya existe un proyecto con ese nombre, lo sobrescribe. */
+  async guardarProyecto(nombre: string, estado: string, versionMotor: string): Promise<Proyecto> {
+    const autor = await this.usuarioLocal();
+    const ahora = ahoraISO();
+    const previo = await this.db.consultar<{ id: string; creado_en: string }>('SELECT id, creado_en FROM proyecto WHERE autor_id = $1 AND nombre = $2', [autor, nombre]);
+    const id = previo[0]?.id ?? uuidv7();
+    const creado = previo[0]?.creado_en ?? ahora;
+    await this.db.ejecutar(
+      `INSERT INTO proyecto (id, nombre, autor_id, estado, version_motor, creado_en, actualizado_en) VALUES ($1,$2,$3,$4,$5,$6,$7)
+       ON CONFLICT (id) DO UPDATE SET estado = excluded.estado, version_motor = excluded.version_motor, actualizado_en = excluded.actualizado_en`,
+      [id, nombre, autor, estado, versionMotor, creado, ahora]);
+    return { id, nombre, estado, version_motor: versionMotor, creado_en: creado, actualizado_en: ahora };
+  }
+
+  async listarProyectos(): Promise<Omit<Proyecto, 'estado'>[]> {
+    return this.db.consultar('SELECT id, nombre, version_motor, creado_en, actualizado_en FROM proyecto ORDER BY actualizado_en DESC');
+  }
+
+  async cargarProyecto(id: string): Promise<Proyecto | null> {
+    return (await this.db.consultar<Proyecto>('SELECT id, nombre, estado, version_motor, creado_en, actualizado_en FROM proyecto WHERE id = $1', [id]))[0] ?? null;
+  }
+
+  async borrarProyecto(id: string): Promise<void> {
+    await this.db.ejecutar('DELETE FROM proyecto WHERE id = $1', [id]);
   }
 }

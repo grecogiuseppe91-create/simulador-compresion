@@ -1,131 +1,126 @@
-import { appConfigDir, join } from '@tauri-apps/api/path';
+/* Puente asíncrono entre el simulador (ficheros de public/, sin modificar) y la base SQLite local.
+   - Siembra la base con la biblioteca del motor la primera vez y mantiene la caché que aplica escritorio-previo.js.
+   - Guarda los informes (Word, Excel) con el diálogo «Guardar como» del sistema.
+   - Añade a la cabecera el botón «Proyectos»: guardar y abrir formulaciones con nombre. */
+import '@fontsource/figtree/400.css';
+import '@fontsource/figtree/500.css';
+import '@fontsource/figtree/600.css';
+import '@fontsource/figtree/700.css';
+import { save } from '@tauri-apps/plugin-dialog';
+import { writeFile } from '@tauri-apps/plugin-fs';
 import { abrirBaseLocal } from './db/ejecutorTauri';
-import { RepositorioLocal, type InstantaneaFirmada } from './db/repositorio';
+import { RepositorioLocal } from './db/repositorio';
 import { sembrar } from './db/semilla';
-import { LIB_ORIGINAL, SimData, SimEngine, aplicarBiblioteca } from './motor/adaptador';
 
-const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
-const fmt = (x: unknown, d = 3) => (typeof x === 'number' && Number.isFinite(x) ? x.toLocaleString('es-ES', { maximumSignificantDigits: d + 1 }) : '—');
-function celda(tr: HTMLTableRowElement, texto: string) { const td = tr.insertCell(); td.textContent = texto; }
-function opcion(sel: HTMLSelectElement, valor: string, texto: string) { const o = document.createElement('option'); o.value = valor; o.textContent = texto; sel.append(o); }
+const CLAVE_ESTADO = 'simcomp-v1';          // clave con la que ui.js guarda el estado de la interfaz
+const CLAVE_CACHE = 'simcomp-biblioteca-cache';
+const VERSION_MOTOR = '1797002544-aba1';
 
-let repo: RepositorioLocal;
-
-async function pintarBiblioteca() {
-  const mats = new Map((await repo.listarMateriales()).map((m) => [m.id, m.nombre]));
-  const tb = $<HTMLTableSectionElement>('#tabla-biblioteca'); tb.replaceChildren();
-  for (const v of await repo.valoresBiblioteca()) {
-    const tr = tb.insertRow();
-    celda(tr, mats.get(v.material_id) ?? v.material_id); celda(tr, v.parametro); celda(tr, fmt(v.valor));
-    celda(tr, v.ic95_inf == null ? '—' : `${fmt(v.ic95_inf)} – ${fmt(v.ic95_sup)}`); celda(tr, v.metodo_agreg); celda(tr, String(v.mediciones.length));
+declare global {
+  interface Window {
+    SimData: { LIB: Record<string, Record<string, unknown>> };
+    __LIB_ORIGINAL: Record<string, Record<string, unknown>> | null;
+    __escritorioResolver: (api: { guardar(nombre: string, datos: Blob): Promise<{ status: string }> }) => void;
   }
-  aplicarBiblioteca(await repo.bibliotecaParaMotor());
 }
 
-async function pintarFormulario() {
-  const f = $<HTMLFormElement>('#form-medicion');
-  const sm = f.elements.namedItem('material_id') as HTMLSelectElement; sm.replaceChildren();
-  for (const m of await repo.listarMateriales()) opcion(sm, m.id, m.nombre);
-  const sf = f.elements.namedItem('fuente_id') as HTMLSelectElement; sf.replaceChildren();
-  opcion(sf, '', '(usar la nueva fuente)');
-  for (const x of await repo.listarFuentes()) opcion(sf, x.id, x.cita.slice(0, 90));
-  sf.required = false;
-  const sp = f.elements.namedItem('parametro') as HTMLSelectElement; sp.replaceChildren();
-  for (const p of await (repo as any).db.consultar('SELECT clave, descripcion, unidad FROM parametro ORDER BY clave') as { clave: string; descripcion: string; unidad: string }[])
-    opcion(sp, p.clave, `${p.clave}: ${p.descripcion} (${p.unidad})`);
+async function guardarArchivo(nombre: string, datos: Blob): Promise<{ status: string }> {
+  const ext = nombre.split('.').pop() ?? '';
+  const ruta = await save({ defaultPath: nombre, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+  if (!ruta) throw Object.assign(new Error('cancelada'), { code: 'declined' });
+  await writeFile(ruta, new Uint8Array(await datos.arrayBuffer()));
+  return { status: 'saved' };
 }
 
-async function guardarMedicion(e: Event) {
-  e.preventDefault();
-  const f = new FormData(e.target as HTMLFormElement);
-  const msg = $('#msg-medicion');
-  try {
-    let fuente = String(f.get('fuente_id') || '');
-    const cita = String(f.get('cita') || '').trim();
-    if (!fuente) {
-      if (!cita) throw new Error('indique una fuente existente o la cita de una nueva');
-      fuente = (await repo.crearFuente({ tipo: 'ensayo_propio', cita })).id;
+/* Mantiene la caché de la biblioteca. Si la base difiere de lo que el simulador cargó, actualiza la caché
+   y recarga una vez para que el simulador arranque con los valores de la base. */
+async function sincronizarBiblioteca(repo: RepositorioLocal): Promise<void> {
+  const lib = await repo.bibliotecaParaMotor();
+  const actual = window.SimData.LIB;
+  const distinto = Object.entries(lib).some(([nom, vals]) =>
+    !actual[nom] || Object.entries(vals).some(([k, v]) => actual[nom][k] !== v));
+  localStorage.setItem(CLAVE_CACHE, JSON.stringify(lib));
+  if (distinto && !sessionStorage.getItem('simcomp-recargado')) {
+    sessionStorage.setItem('simcomp-recargado', '1');
+    location.reload();
+  }
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...hijos: (Node | string)[]): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  Object.assign(e, props);
+  e.append(...hijos);
+  return e;
+}
+
+function panelProyectos(repo: RepositorioLocal) {
+  const dlg = el('dialog', { className: 'proyectos' });
+  dlg.style.cssText = 'min-width:460px;max-width:640px;border:1px solid var(--line,#ccc);border-radius:10px;padding:16px 20px;font:inherit;color:inherit;background:var(--bg,#fff)';
+  const lista = el('ul');
+  lista.style.cssText = 'list-style:none;padding:0;margin:8px 0 16px;max-height:50vh;overflow:auto';
+  const nombre = el('input', { placeholder: 'Nombre del proyecto', required: true });
+  nombre.style.cssText = 'flex:1;padding:6px 8px;font:inherit';
+  const msg = el('p', { role: 'status' });
+  msg.style.cssText = 'margin:8px 0 0;font-size:12px;opacity:.75';
+
+  async function pintar() {
+    lista.replaceChildren();
+    const ps = await repo.listarProyectos();
+    if (!ps.length) lista.append(el('li', {}, 'Todavía no hay proyectos guardados.'));
+    for (const p of ps) {
+      const abrir = el('button', { className: 'btn', type: 'button' }, 'Abrir');
+      abrir.onclick = async () => {
+        const pr = await repo.cargarProyecto(p.id); if (!pr) return;
+        localStorage.setItem(CLAVE_ESTADO, pr.estado);
+        location.reload();
+      };
+      const borrar = el('button', { className: 'btn ghost', type: 'button' }, 'Borrar');
+      borrar.onclick = async () => {
+        if (borrar.dataset.confirmar !== '1') { borrar.dataset.confirmar = '1'; borrar.textContent = '¿Seguro?'; return; }
+        await repo.borrarProyecto(p.id); await pintar();
+      };
+      const fecha = new Date(p.actualizado_en).toLocaleString('es-ES');
+      const li = el('li', {}, el('strong', {}, p.nombre), el('span', {}, ` · ${fecha} `), abrir, borrar);
+      li.style.cssText = 'display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line,#eee)';
+      lista.append(li);
     }
-    const num = (k: string) => (f.get(k) === '' || f.get(k) == null ? null : Number(f.get(k)));
-    const m = await repo.guardarMedicion({
-      material_id: String(f.get('material_id')), parametro: String(f.get('parametro')), valor: Number(f.get('valor')),
-      incertidumbre: num('incertidumbre'), n: num('n'), fuente_id: fuente, notas: String(f.get('notas') || '') || null,
-    });
-    if (f.get('aceptar')) await repo.revisar(m.id, 'aceptada', 'Aceptada por el usuario local');
-    msg.textContent = 'Medición guardada.';
-    await pintarBiblioteca(); await pintarFormulario();
-  } catch (err) { msg.textContent = `No se guardó: ${(err as Error).message}`; }
-}
-
-function simular() {
-  const S = SimData.DEFAULTS(); S.mode = ($('#modo') as HTMLSelectElement).value;
-  const R = SimEngine.compute(S);
-  const dl = $('#resultado'); dl.replaceChildren();
-  for (const [k, v] of [['Masa total (mg)', R.massTotal], ['Espesor (mm)', R.thick], ['Fracción sólida fuera de matriz', R.SFout], ['Fuerza de rotura (N)', R.Fbreak]] as [string, number][]) {
-    const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = fmt(v, 3); dl.append(dt, dd);
   }
-  const ul = $('#avisos'); ul.replaceChildren();
-  for (const w of R.warns as string[]) { const li = document.createElement('li'); li.textContent = w; ul.append(li); }
-}
 
-function descargar(nombre: string, texto: string) {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texto], { type: 'application/json' })); a.download = nombre; a.click();
-}
+  const guardar = el('button', { className: 'btn', type: 'submit' }, 'Guardar el estado actual');
+  const form = el('form', {}, nombre, guardar);
+  form.style.cssText = 'display:flex;gap:8px';
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const estado = localStorage.getItem(CLAVE_ESTADO);
+    if (!estado) { msg.textContent = 'No hay estado que guardar: modifique algún dato primero.'; return; }
+    await repo.guardarProyecto(nombre.value.trim(), estado, VERSION_MOTOR);
+    msg.textContent = `Proyecto «${nombre.value.trim()}» guardado en la base local.`;
+    nombre.value = '';
+    await pintar();
+  };
+  const cerrar = el('button', { className: 'btn ghost', type: 'button' }, 'Cerrar');
+  cerrar.onclick = () => dlg.close();
+  const cab = el('div', {}, el('h2', {}, 'Proyectos'), cerrar);
+  cab.style.cssText = 'display:flex;justify-content:space-between;align-items:center';
+  dlg.append(cab, lista, form, msg);
+  document.body.append(dlg);
 
-async function pintarVersion() {
-  const v = await repo.versionBiblioteca();
-  $('#version').textContent = v ? `Versión de biblioteca ${v.numero} (${v.origen}), SHA-256 ${v.sha256.slice(0, 12)}…` : 'Biblioteca inicial, sin versiones exportadas.';
-}
-
-async function importar(i: InstantaneaFirmada) {
-  const r = await repo.importarInstantanea(i);
-  $('#msg-datos').textContent = `Importadas ${r.nuevas} mediciones nuevas.`;
-  await pintarBiblioteca(); await pintarVersion();
+  const boton = el('button', { className: 'btn ghost', type: 'button' }, 'Proyectos');
+  boton.onclick = async () => { msg.textContent = ''; await pintar(); dlg.showModal(); };
+  document.querySelector('header .ctl')?.prepend(boton);
 }
 
 async function iniciar() {
-  repo = new RepositorioLocal(await abrirBaseLocal());
+  window.__escritorioResolver({ guardar: guardarArchivo });
+  const repo = new RepositorioLocal(await abrirBaseLocal());
   await repo.inicializar();
-  const sembrada = await (repo as any).db.consultar("SELECT valor FROM ajuste WHERE clave = 'semilla'");
-  if (!sembrada.length) {
-    await sembrar(repo, LIB_ORIGINAL as any);
-    await (repo as any).db.ejecutar("INSERT INTO ajuste (clave, valor) VALUES ('semilla', $1)", [new Date().toISOString()]);
+  const ej = (repo as unknown as { db: { consultar(s: string): Promise<unknown[]>; ejecutar(s: string, p?: unknown[]): Promise<void> } }).db;
+  if (!(await ej.consultar("SELECT valor FROM ajuste WHERE clave = 'semilla'")).length && window.__LIB_ORIGINAL) {
+    await sembrar(repo, window.__LIB_ORIGINAL as never);
+    await ej.ejecutar("INSERT INTO ajuste (clave, valor) VALUES ('semilla', $1)", [new Date().toISOString()]);
   }
-  const url = await (repo as any).db.consultar("SELECT valor FROM ajuste WHERE clave = 'url_biblioteca'");
-  ($('#url') as HTMLInputElement).value = url[0]?.valor ?? '';
-  $('#estado').textContent = `Base local en ${await appConfigDir()}`;
-  await pintarBiblioteca(); await pintarFormulario(); await pintarVersion();
+  panelProyectos(repo);
+  await sincronizarBiblioteca(repo);
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll<HTMLButtonElement>('nav button').forEach((b) => b.addEventListener('click', () => {
-    document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('activa', x === b));
-    document.querySelectorAll<HTMLElement>('main section').forEach((s) => { s.hidden = s.id !== b.dataset.vista; });
-  }));
-  $('#form-medicion').addEventListener('submit', guardarMedicion);
-  $('#simular').addEventListener('click', simular);
-  $('#exportar').addEventListener('click', async () => {
-    const i = await repo.exportarInstantanea();
-    descargar(`biblioteca-v${i.contenido.version}.json`, JSON.stringify(i, null, 1));
-    await pintarVersion();
-  });
-  $('#importar').addEventListener('change', async (e) => {
-    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
-    try { await importar(JSON.parse(await f.text())); } catch (err) { $('#msg-datos').textContent = `No se importó: ${(err as Error).message}`; }
-  });
-  $('#actualizar').addEventListener('click', async () => {
-    const url = ($('#url') as HTMLInputElement).value.trim();
-    try {
-      if (!url.startsWith('https://')) throw new Error('la URL debe empezar por https://');
-      await (repo as any).db.ejecutar("INSERT INTO ajuste (clave, valor) VALUES ('url_biblioteca', $1) ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor", [url]);
-      const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      await importar(await r.json());
-    } catch (err) { $('#msg-datos').textContent = `Sin actualización: ${(err as Error).message}`; }
-  });
-  $('#copia').addEventListener('click', async () => {
-    const destino = await join(await appConfigDir(), `copia-${new Date().toISOString().replace(/[:.]/g, '-')}.db`);
-    try { await repo.copiaSeguridad(destino); $('#msg-datos').textContent = `Copia guardada en ${destino}`; }
-    catch (err) { $('#msg-datos').textContent = `No se hizo la copia: ${(err as Error).message}`; }
-  });
-  iniciar().catch((err) => { $('#estado').textContent = `Error al abrir la base: ${(err as Error).message}`; });
-});
+iniciar().catch((e) => console.error('Base local no disponible:', e));

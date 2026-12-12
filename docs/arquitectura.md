@@ -16,6 +16,7 @@ Derivado de las mediciones aceptadas no sustituidas: valor único, media (IC con
 
 ## Pendiente
 
-- El motor de `src/motor/` es la versión 1797002544-aba1. Sincronizar con la versión publicada vigente antes de la primera versión.
+- Para actualizar el simulador: copiar los ficheros nuevos del artefacto a `public/`, actualizar `docs/simulador-sha256.txt` y `VERSION_MOTOR` en `src/main.ts`, y regenerar `tests/ref.json`.
 - Elegir carpeta de copias (por ejemplo, una carpeta sincronizada); la base en uso no debe estar dentro de ella.
-- Interfaz completa del simulador (la actual es mínima: biblioteca, mediciones, simulación básica y datos).
+- Pantalla de biblioteca dentro del simulador y cambio de terminología («datos de caracterización del material»), pendientes de aprobación.
+- Ampliar la biblioteca con materiales reales y referencias.

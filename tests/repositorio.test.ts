@@ -21,7 +21,7 @@ describe('esquema y migraciones', () => {
     const { db, repo } = await nuevo();
     await repo.inicializar();
     const v = await db.consultar<{ n: number }>('SELECT COUNT(*) AS n FROM esquema_version');
-    expect(Number(v[0].n)).toBe(1);
+    expect(Number(v[0].n)).toBe(2);
   });
 });
 
@@ -122,5 +122,18 @@ describe('instantáneas y copias', () => {
     expect(existsSync(destino)).toBe(true);
     const copia = new RepositorioLocal(ejecutorMemoria(destino));
     expect((await copia.listarMediciones()).length).toBe((await repo.listarMediciones()).length);
+  });
+});
+
+describe('proyectos', () => {
+  it('guarda, sobrescribe por nombre, abre y borra', async () => {
+    const { repo } = await nuevo();
+    const a = await repo.guardarProyecto('Bicapa 500 mg', '{"mode":"bi"}', 'v1');
+    const b = await repo.guardarProyecto('Bicapa 500 mg', '{"mode":"tri"}', 'v1');
+    expect(b.id).toBe(a.id);
+    expect(await repo.listarProyectos()).toHaveLength(1);
+    expect((await repo.cargarProyecto(a.id))!.estado).toBe('{"mode":"tri"}');
+    await repo.borrarProyecto(a.id);
+    expect(await repo.listarProyectos()).toHaveLength(0);
   });
 });

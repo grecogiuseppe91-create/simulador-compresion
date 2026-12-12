@@ -1,8 +1,10 @@
 import type { Ejecutor } from './ejecutor';
 import m0001 from './migraciones/0001_inicial.sql?raw';
+import m0002 from './migraciones/0002_proyectos.sql?raw';
 
 export const MIGRACIONES: { version: number; nombre: string; sql: string }[] = [
   { version: 1, nombre: 'inicial', sql: m0001 },
+  { version: 2, nombre: 'proyectos', sql: m0002 },
 ];
 
 /* Divide un script en sentencias, respetando los cuerpos BEGIN … END de los disparadores. */
