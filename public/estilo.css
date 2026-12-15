@@ -100,3 +100,21 @@ td.eq { color: var(--suave); font-size: .92rem; }
   .principal { padding: 0; max-width: none; }
   .tarjeta { break-inside: avoid; }
 }
+
+/* Gráficos y barras */
+.fig { margin: 1rem 0; }
+.fig figcaption { font-weight: 600; margin-bottom: .25rem; }
+.grafico { width: 100%; max-width: 40rem; height: auto; display: block; }
+.graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .9rem; }
+.ley i { display: inline-block; width: .9rem; height: .9rem; border-radius: 2px; margin-right: .35rem; vertical-align: -.1rem; }
+.barras { display: grid; gap: .45rem; margin: .75rem 0; }
+.barra { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr 7rem; gap: .75rem; align-items: center; }
+.bt { position: relative; height: 1.1rem; background: #eef1f4; border-radius: 3px; }
+.bf { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+.br { position: absolute; top: -.25rem; bottom: -.25rem; width: 2px; background: #b35c00; }
+.bv { text-align: right; font-variant-numeric: tabular-nums; }
+.escala { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: .5rem 0; font-size: .8rem; text-align: center; }
+.escala span { padding: .35rem .2rem; background: #eef1f4; }
+.escala span.act { background: #0b5cad; color: #fff; font-weight: 600; }
+@media (max-width: 600px) { .barra { grid-template-columns: 1fr; } .bv { text-align: left; } }

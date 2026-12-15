@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
 
-const ctx = vm.createContext({});
-for (const f of ['nucleo.js', 'datos-excipientes.js', 'biblioteca.js'])
+const ctx = vm.createContext({ TextEncoder });
+for (const f of ['nucleo.js', 'datos-excipientes.js', 'verificacion-excipientes.js', 'biblioteca.js', 'excel.js'])
   vm.runInContext(readFileSync(join(__dirname, '..', 'public', f), 'utf8'), ctx, { filename: f });
 const N = (ctx as any).Nucleo;
 const B = (ctx as any).Biblioteca;
@@ -109,7 +109,7 @@ describe('biblioteca', () => {
     expect(B.MATERIALES.every((m: any) => String(m.fuentes || '').trim().length > 0)).toBe(true);
   });
   it('Heckel de Schönfeld 2022 (tabla 3, ρpar) en los 9 grados verificados', () => {
-    const conH = B.MATERIALES.filter((m: any) => m.heckel.length);
+    const conH = B.MATERIALES.filter((m: any) => m.heckel.some((e: any) => e.ref === 'schonfeld2022'));
     expect(conH).toHaveLength(9);
     const ph101 = conH.find((m: any) => m.id === 'avicel-ph-101-fmc');
     expect(ph101.heckel.map((e: any) => [e.Py, e.A])).toEqual([[65.0, 0.544], [69.3, 0.572]]);
@@ -120,6 +120,58 @@ describe('biblioteca', () => {
       'di-cafos-a60-chemische-fabrik-budenheim': 2.819, 'tricaci-jungbunzlauer': 1.967, 'starch-1500-colorcon': 1.49,
       'kollidon-va-64-basf': 1.207, 'aqoat-as-mmp-shin-etsu': 1.281, 'soluplus-basf': 1.176 };
     for (const [id, r] of Object.entries(esp)) expect(B.MATERIALES.find((m: any) => m.id === id).props.rhoT).toBe(r);
+  });
+});
+
+describe('verificación de la hoja', () => {
+  it('60 grados verificados valor a valor; los valores excluidos no se usan', () => {
+    expect(B.MATERIALES.filter((m: any) => m.verificado && m.verificado.detalle).length).toBe(60);
+    const v = B.MATERIALES.find((m: any) => m.id === 'vivapur-102-jrs-pharma');
+    expect(v.props.py).toBeUndefined();
+    expect(v.propsExcluidas.py.motivo).toMatch(/media de dos ajustes/);
+  });
+  it('Wünsch 2019: intervalo publicado y sin A, que no predice SF', () => {
+    const e = B.MATERIALES.find((m: any) => m.id === 'lactose-anhydrous-nf-dt-sheffield-bio-science').heckel.find((x: any) => x.Pmax === 300);
+    expect([e.Py, e.Pmin, e.Pmax]).toEqual([145.6, 100, 300]);
+    expect(N.heckelSF(200, e).v).toBeNull();
+  });
+});
+
+describe('cinemática', () => {
+  const p = { pcd: 260, rpm: 40, estaciones: 36, salidas: 1, cab: { D: 25.4, plano: 9.525, radio: 15.875 }, rodSup: 250, rodInf: 250, desfase: 0, h0: 9, hmin: 3, zDet: 0.15 };
+  it('permanencia exacta = 2Rt·arcsen(Lp/2Rt)/v y ≈ Lp/v', () => {
+    const k = N.cinematica(p), v = Math.PI * 260 * 40 / 60;
+    expect(k.dwell.v).toBeCloseTo(260 * Math.asin(9.525 / 260) / v * 1000, 9);
+    expect(Math.abs(k.dwell.v - 9.525 / v * 1000) / k.dwell.v).toBeLessThan(1e-3);
+  });
+  it('consolidación: la separación de bordes en el primer contacto es h0', () => {
+    const k = N.cinematica(p);
+    const sep0 = k.perfil.reduce((a: any, q: any) => (Math.abs(q.t - k.marcas.tC) < Math.abs(a.t - k.marcas.tC) ? q : a));
+    expect(sep0.sep).toBeCloseTo(9, 1);
+    expect(k.contacto.v).toBeCloseTo(k.consolidacion.v + k.dwell.v + k.descompresion.v, 9);
+  });
+  it('sin radio de cabeza no inventa: tiempos vacíos', () => {
+    expect(N.cinematica({ ...p, cab: { D: 25.4, plano: 9.525 } }).consolidacion.v).toBeNull();
+  });
+});
+
+describe('geometría cápsula modificada', () => {
+  it('rechaza radios que no cierran un contorno tangente', () => {
+    expect(N.geometria({ forma: 'modcap', D: 8, L: 18, c: 0, rSide: 5, rEnd: 3 }).ok).toBe(false);
+  });
+  it('área entre la elipse inscrita y el rectángulo', () => {
+    const g = N.geometria({ forma: 'modcap', D: 8, L: 18, c: 0, rSide: 20, rEnd: 3 });
+    expect(g.A).toBeGreaterThan(Math.PI * 9 * 4);
+    expect(g.A).toBeLessThan(18 * 8);
+  });
+});
+
+describe('libro Excel', () => {
+  it('genera un ZIP válido con las hojas', () => {
+    const S = { tipo: 'mono', modo: 'fuerza', utillaje: { forma: 'round', D: 10, c: 0 }, F: 12, capas: [{ nombre: 'C1', masa: 300, comps: [{ nombre: 'x', w: 100, rhoT: 1.5 }], heckel: { Py: 80, A: 0.6, Pmin: 50, Pmax: 250, tipo: 'in-die' }, er: 5, rd: {} }] };
+    const b = (ctx as any).ExcelVivo.construir(S, N.comprimido(S), N, B, {});
+    expect(b[0]).toBe(0x50); expect(b[1]).toBe(0x4b);
+    expect(new TextDecoder().decode(b)).toContain('1-EXP(-(P_C1/Py_C1+AH_C1))');
   });
 });
 

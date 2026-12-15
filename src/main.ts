@@ -15,6 +15,7 @@ const VERSION_MOTOR = 'v2';
 declare global {
   interface Window {
     guardarArchivoEscritorio?: (nombre: string, contenido: string) => Promise<void>;
+    guardarArchivoEscritorioBinario?: (nombre: string, datos: Uint8Array) => Promise<void>;
     extrasCabecera?: (() => HTMLElement)[];
     SimcompV2?: { exportar(): string; importar(txt: string): void; nombre(): string; render(): void };
   }
@@ -25,6 +26,13 @@ window.guardarArchivoEscritorio = async (nombre, contenido) => {
   const ruta = await save({ defaultPath: nombre, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
   if (!ruta) return;
   await writeFile(ruta, new TextEncoder().encode(contenido));
+};
+
+window.guardarArchivoEscritorioBinario = async (nombre, datos) => {
+  const ext = nombre.split('.').pop() ?? '';
+  const ruta = await save({ defaultPath: nombre, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+  if (!ruta) return;
+  await writeFile(ruta, datos);
 };
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...hijos: (Node | string)[]): HTMLElementTagNameMap[K] {

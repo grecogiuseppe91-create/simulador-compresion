@@ -21,6 +21,8 @@
     razavi2014: { cita: 'Razavi, S. M., Gonzalez, M. y Cuitiño, A. M. (2014). General and mechanistic optimal relationships for tensile strength of doubly convex tablets under diametrical compression. arXiv:1408.3767.', url: 'https://arxiv.org/abs/1408.3767' },
     roberts1985: { cita: 'Roberts, R. J. y Rowe, R. C. (1985). The effect of punch velocity on the compaction of a variety of materials. Journal of Pharmacy and Pharmacology, 37(6), 377–384.', doi: '10.1111/j.2042-7158.1985.tb03019.x' },
     tye2005: { cita: 'Tye, C. K., Sun, C. C. y Amidon, G. E. (2005). Evaluation of the effects of tableting speed on the relationships between compaction pressure, tablet tensile strength, and tablet solid fraction. Journal of Pharmaceutical Sciences, 94(3), 465–472.', doi: '10.1002/jps.20262' },
+    neuhaus2007: { cita: 'Neuhaus, T. (2007). Tesis doctoral sobre el simulador lineal Presster para prensas rotativas, Universidad de Bonn (registro bonndoc hdl:20.500.11811/3137). Definición de permanencia común bajo los rodillos; texto no consultado en esta versión.', url: 'https://bonndoc.ulb.uni-bonn.de/xmlui/handle/20.500.11811/3137', verificada: false },
+    iso18084: { cita: 'ISO 18084:2011. Press tools for tablets — Punches and dies. Organización Internacional de Normalización. Norma de pago: sus cotas no se han comprobado en esta versión.', verificada: false },
     carr1965: { cita: 'Carr, R. L. (1965). Evaluating flow properties of solids. Chemical Engineering, 72(2), 163–168.' },
     hausner1967: { cita: 'Hausner, H. H. (1967). Friction conditions in a mass of metal powder. International Journal of Powder Metallurgy, 3(4), 7–13.' },
     usp1174: { cita: 'United States Pharmacopeia. General Chapter <1174> Powder Flow; European Pharmacopoeia 2.9.36 Powder flow.' },
@@ -54,12 +56,31 @@
 
   const DE = (typeof globalThis !== 'undefined' && globalThis.DatosExcipientes) ? globalThis.DatosExcipientes
     : (typeof require === 'function' ? require('./datos-excipientes.js') : { materiales: [], unidades: {}, nombres: {} });
-  const MATERIALES = DE.materiales.map(m => Object.assign({}, m, {
-    nombre: `${m.grado} — ${m.excipiente}`,
-    clase: 'excipiente',
-    heckel: HECKEL[m.id] || [],
-    verificado: VERIFICADOS[m.id] || null
-  }));
+
+  /* Verificación valor a valor de las filas que citan artículos abiertos (60 grados, 17 artículos leídos en texto completo).
+     Los valores excluidos (fuente incoherente, media de ajustes distintos, valor recalculado) no se usan en ningún cálculo:
+     se muestran aparte con el motivo. Los Py con su intervalo de presión publicado se añaden como entradas de Heckel. */
+  const VE = (typeof globalThis !== 'undefined' && globalThis.VerificacionExcipientes) || { verificados: {}, heckelIntervalos: {}, estados: {}, avisos: {} };
+  for (const [id, v] of Object.entries(VE.verificados || {})) {
+    const prev = VERIFICADOS[id];
+    VERIFICADOS[id] = { claves: [...new Set([...(prev ? prev.claves : []), ...(v.claves || [])])], detalle: v.detalle || {}, excluidas: v.excluidas || {}, noVerificadas: v.noVerificadas || [],
+      contra: [prev && prev.contra, 'verificación valor a valor de la hoja (revisión ' + VE.revision + ')'].filter(Boolean).join('; '), fecha: v.fecha || VE.fecha };
+  }
+  const REFS_VE = { wunsch2019: 'Wünsch et al. (2019)', lura2020: 'Lura et al. (2020)', mohylyuk2025: 'Mohylyuk et al. (2025)' };
+  for (const [id, lista] of Object.entries(VE.heckelIntervalos || {})) {
+    HECKEL[id] = (HECKEL[id] || []).concat(lista.filter(e => /^py( |$)/.test(e.clave)).map(e => ({
+      Py: e.Py, sdPy: e.sdPy, A: Number.isFinite(e.A) ? e.A : null, Pmin: e.Pmin, Pmax: e.Pmax, tipo: 'in-die', refTexto: REFS_VE[e.ref] || e.ref,
+      fuente: `${REFS_VE[e.ref] || e.ref}, ${e.fuente}`, cond: e.condiciones || '',
+      nota: (Number.isFinite(e.A) ? '' : 'El artículo no publica la ordenada A: sirve para caracterizar, no para predecir la fracción sólida. ') + (e.intervalo ? 'Intervalo: ' + e.intervalo + '.' : '')
+    })));
+  }
+
+  const MATERIALES = DE.materiales.map(m => {
+    const ver = VERIFICADOS[m.id] || null, exc = ver && ver.excluidas ? ver.excluidas : {};
+    const props = Object.assign({}, m.props), propsExcluidas = {};
+    for (const k of Object.keys(exc)) if (k in props) { propsExcluidas[k] = { v: props[k], motivo: exc[k] }; delete props[k]; }
+    return Object.assign({}, m, { props, propsExcluidas, nombre: `${m.grado} — ${m.excipiente}`, clase: 'excipiente', heckel: HECKEL[m.id] || [], verificado: ver });
+  });
 
   /* Criterios de aceptación con fuente. */
   const CRITERIOS = {
