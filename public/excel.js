@@ -174,16 +174,16 @@
     // Ensayo USP <1062>
     for (const e of (extra && extra.ensayos) || []) {
       if (!e.filas.length || !e.g || !e.g.ok || !e.rhoT) continue;
-      const E = new Hoja(('Ensayo ' + e.nombre).slice(0, 31)); E.anchos = [12, 10, 10, 10, 14, 12, 12, 14, 14];
+      const E = new Hoja(('Ensayo ' + e.nombre).slice(0, 31)); E.anchos = [12, 10, 10, 10, 14, 12, 12, 14, 14, 14, 14, 12];
       E.fila([{ t: 'Ensayo de comprimidos (USP <1062>) — ' + e.nombre, b: true }]);
-      E.fila(['Datos medidos en amarillo. Banda = t − 2c; V = A·banda + 2·Vcopa; D = m/(ρt·V); σt de Fell y Newton (plana) o Pitt (convexa, en validez).']);
-      E.fila(['ρt (g/cm³)', { v: e.rhoT, u: true }, 'A (mm²)', e.g.A, 'Vcopa (mm³)', e.g.Vc, 'c (mm)', e.g.c, 'D o W (mm)', e.g.W]);
-      E.fila(['P (MPa)', 'm (mg)', 't (mm)', 'F (N)', 'Banda (mm)', 'D', 'ε', 'ln[1/(1−D)]', 'σt (MPa)'].map(t => ({ t, b: true })));
+      E.fila(['Datos medidos en amarillo. Banda = t − 2c; V = A·banda + 2·Vcopa; D = m/(ρt·V); σt de Fell y Newton (plana), Pitt (convexa, en validez) o Pitt y Heasley (cápsula u oblonga). Pej = Fej/(perímetro·banda) (Mohylyuk et al., 2025).']);
+      E.fila(['ρt (g/cm³)', { v: e.rhoT, u: true }, 'A (mm²)', e.g.A, 'Vcopa (mm³)', e.g.Vc, 'c (mm)', e.g.c, 'D o W (mm)', e.g.W, 'Perímetro (mm)', e.g.per]);
+      E.fila(['P (MPa)', 'm (mg)', 't (mm)', 'F (N)', 'Banda (mm)', 'D', 'ε', 'ln[1/(1−D)]', 'σt (MPa)', 'F eyección (N)', 'P eyección (MPa)'].map(t => ({ t, b: true })));
       const r0 = E.filas.length + 1;
-      e.filas.forEach(([P, m, t, F], j) => {
+      e.filas.forEach(([P, m, t, F, Fej], j) => {
         const r = r0 + j;
-        const sig = e.g.redonda && e.g.c === 0 ? `2*D${r}/(PI()*$J$3*C${r})` : (e.g.redonda ? `10*D${r}/(PI()*$J$3^2*(2.84*C${r}/$J$3-0.126*C${r}/E${r}+3.15*E${r}/$J$3+0.01))` : '"sin ecuación validada"');
-        E.fila([{ v: P, u: true }, { v: m, u: true }, { v: t, u: true }, { v: F, u: true }, { f: `C${r}-2*$H$3` }, { f: `B${r}/$B$3/($D$3*E${r}+2*$F$3)` }, { f: `1-F${r}` }, { f: `LN(1/(1-F${r}))` }, { f: sig }]);
+        const sig = e.g.redonda && e.g.c === 0 ? `2*D${r}/(PI()*$J$3*C${r})` : (e.g.redonda ? `10*D${r}/(PI()*$J$3^2*(2.84*C${r}/$J$3-0.126*C${r}/E${r}+3.15*E${r}/$J$3+0.01))` : (e.g.forma === 'capsule' || e.g.forma === 'oblong') ? `(2/3)*10*D${r}/(PI()*$J$3^2*(2.84*C${r}/$J$3-0.126*C${r}/E${r}+3.15*E${r}/$J$3+0.01))` : '"sin ecuación validada"');
+        E.fila([{ v: P, u: true }, { v: m, u: true }, { v: t, u: true }, { v: F, u: true }, { f: `C${r}-2*$H$3` }, { f: `B${r}/$B$3/($D$3*E${r}+2*$F$3)` }, { f: `1-F${r}` }, { f: `LN(1/(1-F${r}))` }, { f: sig }].concat(Fej > 0 ? [{ v: Fej, u: true }, { f: `J${r}/($L$3*E${r})` }] : []));
       });
       const r1 = r0 + e.filas.length - 1;
       E.fila([]);
@@ -191,7 +191,7 @@
       E.fila([{ t: 'Ryshkewitch–Duckworth', b: true }, 'σ0 (MPa)', { f: `EXP(INTERCEPT(LN(I${r0}:I${r1}),G${r0}:G${r1}))` }, 'b', { f: `-SLOPE(LN(I${r0}:I${r1}),G${r0}:G${r1})` }, 'R²', { f: `RSQ(LN(I${r0}:I${r1}),G${r0}:G${r1})` }]);
       E.fila(['Las fórmulas de ajuste con LN sobre rangos son matriciales en Excel antiguo; en Excel 365 se calculan directamente.']);
       hojas.push(E);
-      ['heckel1961', 'ryshkewitch1953', 'fell1970', 'pitt1988', 'usp1062'].forEach(x => usadas.add(x));
+      ['heckel1961', 'ryshkewitch1953', 'fell1970', 'pitt1988', 'usp1062'].concat(e.g.redonda ? [] : ['pittheasley2013']).concat(e.filas.some(f => f[4] > 0) ? ['mohylyuk2025'] : []).forEach(x => usadas.add(x));
     }
     // Prensa
     const p = extra && extra.prensa, k = extra && extra.cin;

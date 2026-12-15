@@ -118,3 +118,5 @@ td.eq { color: var(--suave); font-size: .92rem; }
 .escala span { padding: .35rem .2rem; background: #eef1f4; }
 .escala span.act { background: #0b5cad; color: #fff; font-weight: 600; }
 @media (max-width: 600px) { .barra { grid-template-columns: 1fr; } .bv { text-align: left; } }
+table.riesgos td { vertical-align: top; }
+table.riesgos .estado { color: #fff; border-radius: 4px; padding: 2px 8px; white-space: nowrap; font-size: .9em; }

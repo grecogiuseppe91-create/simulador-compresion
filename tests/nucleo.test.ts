@@ -97,9 +97,48 @@ describe('Ryshkewitch–Duckworth y rotura', () => {
     expect(N.fuerzaRotura(s, g, t, W).v).toBeCloseTo(150, 9);
     expect(N.tensionDesdeFuerza(150, g, 6, 5).v).toBeNull(); // W/D = 0,5
   });
-  it('formas no redondas: sin ecuación validada, vacío', () => {
+  it('cápsula: Pitt y Heasley (2013), ida y vuelta', () => {
     const g = N.geometria({ forma: 'capsule', D: 8, L: 18, c: 0 });
+    const F = N.fuerzaRotura(2, g, 5, 5);
+    expect(F.ref).toContain('pittheasley2013');
+    expect(N.tensionDesdeFuerza(F.v, g, 5, 5).v).toBeCloseTo(2, 9);
+  });
+  it('elipse: sin ecuación publicada verificada, vacío', () => {
+    const g = N.geometria({ forma: 'ellipse', D: 8, L: 14, c: 0 });
+    expect(g.ok).toBe(true);
     expect(N.fuerzaRotura(2, g, 5, 5).v).toBeNull();
+  });
+});
+
+describe('predicción de la mezcla desde los componentes puros', () => {
+  const P = [50, 100, 150, 200];
+  it('Gurnham recupera K y P0', () => {
+    const K = 5, P0 = 1500;
+    const g = N.ajusteGurnham(P, P.map(p => -Math.log(p / P0) / K));
+    expect(g.K).toBeCloseTo(K, 9); expect(g.P0).toBeCloseTo(P0, 6);
+    expect(g.Pmin).toBeCloseTo(50, 9); expect(g.Pmax).toBeCloseTo(200, 9);
+  });
+  const gur = { K: 5, P0: 1500, Pmin: 50, Pmax: 200 };
+  it('componentes iguales: la porosidad de la mezcla es la del componente', () => {
+    const c = [{ nombre: 'A', w: 60, rhoT: 1.5, gur }, { nombre: 'B', w: 40, rhoT: 1.5, gur }];
+    expect(N.porosidadMezcla(100, c).v).toBeCloseTo(-Math.log(100 / 1500) / 5, 12);
+  });
+  it('sin extrapolar ni inventar', () => {
+    const c = [{ nombre: 'A', w: 60, rhoT: 1.5, gur }, { nombre: 'B', w: 40, rhoT: 1.5 }];
+    expect(N.porosidadMezcla(100, c).v).toBeNull();
+    c[1].gur = gur;
+    expect(N.porosidadMezcla(300, c).v).toBeNull();
+  });
+  const rd = { s0: 10, b: 6, epsMin: 0.05, epsMax: 0.45 };
+  it('Valekar y Buckner: σ iguales devuelven σ', () => {
+    const c = [{ nombre: 'A', w: 60, rhoT: 1.5, rd }, { nombre: 'B', w: 40, rhoT: 1.6, rd }];
+    expect(N.tsMezclaBinaria(0.2, c).v).toBeCloseTo(10 * Math.exp(-6 * 0.2), 12);
+  });
+  it('Valekar y Buckner: DCPA, tres componentes y fuera de 0,09–0,39 quedan vacíos', () => {
+    const c = [{ nombre: 'A', w: 60, rhoT: 1.5, rd }, { nombre: 'B', w: 40, rhoT: 1.6, rd }];
+    expect(N.tsMezclaBinaria(0.45, c).v).toBeNull();
+    expect(N.tsMezclaBinaria(0.2, [c[0], { ...c[1], dcpa: true }]).v).toBeNull();
+    expect(N.tsMezclaBinaria(0.2, [...c, { nombre: 'C', w: 5, rhoT: 1.5, rd }]).v).toBeNull();
   });
 });
 
@@ -181,5 +220,28 @@ describe('prensa', () => {
     expect(p.vLin.v).toBeCloseTo(Math.PI * 300 * 30 / 60, 12);
     expect(p.dwell.v).toBeCloseTo(9.6 / p.vLin.v * 1000, 12);
     expect(p.produccion.v).toBe(36 * 30 * 60);
+  });
+});
+
+describe('riesgos de incidencias', () => {
+  it('presión de eyección = Fej / (π·D·h)', () => {
+    const g = N.geometria({ forma: 'round', D: 10, c: 0 });
+    expect(N.presionEyeccion(100, g, 3).v).toBeCloseTo(100 / (Math.PI * 10 * 3), 12);
+    expect(N.presionEyeccion(null, g, 3).v).toBeNull();
+  });
+  it('solo compara con criterios publicados', () => {
+    const L = N.riesgos({ sigma: 1.2, eyeccion: [{ P: 100, pej: 2 }, { P: 200, pej: 3.4 }, { P: 250, pej: 2.9 }], ci: 18, clase: 'Aceptable', srs: 40, multicapa: true });
+    const de = (t: string) => L.find((x: any) => x.incidencia.startsWith(t));
+    expect(de('Resistencia').estado).toBe('riesgo');
+    expect(de('Eyección').estado).toBe('riesgo');
+    expect(de('Laminación o grieta').estado).toBe('aviso');
+    expect(de('Capping').estado).toBe('sin criterio');
+    expect(de('Llenado').estado).toBe('sin criterio');
+    expect(de('Separación de capas').estado).toBe('sin criterio');
+  });
+  it('sin datos: falta, nunca un valor', () => {
+    const L = N.riesgos({});
+    expect(L.find((x: any) => x.incidencia.startsWith('Eyección')).estado).toBe('falta');
+    expect(L.some((x: any) => x.estado === 'ok' || x.estado === 'riesgo')).toBe(false);
   });
 });
