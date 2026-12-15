@@ -1,0 +1,133 @@
+/* Pruebas del motor v2 (public/nucleo.js) y de la biblioteca (public/biblioteca.js).
+   Los valores de referencia son ecuaciones cerradas o datos copiados de Schönfeld et al. (2022),
+   Pharmaceutics 14(5):913, tablas 1 y 3 (doi:10.3390/pharmaceutics14050913). */
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import vm from 'node:vm';
+
+const ctx = vm.createContext({});
+for (const f of ['nucleo.js', 'datos-excipientes.js', 'biblioteca.js'])
+  vm.runInContext(readFileSync(join(__dirname, '..', 'public', f), 'utf8'), ctx, { filename: f });
+const N = (ctx as any).Nucleo;
+const B = (ctx as any).Biblioteca;
+
+describe('geometría del utillaje', () => {
+  it('punzón plano redondo de 10 mm: área π·25', () => {
+    const g = N.geometria({ forma: 'round', D: 10, c: 0 });
+    expect(g.ok).toBe(true);
+    expect(g.A).toBeCloseTo(Math.PI * 25, 10);
+    expect(g.Vc).toBeCloseTo(0, 12);
+  });
+  it('copa esférica: volumen del casquete πc²(3R − c)/3', () => {
+    const D = 10, c = 1, R = (D * D / 4 + c * c) / (2 * c);
+    const g = N.geometria({ forma: 'round', D, c });
+    expect(g.Rc).toBeCloseTo(R, 10);
+    expect(g.Vc).toBeCloseTo(Math.PI * c * c * (3 * R - c) / 3, 6);
+  });
+  it('sin datos no inventa: devuelve lo que falta', () => {
+    const g = N.geometria({ forma: 'round' });
+    expect(g.ok).toBe(false);
+    expect(g.falta.length).toBeGreaterThan(0);
+  });
+});
+
+describe('mezcla', () => {
+  it('densidad real por 1/ρ = Σ xi/ρi (Vreeman y Sun, 2021) con ρpar de Schönfeld 2022', () => {
+    const m = N.mezcla([{ nombre: 'PH101', w: 50, rhoT: 1.558 }, { nombre: 'FlowLac', w: 50, rhoT: 1.546 }]);
+    expect(m.rhoT.v).toBeCloseTo(1 / (0.5 / 1.558 + 0.5 / 1.546), 12);
+  });
+  it('sin composición no hay propiedades de mezcla', () => {
+    expect(N.mezcla([]).rhoT.v).toBeNull();
+  });
+  it('si falta una densidad, el resultado queda vacío', () => {
+    expect(N.mezcla([{ nombre: 'a', w: 60, rhoT: 1.5 }, { nombre: 'b', w: 40 }]).rhoT.v).toBeNull();
+  });
+});
+
+describe('flujo (USP <1174>)', () => {
+  it.each([[0.5, 0.52, 'Excelente'], [0.5, 0.6, 'Aceptable'], [0.4, 0.6, 'Muy pobre'], [0.3, 0.6, 'Muy, muy pobre']])(
+    'ρa %f, ρc %f → %s', (a, c, clase) => {
+      const f = N.flujo(a, c);
+      expect(f.ci.v).toBeCloseTo(100 * (c - a) / c, 12);
+      expect(f.hr.v).toBeCloseTo(c / a, 12);
+      expect(f.clase.v).toBe(clase);
+    });
+});
+
+describe('Heckel', () => {
+  const h = { Py: 69.3, A: 0.572, Pmin: 50, Pmax: 150 };
+  it('ida y vuelta P → D → P dentro del intervalo', () => {
+    const D = N.heckelSF(120, h).v;
+    expect(N.heckelP(D, h).v).toBeCloseTo(120, 9);
+  });
+  it('no extrapola fuera del intervalo', () => {
+    expect(N.heckelSF(200, h).v).toBeNull();
+    expect(N.heckelSF(20, h).v).toBeNull();
+  });
+  it('el ajuste recupera Py y A de datos sintéticos exactos', () => {
+    const P = [60, 80, 100, 120, 140], D = P.map((p) => 1 - Math.exp(-(p / 80 + 0.6)));
+    const a = N.ajusteHeckel(P, D);
+    expect(a.Py).toBeCloseTo(80, 8);
+    expect(a.A).toBeCloseTo(0.6, 10);
+    expect(a.r2).toBeCloseTo(1, 12);
+  });
+  it('los valores de biblioteca de Schönfeld no predicen SF (intervalo de ajuste no publicado)', () => {
+    const e = B.MATERIALES.find((m: any) => m.id === 'avicel-ph-101-fmc').heckel[1];
+    expect(N.heckelSF(150, e).v).toBeNull();
+  });
+});
+
+describe('Ryshkewitch–Duckworth y rotura', () => {
+  it('el ajuste recupera σ0 y b', () => {
+    const eps = [0.1, 0.15, 0.2, 0.25], s = eps.map((e) => 12 * Math.exp(-9 * e));
+    const a = N.ajusteRD(eps, s);
+    expect(a.s0).toBeCloseTo(12, 9);
+    expect(a.b).toBeCloseTo(9, 9);
+  });
+  it('Fell y Newton (1970): σ = 2F/(πDt) en plano redondo, y su inversa', () => {
+    const g = N.geometria({ forma: 'round', D: 10, c: 0 });
+    expect(N.tensionDesdeFuerza(100, g, 3, 3).v).toBeCloseTo(200 / (Math.PI * 30), 12);
+    expect(N.fuerzaRotura(N.tensionDesdeFuerza(100, g, 3, 3).v, g, 3, 3).v).toBeCloseTo(100, 9);
+  });
+  it('Pitt et al. (1988): ida y vuelta dentro de validez y vacío fuera de ella', () => {
+    const g = N.geometria({ forma: 'round', D: 10, c: 1 });
+    const t = 4, W = 2;  // W/D = 0,2
+    const s = N.tensionDesdeFuerza(150, g, t, W).v;
+    expect(N.fuerzaRotura(s, g, t, W).v).toBeCloseTo(150, 9);
+    expect(N.tensionDesdeFuerza(150, g, 6, 5).v).toBeNull(); // W/D = 0,5
+  });
+  it('formas no redondas: sin ecuación validada, vacío', () => {
+    const g = N.geometria({ forma: 'capsule', D: 8, L: 18, c: 0 });
+    expect(N.fuerzaRotura(2, g, 5, 5).v).toBeNull();
+  });
+});
+
+describe('biblioteca', () => {
+  it('contiene los 316 grados de la hoja de CMAs, cada uno con su fuente', () => {
+    expect(B.MATERIALES).toHaveLength(316);
+    expect(B.MATERIALES.every((m: any) => String(m.fuentes || '').trim().length > 0)).toBe(true);
+  });
+  it('Heckel de Schönfeld 2022 (tabla 3, ρpar) en los 9 grados verificados', () => {
+    const conH = B.MATERIALES.filter((m: any) => m.heckel.length);
+    expect(conH).toHaveLength(9);
+    const ph101 = conH.find((m: any) => m.id === 'avicel-ph-101-fmc');
+    expect(ph101.heckel.map((e: any) => [e.Py, e.A])).toEqual([[65.0, 0.544], [69.3, 0.572]]);
+    expect(ph101.props.rhoT).toBe(1.558);
+  });
+  it('densidades de partícula de la tabla 1 de Schönfeld 2022', () => {
+    const esp: Record<string, number> = { 'avicel-ph-101-fmc': 1.558, 'flowlac-100-meggle': 1.546, 'pearlitol-100-sd-roquette': 1.466,
+      'di-cafos-a60-chemische-fabrik-budenheim': 2.819, 'tricaci-jungbunzlauer': 1.967, 'starch-1500-colorcon': 1.49,
+      'kollidon-va-64-basf': 1.207, 'aqoat-as-mmp-shin-etsu': 1.281, 'soluplus-basf': 1.176 };
+    for (const [id, r] of Object.entries(esp)) expect(B.MATERIALES.find((m: any) => m.id === id).props.rhoT).toBe(r);
+  });
+});
+
+describe('prensa', () => {
+  it('cinemática: v = π·PCD·n/60 y permanencia = plano de cabeza / v', () => {
+    const p = N.prensa({ pcd: 300, rpm: 30, cabeza: 9.6, estaciones: 36, salidas: 1 });
+    expect(p.vLin.v).toBeCloseTo(Math.PI * 300 * 30 / 60, 12);
+    expect(p.dwell.v).toBeCloseTo(9.6 / p.vLin.v * 1000, 12);
+    expect(p.produccion.v).toBe(36 * 30 * 60);
+  });
+});

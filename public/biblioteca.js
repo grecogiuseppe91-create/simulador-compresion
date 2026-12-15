@@ -1,0 +1,70 @@
+/* Biblioteca de materiales y referencias del simulador, versión 2.
+   Cada valor lleva su referencia, la tabla o el apartado de donde se copió y las condiciones de medida.
+   Un material sin valores aparece con sus propiedades vacías: se rellenan con mediciones propias o con
+   nuevos valores publicados verificados. Ningún valor se ha estimado, interpolado ni copiado de memoria. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Biblioteca = factory();
+}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const REF = {
+    vreeman2021: { cita: 'Vreeman, G. y Sun, C. C. (2021). Mean yield pressure from the in-die Heckel analysis is a reliable plasticity parameter. International Journal of Pharmaceutics: X, 3, 100094.', doi: '10.1016/j.ijpx.2021.100094' },
+    schonfeld2022: { cita: 'Schönfeld, B. V., Westedt, U. y Wagner, K. G. (2022). Compression modulus and apparent density of polymeric excipients during compression—impact on tabletability. Pharmaceutics, 14(5), 913.', doi: '10.3390/pharmaceutics14050913' },
+    zakowiecki2025: { cita: 'Zakowiecki, D., Kukuls, K., Cal, K., Pelloux, A. y Mohylyuk, V. (2025). Investigating the mechanical behaviour of viscoelastic and brittle pharmaceutical excipients during tabletting. Pharmaceutics, 17(12), 1606.', doi: '10.3390/pharmaceutics17121606' },
+    heckel1961: { cita: 'Heckel, R. W. (1961). Density-pressure relationships in powder compaction. Transactions of the Metallurgical Society of AIME, 221, 671–675.' },
+    kawakita1971: { cita: 'Kawakita, K. y Lüdde, K.-H. (1971). Some considerations on powder compression equations. Powder Technology, 4(2), 61–68.' },
+    ryshkewitch1953: { cita: 'Ryshkewitch, E. (1953). Compression strength of porous sintered alumina and zirconia. Journal of the American Ceramic Society, 36(2), 65–68.' },
+    duckworth1953: { cita: 'Duckworth, W. (1953). Discussion of Ryshkewitch paper. Journal of the American Ceramic Society, 36(2), 68.' },
+    fell1970: { cita: 'Fell, J. T. y Newton, J. M. (1970). Determination of tablet strength by the diametral-compression test. Journal of Pharmaceutical Sciences, 59(5), 688–691.', doi: '10.1002/jps.2600590523' },
+    pitt1988: { cita: 'Pitt, K. G., Newton, J. M. y Stanley, P. (1988). Tensile fracture of doubly-convex cylindrical discs under diametral loading. Journal of Materials Science, 23, 2723–2728.' },
+    razavi2014: { cita: 'Razavi, S. M., Gonzalez, M. y Cuitiño, A. M. (2014). General and mechanistic optimal relationships for tensile strength of doubly convex tablets under diametrical compression. arXiv:1408.3767.', url: 'https://arxiv.org/abs/1408.3767' },
+    roberts1985: { cita: 'Roberts, R. J. y Rowe, R. C. (1985). The effect of punch velocity on the compaction of a variety of materials. Journal of Pharmacy and Pharmacology, 37(6), 377–384.', doi: '10.1111/j.2042-7158.1985.tb03019.x' },
+    tye2005: { cita: 'Tye, C. K., Sun, C. C. y Amidon, G. E. (2005). Evaluation of the effects of tableting speed on the relationships between compaction pressure, tablet tensile strength, and tablet solid fraction. Journal of Pharmaceutical Sciences, 94(3), 465–472.', doi: '10.1002/jps.20262' },
+    carr1965: { cita: 'Carr, R. L. (1965). Evaluating flow properties of solids. Chemical Engineering, 72(2), 163–168.' },
+    hausner1967: { cita: 'Hausner, H. H. (1967). Friction conditions in a mass of metal powder. International Journal of Powder Metallurgy, 3(4), 7–13.' },
+    usp1174: { cita: 'United States Pharmacopeia. General Chapter <1174> Powder Flow; European Pharmacopoeia 2.9.36 Powder flow.' },
+    usp1062: { cita: 'United States Pharmacopeia. General Chapter <1062> Tablet Compression Characterization.' }
+  };
+
+  /* Base de excipientes: hoja «Base de datos de CMAs de excipientes para formas sólidas» (datos-excipientes.js),
+     316 grados comerciales con la fuente de cada fila. Encima se añaden los parámetros de Heckel completos (Py y A) de
+     Schönfeld et al. (2022), tabla 3, que la hoja no recoge y que el cálculo necesita. */
+  const CS = 'Heckel en matriz con densidad de partícula; simulador HB-50; punzón plano de 10 mm; perfil Fette 3090i a 15 rpm (permanencia 19 ms).';
+  /* Intervalo de ajuste: el artículo (apartado 2.2.10) ajusta una ventana de 30 MPa (compactos a 100 MPa) o de 100 MPa
+     (compactos a 300 MPa) en el tramo lineal ascendente, elegida por R² > 0,999, sin publicar dónde empieza. Por eso
+     Pmin y Pmax quedan vacíos: estos valores sirven para caracterizar y comparar materiales, no para predecir la
+     fracción sólida a una presión dada (sería extrapolar fuera de un intervalo desconocido). */
+  const hk = (Py, sPy, A, sA, CP) => ({ Py, sdPy: sPy, A, sdA: sA, Pmin: null, Pmax: null, CP, ventana: CP === 100 ? 30 : 100, tipo: 'in-die', ref: 'schonfeld2022', fuente: `Tabla 3, compactos a ${CP} MPa, densidad de partícula`, cond: CS,
+    nota: `Ventana de ajuste de ${CP === 100 ? 30 : 100} MPa dentro de 0–${CP} MPa; posición no publicada.` });
+  const HECKEL = {
+    'avicel-ph-101-fmc': [hk(65.0, 0.8, 0.544, 0.005, 100), hk(69.3, 0.7, 0.572, 0.005, 300)],
+    'flowlac-100-meggle': [hk(137.7, 6.0, 0.873, 0.007, 100), hk(159.5, 2.8, 0.971, 0.002, 300)],
+    'pearlitol-100-sd-roquette': [hk(129.7, 2.9, 0.865, 0.008, 100), hk(160.0, 4.7, 0.945, 0.004, 300)],
+    'di-cafos-a60-chemische-fabrik-budenheim': [hk(293.2, 10.4, 0.776, 0.038, 100), hk(584.8, 62.0, 0.943, 0.008, 300)],
+    'tricaci-jungbunzlauer': [hk(243.4, 2.7, 0.682, 0.006, 100), hk(336.0, 5.2, 0.748, 0.002, 300)],
+    'starch-1500-colorcon': [hk(82.3, 0.6, 0.875, 0.002, 100), hk(101.4, 0.7, 0.877, 0.001, 300)],
+    'kollidon-va-64-basf': [hk(80.2, 0.2, 0.603, 0.001, 100), hk(79.0, 3.2, 0.595, 0.006, 300)],
+    'aqoat-as-mmp-shin-etsu': [hk(41.8, 0.3, 0.486, 0.006, 100)],
+    'soluplus-basf': [hk(57.1, 0.5, 0.816, 0.007, 100)]
+  };
+  /* Valores de la hoja comprobados uno a uno contra el artículo original (fecha y tabla). */
+  const VERIFICADOS = {};
+  for (const id of Object.keys(HECKEL)) VERIFICADOS[id] = { claves: ['rhoT', 'py', 'E'], contra: 'Schönfeld et al. (2022), tablas 1, 2 y 3', fecha: '2026-12-15' };
+
+  const DE = (typeof globalThis !== 'undefined' && globalThis.DatosExcipientes) ? globalThis.DatosExcipientes
+    : (typeof require === 'function' ? require('./datos-excipientes.js') : { materiales: [], unidades: {}, nombres: {} });
+  const MATERIALES = DE.materiales.map(m => Object.assign({}, m, {
+    nombre: `${m.grado} — ${m.excipiente}`,
+    clase: 'excipiente',
+    heckel: HECKEL[m.id] || [],
+    verificado: VERIFICADOS[m.id] || null
+  }));
+
+  /* Criterios de aceptación con fuente. */
+  const CRITERIOS = {
+    sigmaMin: { v: 1.7, unidad: 'MPa', texto: 'Resistencia a la tracción de 1,7 MPa o más: en general suficiente para soportar el procesado industrial.', ref: 'zakowiecki2025' }
+  };
+
+  return { REF, MATERIALES, CRITERIOS, UNIDADES: DE.unidades, NOMBRES: DE.nombres, ORIGEN: DE.origen, REVISION: DE.revision };
+}));

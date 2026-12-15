@@ -1,19 +1,23 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ejecutorMemoria } from './ejecutorNode';
 import { RepositorioLocal } from '../src/db/repositorio';
-import { sembrar } from '../src/db/semilla';
-import { LIB_ORIGINAL, SimData, SimEngine, aplicarBiblioteca } from '../src/motor/adaptador';
-
-const REF = JSON.parse(readFileSync(join(__dirname, 'ref.json'), 'utf8'));
 
 async function nuevo() {
   const db = ejecutorMemoria();
   const repo = new RepositorioLocal(db);
   await repo.inicializar();
   return { db, repo };
+}
+
+/* Siembra mínima para las pruebas de instantáneas: un material, una fuente publicada y una medición
+   aceptada y pública. Valor real: densidad de partícula de Avicel PH-101, 1,558 g/cm³ (Schönfeld et al., 2022, tabla 1). */
+async function sembrarPrueba(repo: RepositorioLocal) {
+  const mat = await repo.crearMaterial({ nombre: 'Avicel PH-101', rol: 'dil', lubricante: false, fijo: false });
+  const f = await repo.crearFuente({ tipo: 'articulo', cita: 'Schönfeld BV et al. Pharmaceutics 2022;14(5):913', doi: '10.3390/pharmaceutics14050913' });
+  await repo.guardarMedicion({ material_id: mat.id, parametro: 'rho', valor: 1.558, fuente_id: f.id, privada: false }, { estado: 'aceptada' });
 }
 
 describe('esquema y migraciones', () => {
@@ -68,32 +72,10 @@ describe('mediciones', () => {
   });
 });
 
-describe('semilla y motor', () => {
-  it('el motor con la biblioteca de la base reproduce los resultados de referencia', async () => {
-    const { repo } = await nuevo();
-    const n = await sembrar(repo, LIB_ORIGINAL as any);
-    expect(n).toBe(83); // 8 parámetros × 10 materiales + cNu (MCC) + D_A (MCC y lactosa)
-    aplicarBiblioteca(await repo.bibliotecaParaMotor());
-    for (const caso of ['mono', 'bi', 'tri', 'tit']) {
-      const S = SimData.DEFAULTS(); S.mode = caso;
-      const R = SimEngine.compute(S);
-      expect(R.Fbreak).toBeCloseTo(REF[caso].v.r_Fb, 9);
-      expect(R.SFout).toBeCloseTo(REF[caso].v.r_SFout, 9);
-    }
-  });
-
-  it('dos instalaciones generan los mismos identificadores de partida', async () => {
-    const a = await nuevo(); const b = await nuevo();
-    await sembrar(a.repo, LIB_ORIGINAL as any); await sembrar(b.repo, LIB_ORIGINAL as any);
-    const ids = async (r: RepositorioLocal) => (await r.listarMediciones()).map((m) => m.id).sort();
-    expect(await ids(a.repo)).toEqual(await ids(b.repo));
-  });
-});
-
 describe('instantáneas y copias', () => {
   it('exporta, verifica el hash e importa sin duplicar', async () => {
     const a = await nuevo();
-    await sembrar(a.repo, LIB_ORIGINAL as any);
+    await sembrarPrueba(a.repo);
     const inst = await a.repo.exportarInstantanea('prueba');
     const b = await nuevo();
     expect((await b.repo.importarInstantanea(inst)).nuevas).toBe(inst.contenido.mediciones.length);
@@ -116,7 +98,7 @@ describe('instantáneas y copias', () => {
     const db = ejecutorMemoria(join(dir, 'base.db'));
     const repo = new RepositorioLocal(db);
     await repo.inicializar();
-    await sembrar(repo, LIB_ORIGINAL as any);
+    await sembrarPrueba(repo);
     const destino = join(dir, 'copia.db');
     await repo.copiaSeguridad(destino);
     expect(existsSync(destino)).toBe(true);
