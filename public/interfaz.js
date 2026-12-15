@@ -23,6 +23,8 @@
   const nf = (x, d = 2) => (x == null || !Number.isFinite(x) ? '—' : x.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }));
   const lee = s => { if (s == null) return null; const t = String(s).trim().replace(/\s/g, '').replace(',', '.'); if (t === '') return null; const v = Number(t); return Number.isFinite(v) ? v : null; };
   const esc = s => String(s == null ? '' : s);
+  /* Confirmación en dos clics (los diálogos del navegador no funcionan dentro de un artefacto). */
+  const confirmar = (texto, accion) => e => { const b = e.currentTarget; if (b.dataset.ok === '1') { accion(); return; } b.dataset.ok = '1'; b.textContent = texto + ' Pulse otra vez para confirmar.'; };
 
   /* ---------- estado ---------- */
   const NUEVO = () => ({ version: 2, nombre: 'Producto sin nombre', tipo: null, modo: null, utillaje: {}, utillajeNucleo: {}, F: null, Fnucleo: null, bandaTotal: null, capas: [], prensa: {} });
@@ -362,13 +364,21 @@
 
   function paso7() {
     const usadas = new Set(['heckel1961', 'ryshkewitch1953', 'duckworth1953', 'fell1970', 'pitt1988', 'razavi2014', 'vreeman2021', 'carr1965', 'hausner1967', 'usp1174', 'usp1062', 'zakowiecki2025', 'schonfeld2022', 'kawakita1971', 'roberts1985', 'tye2005']);
-    const descargar = (nombre, tipo, txt) => { if (window.guardarArchivoEscritorio) { window.guardarArchivoEscritorio(nombre, txt); return; } const a = h('a', { href: URL.createObjectURL(new Blob([txt], { type: tipo })), download: nombre }); document.body.append(a); a.click(); a.remove(); };
+    const descargar = (nombre, tipo, txt) => {
+      if (window.guardarArchivoEscritorio) { window.guardarArchivoEscritorio(nombre, txt); return; }
+      try { const a = h('a', { href: URL.createObjectURL(new Blob([txt], { type: tipo })), download: nombre }); document.body.append(a); a.click(); a.remove(); } catch (e) { }
+      /* En la versión web la descarga puede estar bloqueada: se muestra el contenido para copiarlo. */
+      const ta = h('textarea', { readonly: true }, txt);
+      const caja = h('div', { class: 'aviso' }, h('p', null, `Si la descarga no empezó, copie este texto y guárdelo como «${nombre}».`), ta,
+        h('div', { class: 'fila' }, h('button', { class: 'prim', onclick: () => { navigator.clipboard.writeText(txt).catch(() => { ta.select(); }); } }, 'Copiar'), h('button', { onclick: () => caja.remove() }, 'Cerrar')));
+      document.querySelector('.principal').prepend(caja); window.scrollTo(0, 0);
+    };
     return [h('h2', null, '7. Informe y referencias'),
       h('div', { class: 'tarjeta fila' },
-        h('button', { class: 'prim', onclick: () => window.print() }, 'Imprimir o guardar en PDF'),
+        window.guardarArchivoEscritorio || window.top === window ? h('button', { class: 'prim', onclick: () => window.print() }, 'Imprimir o guardar en PDF') : h('p', { class: 'sub' }, 'Para imprimir o guardar en PDF, abra la app de escritorio o use la impresión del navegador.'),
         h('button', { onclick: () => descargar((S.nombre || 'proyecto') + '.simcomp.json', 'application/json', JSON.stringify({ proyecto: S, propios }, null, 2)) }, 'Guardar proyecto (JSON)'),
         h('label', { class: 'btn' }, 'Abrir proyecto…', h('input', { type: 'file', accept: '.json', style: 'display:none', onchange: e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { const d = JSON.parse(t); S = d.proyecto || d; if (d.propios) { propios = d.propios; guardarPropios(); } guardar(); paso = 1; render(); }); } })),
-        h('button', { onclick: () => { if (confirm('¿Empezar un proyecto nuevo? El actual se perderá si no lo ha guardado.')) { S = NUEVO(); guardar(); paso = 1; render(); } } }, 'Proyecto nuevo')),
+        h('button', { onclick: confirmar('El proyecto actual se perderá si no lo ha guardado.', () => { S = NUEVO(); guardar(); paso = 1; render(); }) }, 'Proyecto nuevo')),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Reglas de este simulador'),
         h('ul', null,
           h('li', null, 'Cada número procede de un dato medido, de un valor publicado con su referencia o de una ecuación publicada aplicada a ellos.'),
@@ -399,7 +409,7 @@
           m.heckel && m.heckel.length ? h('p', null, h('b', null, 'Heckel completo: '), m.heckel.map(e => `Py ${nf(e.Py, 1)} ± ${nf(e.sdPy, 1)} MPa, A ${nf(e.A, 3)} ± ${nf(e.sdA, 3)} (${e.fuente})`).join('; '), '. ', m.heckel[0].cond) : null,
           h('p', null, h('b', null, 'Fuentes de la fila: '), m.fuentes || m.fuente || '—', m.tipoFuente ? ` (${m.tipoFuente})` : ''),
           m.verificado ? h('p', null, h('b', null, 'Verificado: '), `${m.verificado.claves.join(', ')} contra ${m.verificado.contra}, ${m.verificado.fecha}.`) : null,
-          m.propio ? h('button', { onclick: () => { if (confirm('¿Eliminar este material propio?')) { propios = propios.filter(x => x.id !== m.id); guardarPropios(); render(); } } }, 'Eliminar material propio') : null)));
+          m.propio ? h('button', { onclick: confirmar('¿Eliminar este material propio?', () => { propios = propios.filter(x => x.id !== m.id); guardarPropios(); render(); }) }, 'Eliminar material propio') : null)));
       }
     }
     return [h('h2', null, 'Biblioteca de materiales'),
