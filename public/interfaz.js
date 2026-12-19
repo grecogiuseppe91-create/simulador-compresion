@@ -73,13 +73,12 @@
     if (!r) return null;
     const vac = r.v == null;
     const val = vac ? h('span', { class: 'vacio-txt' }, r.motivo || 'Sin dato.') : (typeof r.v === 'string' ? r.v : nf(r.v, dec) + (unidad ? ' ' + unidad : ''));
-    const refs = (r.ref || []).map(k => { const c = B.REF[k]; if (!c) return k; const an = (c.cita.match(/\((\d{4})\)/) || [])[1]; return an ? c.cita.split('(')[0].trim().replace(/,$/, '') + ' (' + an + ')' : c.cita.split('.').slice(0, 2).join('.'); }).join('; ');
-    return h('tr', null, h('td', null, nombre), h('td', { class: vac ? '' : 'v' }, val), h('td', null, badge(r.origen)),
-      h('td', { class: 'eq' }, vac ? '' : [r.eq, refs ? h('div', null, refs) : null]));
+    // Sin columna de ecuaciones: el método de cálculo no se muestra en la interfaz (decisión del usuario, 2026-12-19).
+    return h('tr', null, h('td', null, nombre), h('td', { class: vac ? '' : 'v' }, val), h('td', null, badge(r.origen)));
   }
   /* Un motivo de vacío repetido se escribe una sola vez: las filas siguientes remiten a la primera. */
   const tablaR = filas => { let prev = null; for (const tr of filas.flat()) { if (!tr) continue; const sp = tr.querySelector('.vacio-txt'); if (!sp) { prev = null; continue; } const t = sp.textContent; if (t === prev) sp.textContent = 'Depende del dato que falta arriba.'; else prev = t; } return tablaR0(filas); };
-  const tablaR0 = filas => h('table', null, h('thead', null, h('tr', null, h('th', null, 'Variable'), h('th', null, 'Valor'), h('th', null, 'Origen'), h('th', null, 'Ecuación y fuente'))), h('tbody', null, filas));
+  const tablaR0 = filas => h('table', null, h('thead', null, h('tr', null, h('th', null, 'Variable'), h('th', null, 'Valor'), h('th', null, 'Origen'))), h('tbody', null, filas));
 
   function campo(etq, valor, unidad, alCambiar, ayuda, attrs) {
     const inp = h('input', Object.assign({ class: 'num', inputmode: 'decimal', value: valor == null ? '' : String(typeof valor === 'number' ? Number(valor.toPrecision(6)) : valor).replace('.', ','), onchange: e => { alCambiar(lee(e.target.value)); guardar(); render(); } }, attrs || {}));
@@ -244,7 +243,7 @@
           h('colgroup', null, h('col'), h('col', { style: 'width:9.5rem' }), h('col', { style: 'width:8rem' }), multi ? h('col', { style: 'width:8rem' }) : null, h('col', { style: 'width:3rem' })),
           h('thead', null, h('tr', null, h('th', null, 'Materia prima'),
             h('th', { class: 'c-w', title: multi ? 'Fracción en peso dentro de la ' + nomParte : 'Fracción en peso' }, multi ? '% p/p ' + nomParte : '% p/p'),
-            h('th', { class: 'c-mg', title: 'mg/dosis = % p/p × peso nominal de la ' + (multi ? nomParte : 'unidad') + ' / 100' }, 'mg/dosis'),
+            h('th', { class: 'c-mg', title: 'Peso de cada componente por unidad' }, 'mg/dosis'),
             multi ? h('th', { class: 'c-mg', title: 'Fracción en peso sobre el peso nominal total del comprimido (requiere el peso nominal de todas las partes)' }, '% p/p total') : null,
             h('th', null, ''))),
           h('tbody', null, filas),
@@ -702,7 +701,7 @@
       if (!mz || !mz.n) return;
       const fl = N.flujo(E.capas[i] && E.capas[i].rhoB, E.capas[i] && E.capas[i].rhoTap);
       bloques.push(h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Mezcla final — ' + nomMez[i]),
-        h('p', { class: 'sub' }, 'Composición en peso (dato) y en volumen (calculada con 1/ρ = Σ xi/ρi; Vreeman y Sun, 2021).'),
+        h('p', { class: 'sub' }, 'Composición en peso (dato) y en volumen (calculada).'),
         mz.fv ? barras(mz.fv.flatMap(f => [{ nombre: f.nombre + ' · peso', v: f.w, txt: nf(f.w, 1) + ' %' }, { nombre: f.nombre + ' · volumen', v: f.v, txt: nf(f.v, 1) + ' %', color: '#1d7a3e' }]), 100)
           : h('p', { class: 'vacio-txt' }, mz.rhoT.motivo || 'Sin composición.'),
         h('h4', null, 'Flujo (USP <1174>)'), escalaFlujo(fl.ci.v),
