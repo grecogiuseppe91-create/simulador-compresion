@@ -235,3 +235,16 @@ button:hover { border-color: rgba(110, 86, 255, .45); }
 .cab .proy input:hover, .cab .proy input:focus { border-bottom-color: #6e56ff; }
 input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid #6e56ff; box-shadow: 0 0 0 4px rgba(110, 86, 255, .18); }
 .selmat-op:hover, .selmat-op:focus { background: var(--hl-suave); color: var(--texto); }
+
+/* ---------- Profundidad reforzada (2026-12-19 22:42) ---------- */
+:root {
+  --sombra-1: 0 1px 1px rgba(21, 23, 26, .04), 0 2px 4px rgba(21, 23, 26, .05), 0 10px 26px rgba(21, 23, 26, .10);
+  --sombra-2: 0 2px 4px rgba(21, 23, 26, .06), 0 12px 28px rgba(21, 23, 26, .12);
+}
+.cab { box-shadow: 0 1px 0 rgba(21, 23, 26, .06), 0 6px 18px rgba(21, 23, 26, .08); }
+.cuerpo { background: linear-gradient(to right, #f7f8f9 calc(17rem - 1px), var(--borde) calc(17rem - 1px), var(--borde) 17rem, transparent 17rem), var(--fondo); }
+.pasos { box-shadow: 6px 0 18px -10px rgba(21, 23, 26, .18); }
+.opcion { box-shadow: var(--sombra-1); }
+.opcion:hover { transform: translateY(-2px); box-shadow: var(--sombra-2); }
+.tarjeta { box-shadow: var(--sombra-1); }
+.pasos li button .n { box-shadow: inset 0 0 0 1px var(--borde-fuerte), 0 1px 3px rgba(21, 23, 26, .08); }
