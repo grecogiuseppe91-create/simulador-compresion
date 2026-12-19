@@ -450,3 +450,12 @@ html, body { overflow-x: clip; }
 .pasos li button:not(.act) { border-color: transparent; }
 td.cma-n[title] { cursor: help; text-decoration: underline dotted #b9bec6; text-underline-offset: 3px; }
 .cab .marca::before { content: none !important; display: none !important; }
+table.tcqa td.c-real.v-calc, table.tcqa td.c-real.nd { padding-left: 1.6rem; font-weight: 600; text-align: left; }
+table.tcqa td.c-real.nd { font-weight: 400; }
+/* CQA de la mezcla: espacio repartido; Predicho y Real centrados en columnas iguales */
+table.tcqa { table-layout: fixed; }
+table.tcqa col:nth-child(1) { width: 40% !important; }
+table.tcqa col:nth-child(2), table.tcqa col:nth-child(3) { width: 30% !important; }
+table.tcqa th.v, table.tcqa td.v, table.tcqa td.nd, table.tcqa th.c-real, table.tcqa td.c-real, table.tcqa td.c-real.v-calc, table.tcqa td.c-real.nd { text-align: center !important; padding-left: .75rem !important; }
+table.tcqa td.c-real input { margin-right: .5rem; }
+table.tcqa td.c-real .u { display: inline-block; width: 3.2rem; text-align: left; }

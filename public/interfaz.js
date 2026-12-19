@@ -266,16 +266,15 @@
     const celdaPred = (r, dec) => r && r.v != null ? h('td', { class: 'v' }, nf(r.v, dec)) : h('td', { class: 'nd', title: r && r.motivo || null }, '—');
     const usado = (r, real, dec) => pos(real) || real === 0 ? h('td', { class: 'v' }, nf(real, dec), ' ', h('span', { class: 'og medido' }, 'Real'))
       : r && r.v != null ? h('td', { class: 'v' }, nf(r.v, dec), ' ', h('span', { class: 'og calculado' }, 'Predicho')) : h('td', { class: 'nd' }, '—');
-    const derivada = (nombre, r, dec, k) => h('tr', null, h('td', { class: 'cma-n', title: k ? DEF_CMA[k] : null }, nombre), h('td', { class: 'nd', title: sinRegla.motivo }, '—'), h('td', { class: 'nd' }, '—'),
-      r && r.v != null ? h('td', { class: 'v' }, typeof r.v === 'string' ? r.v : nf(r.v, dec), ' ', h('span', { class: 'og medido' }, 'Real')) : h('td', { class: 'nd', title: 'Se calcula con las densidades aparente y compactada reales.' }, '—'));
+    const derivada = (nombre, r, dec, k) => h('tr', null, h('td', { class: 'cma-n', title: k ? DEF_CMA[k] : null }, nombre), h('td', { class: 'nd', title: sinRegla.motivo }, '—'), r && r.v != null ? h('td', { class: 'c-real v-calc' }, typeof r.v === 'string' ? r.v : nf(r.v, dec)) : h('td', { class: 'c-real nd', title: 'Se calcula con las densidades aparente y compactada reales.' }, '—'));
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA de la mezcla'),
       h('table', { class: 'tcqa' },
-        h('colgroup', null, h('col'), h('col', { style: 'width:9rem' }), h('col', { style: 'width:calc(var(--num-w) + 4rem)' }), h('col', { style: 'width:12rem' })),
+        h('colgroup', null, h('col'), h('col', { style: 'width:9rem' }), h('col', { style: 'width:calc(var(--num-w) + 4rem)' })),
         h('thead', null, h('tr', null, h('th', null, 'CQA'), h('th', { class: 'v', title: 'Calculado a partir de la composición y de los CMA de la biblioteca' }, 'Predicho'),
-          h('th', { class: 'c-real', title: 'Valor medido en la mezcla. Tiene prioridad sobre el predicho en todos los cálculos.' }, 'Real'), h('th', { class: 'v', title: 'Valor que usan los cálculos' }, 'Valor usado'))),
+          h('th', { class: 'c-real', title: 'Valor medido en la mezcla. Tiene prioridad sobre el predicho en todos los cálculos.' }, 'Real'))),
         h('tbody', null, filas.map(([n, u, dec, r, get, set, k]) => h('tr', null, h('td', { class: 'cma-n', title: DEF_CMA[k] || null }, n), celdaPred(r, dec),
           h('td', { class: 'c-real' }, h('input', { class: 'num', inputmode: 'decimal', 'aria-label': n + ' real', value: get() == null ? '' : String(get()).replace('.', ','), onchange: e => { set(lee(e.target.value)); guardar(); render(); } }), h('span', { class: 'u' }, u)),
-          usado(r, get(), dec))),
+          )),
           derivada('Razón de Hausner (–)', fl.hr, 3, 'hr'), derivada('Índice de Carr (%)', fl.ci, 1, 'ci'), fl.clase ? derivada('Clase de flujo', fl.clase, 0) : null)));
   }
   function paso2() {
