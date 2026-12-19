@@ -386,3 +386,17 @@ table.tcomp tfoot .c-mg { font-weight: 600; }
 .pasos li button.act, .opcion.sel, button.prim, .pestanas button.act { background: linear-gradient(180deg, #4a5058 0%, #3b4047 100%); border-color: #30343a; box-shadow: var(--relieve-oscuro); }
 button.prim:hover, .opcion.sel:hover { background: linear-gradient(180deg, #525861 0%, #42474f 100%); box-shadow: var(--relieve-oscuro); }
 .pasos li button.act { transform: translateX(2px) translateY(-1px); }
+
+/* 2026-12-19 22:58: escala tipográfica única de 4 tamaños y 2 pesos.
+   T1 1,5 rem título de página · T2 1,15 rem título de tarjeta y cabecera · T3 1 rem todo el contenido (texto, tablas, encabezados de tabla, botones, campos) · T4 0,875 rem solo texto secundario (tipo de material, etiquetas de estado). */
+:root { --t1: 1.5rem; --t2: 1.15rem; --t3: 1rem; --t4: .875rem; }
+body, button, input, select, textarea, label, td, th, p, li, summary, figcaption, .btn, .campo span, .u, .c-u, .c-suma, .vacio-txt { font-size: var(--t3) !important; }
+h2 { font-size: var(--t1) !important; font-weight: 600 !important; }
+h3, .cab h1, .cab .proy input, .tarjeta > h3 { font-size: var(--t2) !important; font-weight: 600 !important; }
+th, thead th, table th, td.v b, b, strong, button.act, button.prim, .opcion.sel, .og { font-weight: 600 !important; }
+.c-tipo, .og, .etq, .nota, .ref, small { font-size: var(--t4) !important; }
+h1, h2, h3, b, strong, th { font-weight: 600; }
+.pasos li button .n { font-size: var(--t3) !important; font-weight: 600 !important; }
+button.quitar { font-size: var(--t2) !important; line-height: 1; }
+.opcion b { font-size: var(--t3) !important; }
+#zoomv, .cab .zoom, .cab .zoom button { font-size: var(--t4) !important; }
