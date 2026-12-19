@@ -135,7 +135,7 @@
   }
 
   /* ====================== PASOS ====================== */
-  const PASOS = ['Producto', 'Composición', 'CQA Mezcla final', 'Tooling', 'Proceso y prensa', 'Resultados', 'Riesgos de proceso', 'Informe y referencias'];
+  const PASOS = ['Producto', 'Composición', 'CQA Mezcla final', 'Tooling', 'Proceso y equipo', 'Resultados', 'Riesgos de proceso', 'Informe y referencias'];
 
   function paso1() {
     const op = (val, tit, txt, prop) => h('button', { class: 'opcion' + (S[prop] === val ? ' sel' : ''), onclick: () => { S[prop] = val; if (prop === 'tipo') ajustarCapas(); guardar(); render(); } }, h('b', null, tit), h('span', { class: 'sub' }, txt));
@@ -407,7 +407,7 @@
         h('h3', null, 'Recuperación elástica tras la expulsión'),
         campo('ER medida a la presión de trabajo', c.er, '%', v => { c.er = v; }, 'ER = (h fuera − h dentro)/h dentro × 100. Necesaria solo con Heckel en matriz, para pasar al comprimido expulsado.')),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Ensayo de comprimidos (USP <1062>)'),
-        h('p', { class: 'sub' }, 'Datos que se miden directamente. Pegue cuatro columnas por comprimido: presión de compactación (MPa), masa (mg), espesor total (mm) y fuerza de rotura diametral (N). Una quinta columna opcional, la fuerza de eyección registrada por la prensa o el simulador de compactación (N), activa el perfil de eyección y el riesgo de eyección. Con el tooling del paso 4, el simulador calcula fracción sólida, porosidad y resistencia a la tracción, dibuja los perfiles de USP <1062> y ajusta Heckel fuera de matriz y Ryshkewitch–Duckworth.'),
+        h('p', { class: 'sub' }, 'Datos que se miden directamente. Pegue cuatro columnas por comprimido: presión de compactación (MPa), masa (mg), espesor total (mm) y fuerza de rotura diametral (N). Una quinta columna opcional, la fuerza de eyección registrada por la comprimidora o el simulador de compactación (N), activa el perfil de eyección y el riesgo de eyección. Con el tooling del paso 4, el simulador calcula fracción sólida, porosidad y resistencia a la tracción, dibuja los perfiles de USP <1062> y ajusta Heckel fuera de matriz y Ryshkewitch–Duckworth.'),
         h('textarea', { placeholder: 'P (MPa)   m (mg)   espesor total (mm)   F rotura (N)   [F eyección (N), opcional] — una fila por comprimido', onchange: e => { c.ensayo = e.target.value; guardar(); render(); } }, c.ensayo || ''),
         ensayo,
         h('details', null, h('summary', null, 'Ya tengo un ajuste de Ryshkewitch–Duckworth propio'),
@@ -467,7 +467,7 @@
     if (lib) { const rl = N.srs(lib.props.pyLento, lib.props.pyRapido); filas.push({ nombre: lib.grado + ' (biblioteca)', v: rl.v, txt: nf(rl.v, 1) + ' %', color: '#7a4ab8' }); }
     if (r.v != null) filas.push({ nombre: 'Medido', v: r.v, txt: nf(r.v, 1) + ' %' });
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Sensibilidad a la velocidad de deformación (SRS)'),
-      h('p', { class: 'sub' }, 'Py medido a dos velocidades de punzón (Roberts y Rowe, 1985). Indica cuánto empeora la compresión al acelerar la prensa.'),
+      h('p', { class: 'sub' }, 'Py medido a dos velocidades de punzón (Roberts y Rowe, 1985). Indica cuánto empeora la compresión al acelerar la comprimidora.'),
       campo('Py a velocidad lenta', sr.lenta, 'MPa', v => { sr.lenta = v; }), campo('Velocidad lenta del punzón', sr.vLenta, 'mm/s', v => { sr.vLenta = v; }),
       campo('Py a velocidad rápida', sr.rapida, 'MPa', v => { sr.rapida = v; }), campo('Velocidad rápida del punzón', sr.vRapida, 'mm/s', v => { sr.vRapida = v; }),
       tablaR([filaR('SRS', r, '%', 1)]),
@@ -538,9 +538,9 @@
   }
 
   function paso5() {
-    if (!S.tipo || !S.modo) return [h('h2', null, 'Proceso y prensa'), h('div', { class: 'aviso' }, 'Complete antes el paso 1.')];
+    if (!S.tipo || !S.modo) return [h('h2', null, 'Proceso y equipo'), h('div', { class: 'aviso' }, 'Complete antes el paso 1.')];
     const p = S.prensa = S.prensa || {};
-    return [h('h2', null, 'Proceso y prensa'),
+    return [h('h2', null, 'Proceso y equipo'),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Compresión'),
         S.modo === 'fuerza' ? [
           campo(S.tipo === 'tit' ? 'Fuerza de compresión final' : S.capas.length > 1 ? 'Fuerza de compresión final (todas las capas)' : 'Fuerza de compresión', S.F, 'kN', v => { S.F = v; }),
@@ -568,10 +568,10 @@
       if (!out.Hd) out.motivoHd = !pos(c0.rhoB) ? 'Falta la densidad aparente medida de la mezcla (paso 3).' : 'Falta la masa de la capa (paso 2).';
       if (!out.Ht) out.motivoHt = (cap.bandaIn && cap.bandaIn.motivo) || 'Falta la altura del comprimido (paso 6).';
     } else if (S.tipo === 'bi' || S.tipo === 'tri') {
-      out.motivoHd = out.motivoHt = 'En la compresión final de un multicapa la columna de polvo incluye capas ya precomprimidas: use los ajustes de la prensa.';
+      out.motivoHd = out.motivoHt = 'En la compresión final de un multicapa la columna de polvo incluye capas ya precomprimidas: use los ajustes de la comprimidora.';
     }
-    if (pos(p.HdAjuste)) { out.Hd = p.HdAjuste; out.eqHd = 'ajuste de dosificación de la prensa'; }
-    if (pos(p.HtAjuste)) { out.Ht = p.HtAjuste; out.eqHt = 'ajuste de espesor de la prensa'; }
+    if (pos(p.HdAjuste)) { out.Hd = p.HdAjuste; out.eqHd = 'ajuste de dosificación de la comprimidora'; }
+    if (pos(p.HtAjuste)) { out.Ht = p.HtAjuste; out.eqHt = 'ajuste de espesor de la comprimidora'; }
     return out;
   }
   function tiemposDe(p) {
@@ -585,14 +585,14 @@
       'Tiempo respecto al eje del rodillo (ms)', 'mm', { titulo: 'Desplazamiento de los punzones bajo el rodillo principal (ec. 4)', refX: [{ v: -k.marcas.tc, nombre: 'contacto' }, { v: -k.marcas.tPl, nombre: 'inicio del plano' }, { v: k.marcas.tPl, nombre: 'fin del plano' }],
         pie: 'Rippie y Danielson (1981), según Muñoz-Ruiz et al. (1992). Supone rodillos y cabezas rígidos y polvo que se deforma de forma plástica.' }) : null;
     const pre = (clave) => { const m = PRENSAS_PUB[clave]; Object.assign(p, { pcd: m.pcd, rodSup: m.rodSup, rodInf: m.rodInf, estaciones: m.estaciones }); guardar(); render(); };
-    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Prensa rotativa y tiempos de compresión'),
+    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Comprimidora rotativa y tiempos de compresión'),
       h('p', { class: 'sub' }, 'Ecuaciones de Muñoz-Ruiz et al. (1992). Solo se piden datos de la máquina y del punzón; las alturas de llenado y del comprimido salen de la formulación.'),
       h('div', { class: 'fila' }, 'Máquinas de la publicación:', Object.keys(PRENSAS_PUB).map(c => h('button', { onclick: () => pre(c) }, PRENSAS_PUB[c].nombre)),
         h('button', { onclick: () => { p.r2 = 7.9375; p.plano = 12.7; guardar(); render(); } }, 'Punzón US de la publicación (r2 = 7,9375 mm; plano 12,7 mm)')),
       h('h4', null, 'Torreta'),
       campo('Número de estaciones', p.estaciones, '', v => { p.estaciones = v; }), campo('Velocidad de la torreta (ω)', p.rpm, 'rpm', v => { p.rpm = v; }),
       campo('Diámetro entre centros de punzones opuestos (Dmt)', p.pcd, 'mm', v => { p.pcd = v; }),
-      campo('Salidas por vuelta', p.salidas, '', v => { p.salidas = v; }, '1 en prensas de una salida; 2 en las de doble salida.'),
+      campo('Salidas por vuelta', p.salidas, '', v => { p.salidas = v; }, '1 en comprimidoras de una salida; 2 en las de doble salida.'),
       h('h4', null, 'Rodillos de compresión principal'),
       campo('Diámetro del rodillo superior', p.rodSup, 'mm', v => { p.rodSup = v; }), campo('Diámetro del rodillo inferior', p.rodInf, 'mm', v => { p.rodInf = v; }),
       h('h4', null, 'Cabeza del punzón'),
@@ -601,7 +601,7 @@
       h('h4', null, 'Alturas en la compresión principal'),
       tablaR([filaR('Altura de llenado (Hd)', al.Hd ? { v: al.Hd, origen: al.eqHd.startsWith('ajuste') ? 'usuario' : 'calculado', eq: al.eqHd } : { v: null, origen: 'vacio', motivo: al.motivoHd || 'Faltan datos.' }, 'mm', 3),
         filaR('Altura del comprimido (Ht)', al.Ht ? { v: al.Ht, origen: al.eqHt.startsWith('ajuste') ? 'usuario' : 'calculado', eq: al.eqHt } : { v: null, origen: 'vacio', motivo: al.motivoHt || 'Faltan datos.' }, 'mm', 3)]),
-      h('details', null, h('summary', null, 'Usar los ajustes de la prensa en lugar del cálculo'),
+      h('details', null, h('summary', null, 'Usar los ajustes de la comprimidora en lugar del cálculo'),
         campo('Profundidad de llenado ajustada', p.HdAjuste, 'mm', v => { p.HdAjuste = v; }), campo('Espesor ajustado en compresión principal', p.HtAjuste, 'mm', v => { p.HtAjuste = v; })),
       h('h4', null, 'Resultados'),
       tablaR([filaR('Velocidad lineal de los punzones', k.v, 'mm/s', 0), filaR('Producción', k.produccion, 'comprimidos/h', 0), filaR('Tiempo de una vuelta', k.vuelta, 'ms', 0),
@@ -612,7 +612,7 @@
         filaR(k.A.v === 1 ? 'Penetración de cada punzón (H)' : 'Penetración del punzón superior (H1)', k.H1, 'mm', 3), k.A.v !== 1 ? filaR('Penetración del punzón inferior (H2)', k.H2, 'mm', 3) : null]),
       h('p', { class: 'sub' }, 'La ec. 9 mide el tiempo desde que el punzón queda alineado con el eje del rodillo; incluye medio plano de la cabeza. La fila siguiente separa esa parte para dar el tiempo desde el primer contacto hasta la fuerza máxima. No hay ecuación publicada para la descompresión: no se calcula.'),
       graf,
-      h('details', null, h('summary', null, 'Otros tiempos (del plano de la prensa)'),
+      h('details', null, h('summary', null, 'Otros tiempos (del plano de la comprimidora)'),
         campo('Arco de la zona de llenado', p.arcoAlim, 'mm', v => { p.arcoAlim = v; }), campo('Arco de la leva de eyección', p.arcoEyec, 'mm', v => { p.arcoEyec = v; }),
         campo('Arco entre precompresión y compresión principal', p.arcoPreMain, 'mm', v => { p.arcoPreMain = v; }),
         tablaR([filaR('Tiempo de llenado', k.tLlenado, 'ms', 1), filaR('Tiempo de eyección', k.tEyeccion, 'ms', 1), filaR('Tiempo entre precompresión y compresión principal', k.tPreMain, 'ms', 1)])),

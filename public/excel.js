@@ -196,9 +196,9 @@
     // Prensa: Muñoz-Ruiz et al. (1992)
     const p = extra && extra.prensa, k = extra && extra.cin;
     if (p && k && k.v && k.v.v) {
-      const P = new Hoja('Prensa'); usadas.add('munozruiz1992'); usadas.add('rippie1981');
-      P.fila([{ t: 'Prensa rotativa y tiempos (Muñoz-Ruiz et al., 1992)', b: true }]); P.fila([]); P.fila(cab);
-      const pd = (etq, v, u, n, o) => { const r = P.fila([etq, Number.isFinite(v) ? { v, u: true } : { t: '', u: true }, u, o || 'usuario', '', 'plano de la prensa o del punzón']); if (n) nom(n, P, r, 1); };
+      const P = new Hoja('Comprimidora'); usadas.add('munozruiz1992'); usadas.add('rippie1981');
+      P.fila([{ t: 'Comprimidora rotativa y tiempos (Muñoz-Ruiz et al., 1992)', b: true }]); P.fila([]); P.fila(cab);
+      const pd = (etq, v, u, n, o) => { const r = P.fila([etq, Number.isFinite(v) ? { v, u: true } : { t: '', u: true }, u, o || 'usuario', '', 'plano de la comprimidora o del punzón']); if (n) nom(n, P, r, 1); };
       const pc = (etq, f, v, u, eq, n) => { const r = P.fila([etq, { f, v: Number.isFinite(v) ? v : undefined }, u, 'calculado', eq, 'Muñoz-Ruiz et al. (1992)']); if (n) nom(n, P, r, 1); };
       pd('Dmt (entre centros de punzones opuestos)', p.pcd, 'mm', 'Dmt'); pd('Velocidad de la torreta ω', p.rpm, 'rpm', 'rpm'); pd('Estaciones', p.estaciones, '', 'Estaciones'); pd('Salidas por vuelta', p.salidas, '', 'Salidas');
       pd('Diámetro del rodillo superior', p.rodSup, 'mm', 'Dru'); pd('Diámetro del rodillo inferior', p.rodInf, 'mm', 'Drl');

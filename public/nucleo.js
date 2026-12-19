@@ -304,7 +304,7 @@
     o.produccion = pos(p.estaciones) && pos(w) && pos(p.salidas) ? R(p.estaciones * w * 60 * p.salidas, 'calculado', 'comprimidos/h = N·ω·60·salidas') : VACIO('Faltan estaciones, velocidad o salidas por vuelta.');
     o.vuelta = pos(w) ? R(60000 / w, 'calculado', 't = 60 000/ω') : VACIO('Falta la velocidad de la torreta.');
     const v = o.v.v;
-    const arco = (L, nom) => (v && pos(L) ? R(L / v * 1000, 'calculado', 't = arco/v') : VACIO(v ? `Falta la longitud de arco de ${nom} (plano de la prensa).` : o.v.motivo));
+    const arco = (L, nom) => (v && pos(L) ? R(L / v * 1000, 'calculado', 't = arco/v') : VACIO(v ? `Falta la longitud de arco de ${nom} (plano de la comprimidora).` : o.v.motivo));
     o.tLlenado = arco(p.arcoAlim, 'la zona de llenado'); o.tEyeccion = arco(p.arcoEyec, 'la leva de eyección'); o.tPreMain = arco(p.arcoPreMain, 'precompresión a compresión principal');
     o.dwell = v && pos(p.plano) ? R(p.plano / v * 1000, 'calculado', 'td = lhp/v (ec. 2)', ref) : VACIO(!v ? o.v.motivo : 'Falta la longitud del plano de la cabeza del punzón (lhp).');
     const x2 = pos(p.plano) ? p.plano / 2 : null, r2 = p.r2, ru = pos(p.rodSup) ? p.rodSup / 2 : null, rl = pos(p.rodInf) ? p.rodInf / 2 : null;
@@ -348,7 +348,7 @@
     o.paso = Rt && pos(p.estaciones) ? R(Math.PI * p.pcd / p.estaciones, 'calculado', 'paso = π · PCD / N') : VACIO('Faltan PCD y número de estaciones.');
     o.produccion = pos(p.estaciones) && pos(p.rpm) && pos(p.salidas) ? R(p.estaciones * p.rpm * 60 * p.salidas, 'calculado', 'comprimidos/h = N × n × 60 × salidas') : VACIO('Faltan estaciones, velocidad o salidas por vuelta.');
     o.vuelta = pos(p.rpm) ? R(60000 / p.rpm, 'calculado', 't = 60 / n') : VACIO('Falta la velocidad de la torreta.');
-    const t = (arc, nombre) => (v && pos(arc) ? R(arc / v * 1000, 'calculado', 't = longitud de arco / v') : VACIO(v ? `Falta la longitud de arco de ${nombre} (plano de la prensa).` : o.v.motivo));
+    const t = (arc, nombre) => (v && pos(arc) ? R(arc / v * 1000, 'calculado', 't = longitud de arco / v') : VACIO(v ? `Falta la longitud de arco de ${nombre} (plano de la comprimidora).` : o.v.motivo));
     o.tLlenado = t(p.arcoAlim, 'la abertura del alimentador');
     o.tEyeccion = t(p.arcoEyec, 'la leva de eyección');
     o.tPreMain = t(p.arcoPreMain, 'precompresión a compresión principal');
@@ -387,7 +387,7 @@
       xD = p.zDet === 0 ? q.pB : (q.zs(xOut) - q.zm > p.zDet ? bisect(x => p.zDet - (q.zs(x) - q.zm), q.pB, xOut) : null);
       o.descompresion = xD != null ? R((xD - q.pB) / v * 1000, 'calculado', 'arco desde el final de la permanencia hasta el despegue / v')
         : VACIO('El despegue ocurre fuera de la cúpula de la cabeza.');
-    } else o.descompresion = VACIO('Falta la recuperación en matriz hasta el despegue (mm), medida con la prensa instrumentada.');
+    } else o.descompresion = VACIO('Falta la recuperación en matriz hasta el despegue (mm), medida con la comprimidora instrumentada.');
     o.contacto = o.descompresion.v != null ? R(o.compresion.v + o.descompresion.v, 'calculado', 'consolidación + permanencia + descompresión') : VACIO(o.descompresion.motivo);
     // perfil de desplazamiento de los punzones para el gráfico
     const xb = (xD != null ? xD : q.pB) + (q.pA - xC), xa = xC - 0.2 * (q.pA - xC);
