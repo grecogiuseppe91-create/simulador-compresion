@@ -245,3 +245,45 @@ describe('riesgos de incidencias', () => {
     expect(L.some((x: any) => x.estado === 'ok' || x.estado === 'riesgo')).toBe(false);
   });
 });
+
+describe('tiempos de prensa (Muñoz-Ruiz et al., 1992)', () => {
+  const base = { pcd: 228.6, rpm: 40, estaciones: 16, salidas: 1, rodSup: 177.8, rodInf: 177.8, r2: 7.9375, plano: 12.7, Hd: 12, Ht: 4 };
+  it('permanencia: ec. 3 con plano de 1/2 pulgada', () => {
+    expect(N.tiempos(base).dwell.v).toBeCloseTo(7.62e5 / (Math.PI * 40 * 228.6), 2);
+  });
+  it('consolidación: ec. 9 con rodillos iguales', () => {
+    const r12 = 88.9 + 7.9375, H = 4, x2 = 6.35, r3 = 114.3;
+    const tc = Math.asin((Math.sqrt(r12 ** 2 - (r12 - H) ** 2) + x2) / r3) / (1.047e-4 * 40);
+    expect(N.tiempos(base).consolidacion.v).toBeCloseTo(tc, 9);
+    expect(N.tiempos(base).A.v).toBe(1);
+  });
+  it('rodillos distintos: H1 + H2 = Hd − Ht (ec. 16–18)', () => {
+    const t = N.tiempos({ ...base, pcd: 100, rodSup: 120, rodInf: 140 });
+    expect(t.H1.v + t.H2.v).toBeCloseTo(8, 12);
+    expect(t.H2.v).toBeLessThan(t.H1.v);
+  });
+  it('sin alturas no hay consolidación', () => {
+    expect(N.tiempos({ ...base, Hd: null }).consolidacion.v).toBeNull();
+  });
+});
+
+describe('copa de doble radio', () => {
+  it('reduce al casquete esférico en un círculo', () => {
+    const e = N.geometria({ forma: 'ellipse', D: 10, L: 10, c: 1 });
+    expect(e.Vc).toBeCloseTo(Math.PI * (3 * 25 + 1) / 6, 3);
+  });
+  it('radios del eje menor y mayor distintos', () => {
+    const g = N.geometria({ forma: 'modcap', D: 8, L: 16, c: 1.2, rSide: 20, rEnd: 3.5 });
+    expect(g.RW).toBeCloseTo((16 + 1.44) / 2.4, 9);
+    expect(g.RL).toBeCloseTo((64 + 1.44) / 2.4, 9);
+  });
+});
+
+describe('propiedades exactas de la mezcla', () => {
+  it('densidad armónica y LOD por masa; falta un dato, vacío', () => {
+    const f = N.propsMezcla([{ nombre: 'a', w: 60, props: { rhoT: 1.5, lod: 4 } }, { nombre: 'b', w: 40, props: { rhoT: 1.6, lod: 2 } }]);
+    expect(f[0].r.v).toBeCloseTo(100 / (60 / 1.5 + 40 / 1.6), 12);
+    expect(f[1].r.v).toBeCloseTo(3.2, 12);
+    expect(f[2].r.v).toBeNull();
+  });
+});

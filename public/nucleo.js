@@ -25,13 +25,23 @@
     for (let i = 0; i < n; i++) { const m = 0.5 * (a + b), fm = f(m); if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m; }
     return 0.5 * (a + b);
   }
+  /* Comprobación de los radios de copa del plano frente a la profundidad: si no cuadran, se avisa (no se corrige). */
+  function copaAvisos(u, c, b, a, forma) {
+    const av = [];
+    if (!(c > 0)) return av;
+    const chk = (Rp, semi, eje) => { if (pos(Rp)) { const Rcalc = (semi * semi + c * c) / (2 * c); if (Math.abs(Rp - Rcalc) / Rcalc > 0.01) av.push(`El radio de copa del eje ${eje} del plano (${Rp} mm) no corresponde a la profundidad ${c.toFixed(3).replace('.', ',')} mm: con esa profundidad sería ${Rcalc.toFixed(2).replace('.', ',')} mm. Revise el plano (puede haber un radio de unión o un borde plano no declarado).`); } };
+    chk(u.RW, b, 'menor');
+    if (forma !== 'round' && forma !== 'capsule') chk(u.RL, a, 'mayor');
+    return av;
+  }
   function geometria(u) {
     const forma = ['round', 'capsule', 'oblong', 'ellipse', 'modcap'].includes(u && u.forma) ? u.forma : null;
     const falta = [];
     if (!forma) falta.push('forma del punzón');
     if (!pos(u && u.D)) falta.push(forma === 'round' ? 'diámetro' : 'eje menor (anchura)');
     if (forma && forma !== 'round' && !pos(u.L)) falta.push('eje mayor (longitud)');
-    if (!(u && esNum(u.c) && u.c >= 0)) falta.push('profundidad de copa (0 si es plana)');
+    if (u && !(esNum(u.c) && u.c >= 0) && pos(u.RW) && pos(u.D) && u.RW > u.D / 2) u = Object.assign({}, u, { c: u.RW - Math.sqrt(u.RW * u.RW - u.D * u.D / 4) });
+    if (!(u && esNum(u.c) && u.c >= 0)) falta.push('profundidad de copa (0 si es plana) o radio de copa del eje menor');
     if (forma === 'oblong' && !(esNum(u.rc) && u.rc >= 0)) falta.push('radio de esquina');
     if (forma === 'modcap' && !pos(u.rSide)) falta.push('radio lateral');
     if (forma === 'modcap' && !pos(u.rEnd)) falta.push('radio de extremo');
@@ -82,31 +92,56 @@
       let aq = 0, pq = 0;
       for (let i = 0; i < q.length - 1; i++) { aq += q[i][0] * q[i + 1][1] - q[i + 1][0] * q[i][1]; pq += Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]); }
       A = 2 * aq; per = 4 * pq; Vc = 0;
+      /* Copa de doble radio: en cada dirección desde el centro, la sección es un arco de círculo que pasa por el fondo de la copa
+         (profundidad c) y por el borde del contorno. Así la sección por el eje menor tiene radio RW = (b² + c²)/(2c) y la sección
+         por el eje mayor radio RL = (a² + c²)/(2c), y la copa llega al borde con profundidad 0 en todo el contorno.
+         Volumen: V = ∫θ [(c − Rθ)ρ²/2 + (Rθ³ − (Rθ² − ρ²)^1,5)/3] dθ, con ρ(θ) la distancia al borde (integración numérica en θ). */
       if (c > 0) {
-        const nx = 120, ny = 60, dx = a / nx, dy = b / ny;
-        for (let ix = 0; ix < nx; ix++) for (let iy = 0; iy < ny; iy++) {
-          const x = (ix + 0.5) * dx, y = (iy + 0.5) * dy;
-          let d2 = Infinity, dentro = true;
-          for (let i = 0; i < q.length - 1; i++) {
-            const ex = q[i + 1][0] - q[i][0], ey = q[i + 1][1] - q[i][1], px = x - q[i][0], py = y - q[i][1];
-            if (ex * py - ey * px < 0) { dentro = false; break; }
-            const t = Math.max(0, Math.min(1, (px * ex + py * ey) / (ex * ex + ey * ey || 1))), ux = px - t * ex, uy = py - t * ey;
-            d2 = Math.min(d2, ux * ux + uy * uy);
-          }
-          if (!dentro) continue;
-          const tt = Math.max(0, b - Math.sqrt(d2));
-          Vc += (Math.sqrt(Math.max(0, Rc * Rc - tt * tt)) - (Rc - c)) * dx * dy;
+        const pol = q.map(([x, y]) => [Math.atan2(y, x), Math.hypot(x, y)]).sort((m, n) => m[0] - n[0]);
+        const rho = th => { let i = 1; while (i < pol.length - 1 && pol[i][0] < th) i++; const [t0, r0] = pol[i - 1], [t1, r1] = pol[i]; return t1 > t0 ? r0 + (r1 - r0) * (th - t0) / (t1 - t0) : r1; };
+        const n = 720;
+        for (let i = 0; i < n; i++) {
+          const th = (i + 0.5) / n * Math.PI / 2, r = rho(th), Rr = (r * r + c * c) / (2 * c);
+          Vc += ((c - Rr) * r * r / 2 + (Rr ** 3 - Math.pow(Math.max(0, Rr * Rr - r * r), 1.5)) / 3) * (Math.PI / 2 / n);
         }
         Vc *= 4;
       }
     }
+    const RW = c > 0 ? (b * b + c * c) / (2 * c) : Infinity, RL = c > 0 ? (forma === 'capsule' ? RW : (a * a + c * c) / (2 * c)) : Infinity;
     // contorno completo (cuatro cuadrantes) para dibujar la planta
     const cont = q0 ? [...q0, ...q0.slice().reverse().map(([x, y]) => [-x, y]), ...q0.map(([x, y]) => [-x, -y]), ...q0.slice().reverse().map(([x, y]) => [x, -y])] : [];
-    return { ok: true, forma, W, L, c, Rc, A, per, Vc, Dh: 4 * A / per, contorno: cont, redonda: forma === 'round' };
+    return { ok: true, forma, W, L, c, Rc, RW, RL, A, per, Vc, Dh: 4 * A / per, contorno: cont, redonda: forma === 'round', avisos: copaAvisos(u, c, b, a, forma) };
   }
 
   /* ---------------- Mezcla ----------------
      Densidad verdadera de la mezcla: 1/ρ = Σ xi/ρi (Vreeman y Sun, 2021, ec. 2), generalizada a n componentes. */
+  /* Propiedades intrínsecas de la mezcla a partir de la composición. Solo reglas exactas por balance de materia:
+     - densidad verdadera: 1/ρ = Σ xi/ρi (volúmenes de sólido aditivos; Vreeman y Sun, 2021);
+     - propiedades por unidad de masa (agua LOD o KF, superficie específica): media ponderada por la fracción másica,
+       exacta para una mezcla física sin cambio de los componentes (balance de masa).
+     Las propiedades de empaquetamiento, flujo, tamaño o compactación no son aditivas: no se calculan, se miden.
+     comps: [{nombre, w, props:{...}}] */
+  function propsMezcla(comps) {
+    const cs = (comps || []).filter(c => pos(c.w)), sw = cs.reduce((a, c) => a + c.w, 0);
+    if (!cs.length || Math.abs(sw - 100) > 0.01) return null;
+    const fila = (clave, nombre, unidad, regla, eq, ref) => {
+      const falta = cs.filter(c => !esNum(c.props && c.props[clave])).map(c => c.nombre);
+      const comp = cs.map(c => ({ nombre: c.nombre, w: c.w, v: c.props && esNum(c.props[clave]) ? c.props[clave] : null }));
+      let r;
+      if (falta.length) r = VACIO('Falta el dato de: ' + falta.join(', ') + '.');
+      else if (regla === 'armonica') r = R(sw / cs.reduce((a, c) => a + c.w / c.props[clave], 0), 'calculado', eq, ref);
+      else r = R(cs.reduce((a, c) => a + c.w * c.props[clave], 0) / sw, 'calculado', eq, ref);
+      return { clave, nombre, unidad, r, comp };
+    };
+    return [
+      fila('rhoT', 'Densidad verdadera', 'g/cm³', 'armonica', '1/ρ = Σ xi/ρi', ['vreeman2021']),
+      fila('lod', 'Pérdida por desecación (LOD)', '%', 'masa', 'Σ xi·LODi (balance de masa)', []),
+      fila('kf', 'Agua (Karl Fischer)', '%', 'masa', 'Σ xi·KFi (balance de masa)', []),
+      fila('ssa', 'Superficie específica (BET)', 'm²/g', 'masa', 'Σ xi·SSAi (balance de masa)', []),
+      fila('ssaLD', 'Superficie específica por difracción láser', 'm²/g', 'masa', 'Σ xi·SSAi (balance de masa)', [])
+    ];
+  }
+
   function mezcla(comps) {
     const cs = (comps || []).filter(c => pos(c.w));
     const sw = cs.reduce((s, c) => s + c.w, 0);
@@ -257,6 +292,51 @@
     const sMax = (Math.min(Ru, Rl) + rh) * Math.sin(th) + (cab.D - Lf) / 2;
     return { rh, Lf, th, aU, aL, zU, zL, zs, pA, pB, zm, sMax };
   }
+  /* Tiempos de compresión según Muñoz-Ruiz, Jiménez-Castellanos, Cunningham y Katdare (1992), Drug Dev Ind Pharm 18(19):2011–2028,
+     con el desplazamiento del punzón de Rippie y Danielson (1981). Unidades: mm, rpm, ms.
+     p: {pcd (Dmt), rpm, estaciones, salidas, rodSup, rodInf (diámetros), r2 (radio de curvatura de la cabeza), plano (longitud del
+     plano de la cabeza, lhp = 2·x2), Hd (altura de llenado), Ht (altura del comprimido), arcoAlim, arcoEyec, arcoPreMain}. */
+  function tiempos(p) {
+    const o = { avisos: [] }, ref = ['munozruiz1992'];
+    const w = p.rpm, Dmt = p.pcd, r3 = pos(Dmt) ? Dmt / 2 : null;
+    o.v = pos(Dmt) && pos(w) ? R(Math.PI * w * Dmt / 60, 'calculado', 'v = π·ω·Dmt (ec. 1), en mm/s', ref) : VACIO('Faltan el diámetro entre centros de punzones opuestos (Dmt) y la velocidad de la torreta.');
+    o.paso = pos(Dmt) && pos(p.estaciones) ? R(Math.PI * Dmt / p.estaciones, 'calculado', 'paso = π·Dmt/N') : VACIO('Faltan Dmt y el número de estaciones.');
+    o.produccion = pos(p.estaciones) && pos(w) && pos(p.salidas) ? R(p.estaciones * w * 60 * p.salidas, 'calculado', 'comprimidos/h = N·ω·60·salidas') : VACIO('Faltan estaciones, velocidad o salidas por vuelta.');
+    o.vuelta = pos(w) ? R(60000 / w, 'calculado', 't = 60 000/ω') : VACIO('Falta la velocidad de la torreta.');
+    const v = o.v.v;
+    const arco = (L, nom) => (v && pos(L) ? R(L / v * 1000, 'calculado', 't = arco/v') : VACIO(v ? `Falta la longitud de arco de ${nom} (plano de la prensa).` : o.v.motivo));
+    o.tLlenado = arco(p.arcoAlim, 'la zona de llenado'); o.tEyeccion = arco(p.arcoEyec, 'la leva de eyección'); o.tPreMain = arco(p.arcoPreMain, 'precompresión a compresión principal');
+    o.dwell = v && pos(p.plano) ? R(p.plano / v * 1000, 'calculado', 'td = lhp/v (ec. 2)', ref) : VACIO(!v ? o.v.motivo : 'Falta la longitud del plano de la cabeza del punzón (lhp).');
+    const x2 = pos(p.plano) ? p.plano / 2 : null, r2 = p.r2, ru = pos(p.rodSup) ? p.rodSup / 2 : null, rl = pos(p.rodInf) ? p.rodInf / 2 : null;
+    const falta = [!v && 'Dmt y velocidad', !pos(x2) && 'plano de la cabeza', !pos(r2) && 'radio de curvatura de la cabeza (r2)', !(ru && rl) && 'diámetros de los rodillos', !pos(p.Hd) && 'altura de llenado (Hd)', !pos(p.Ht) && 'altura del comprimido (Ht)'].filter(Boolean);
+    const vac = VACIO('Falta: ' + falta.join('; ') + '.');
+    o.consolidacion = o.tPlano = o.aproximacion = o.H1 = o.H2 = o.A = vac;
+    if (falta.length) return o;
+    if (!(p.Hd > p.Ht)) { o.consolidacion = o.aproximacion = VACIO('La altura de llenado debe ser mayor que la del comprimido.'); return o; }
+    const k = 1.047e-4 * w;                                      // rad/ms
+    const iguales = Math.abs(ru - rl) < 1e-9;
+    const sag = r => (r + r2) - Math.sqrt((r + r2) ** 2 - x2 * x2);
+    const A = iguales ? 1 : sag(rl) / sag(ru);                   // ec. 17
+    const H1 = (p.Hd - p.Ht) / (1 + A), H2 = A * H1;             // ec. 18 y 16 (ec. 5 si A = 1)
+    o.A = R(A, 'calculado', iguales ? 'rodillos iguales: A = 1' : 'A = [(rl+r2) − √((rl+r2)² − x2²)]/[(ru+r2) − √((ru+r2)² − x2²)] (ec. 17)', ref);
+    o.H1 = R(H1, 'calculado', iguales ? 'H = (Hd − Ht)/2 (ec. 5)' : 'H1 = (Hd − Ht)/(1 + A) (ec. 18)', ref);
+    o.H2 = R(H2, 'calculado', iguales ? 'H = (Hd − Ht)/2 (ec. 5)' : 'H2 = A·H1 (ec. 16)', ref);
+    const ru2 = ru + r2;
+    if (H1 >= ru2) { o.consolidacion = o.aproximacion = VACIO('La penetración calculada supera el radio del rodillo más el de la cabeza: revise Hd y Ht.'); return o; }
+    const arg = (Math.sqrt(ru2 * ru2 - (ru2 - H1) ** 2) + x2) / r3;
+    if (!(arg <= 1)) { o.consolidacion = o.aproximacion = VACIO('El argumento del arcoseno de la ec. 9 supera 1 con estos datos: el contacto empezaría antes de que el punzón quede bajo el rodillo.'); return o; }
+    const tc = Math.asin(arg) / k, tPl = Math.asin(Math.min(1, x2 / r3)) / k;
+    o.consolidacion = R(tc, 'calculado', (iguales ? 'tc = arcsen{[√((r1+r2)² − ((r1+r2) − (Hd−Ht)/2)²) + x2]/r3}/(1,047·10⁻⁴·ω) (ec. 9)' : 'tc = arcsen{[√((ru+r2)² − ((ru+r2) − (Hd−Ht)/(1+A))²) + x2]/r3}/(1,047·10⁻⁴·ω) (ec. 19)') + '; medido desde el punzón alineado con el eje del rodillo', ref.concat(['rippie1981']));
+    o.tPlano = R(tPl, 'calculado', 't = arcsen(x2/r3)/(1,047·10⁻⁴·ω): del eje del rodillo al inicio del plano (ec. 4 con r3·sen ωt = x2)', ref);
+    o.aproximacion = R(tc - tPl, 'calculado', 'tc − t(inicio del plano): del primer contacto con el polvo a la fuerza máxima', ref);
+    // Perfil de desplazamiento (ec. 4) del punzón superior e inferior, de −tc a +tc
+    const pen = (r, t) => { const off = Math.abs(r3 * Math.sin(k * t)) - x2; return off <= 0 ? 0 : (r + r2) - Math.sqrt(Math.max(0, (r + r2) ** 2 - off * off)); };
+    o.perfil = [];
+    for (let i = 0; i <= 200; i++) { const t = -tc + 2 * tc * i / 200; const zu = H1 - pen(ru, t), zl = H2 - pen(rl, t); o.perfil.push({ t, zU: Math.max(0, zu), zL: Math.max(0, zl), sep: p.Ht + Math.max(0, zu) + Math.max(0, zl) }); }
+    o.marcas = { tc, tPl };
+    return o;
+  }
+
   function cinematica(p) {
     /* p: {pcd, rpm, estaciones, salidas, cab:{D, plano, radio}, rodSup, rodInf (diámetros), desfase, arcoAlim, arcoEyec,
            arcoPreMain, h0 (separación de bordes de punta en el primer contacto), hmin (separación mínima), zDet (recuperación
@@ -417,10 +497,10 @@
     out.espesor = out.bandaOut.v && g.ok ? R(out.bandaOut.v + 2 * g.c, 'calculado', 'banda + 2 × profundidad de copa') : VACIO(out.bandaOut.motivo || 'Falta la geometría.');
     out.masa = capas.every(c => pos(c.masa)) ? R(capas.reduce((s, c) => s + c.masa, 0), 'usuario', 'Σ masas de las capas') : VACIO('Falta la masa de alguna capa.');
     // Resistencia del comprimido: solo monocapa (en multicapa la rotura depende de la interfase, sin modelo publicado aplicable).
-    if (n === 1 && out.capas[0].sigma.v && out.bandaOut.v) {
+    if (n === 1 && out.capas[0] && out.capas[0].sigma && out.capas[0].sigma.v && out.bandaOut.v) {
       out.rotura = fuerzaRotura(out.capas[0].sigma.v, g, out.espesor.v, out.bandaOut.v);
     } else if (n > 1) out.rotura = VACIO('En comprimidos multicapa la resistencia depende de la adhesión entre capas; no existe un modelo publicado validado para predecirla. Introduzca el valor medido en el análisis de datos.');
-    else out.rotura = VACIO(out.capas[0] ? out.capas[0].sigma.motivo || 'Falta la resistencia a la tracción.' : 'Sin capas.');
+    else out.rotura = VACIO(out.capas[0] ? (out.capas[0].sigma && out.capas[0].sigma.motivo) || 'Falta la resistencia a la tracción.' : 'Sin capas.');
     return out;
   }
 
@@ -520,34 +600,33 @@
   /* Riesgos de incidencias de proceso. Solo se compara con un número cuando existe un criterio publicado;
      si no existe, se dice, y no se inventa un índice. */
   function riesgos(d) {
-    const L = [];
-    const it = (incidencia, estado, texto, ref) => L.push({ incidencia, estado, texto, ref: ref || [] });
+    const L = [], f = (x, n) => x.toFixed(n).replace('.', ',');
+    const it = (incidencia, estado, valor, umbral, texto, ref) => L.push({ incidencia, estado, valor, umbral, texto, ref: ref || [] });
     // Resistencia mecánica
-    if (d.sigma != null) it('Resistencia insuficiente (rotura, friabilidad)', d.sigma >= 1.7 ? 'ok' : 'riesgo',
-      `σt prevista ${d.sigma.toFixed(2).replace(".", ",")} MPa frente al criterio de 1,7 MPa.`, ['zakowiecki2025']);
-    else it('Resistencia insuficiente (rotura, friabilidad)', 'falta', d.sigmaMotivo || 'Sin resistencia a la tracción prevista.', ['zakowiecki2025']);
-    it('Friabilidad > 1 %', 'sin criterio', 'Gong y Sun (2015) proponen TBI ≤ 150 para friabilidad < 1 %, pero la fórmula exacta del TBI no se ha verificado en el original: no se calcula. Mida la friabilidad (Ph. Eur. 2.9.7 / USP <1216>).', ['gong2015', 'paul2017fr']);
+    if (d.sigma != null) it('Resistencia insuficiente (rotura, friabilidad)', d.sigma >= 1.7 ? 'ok' : 'riesgo', `σt ${f(d.sigma, 2)} MPa`, 'σt ≥ 1,7 MPa',
+      'Resistencia a la tracción prevista a la presión de trabajo frente al criterio de procesado industrial.', ['zakowiecki2025']);
+    else it('Resistencia insuficiente (rotura, friabilidad)', 'falta', '—', 'σt ≥ 1,7 MPa', d.sigmaMotivo || 'Sin resistencia a la tracción prevista.', ['zakowiecki2025']);
+    it('Friabilidad > 1 %', 'sin criterio', '—', 'TBI ≤ 150 (Gong y Sun, 2015)', 'La fórmula exacta del TBI no se ha verificado en el original: no se calcula. Mida la friabilidad (Ph. Eur. 2.9.7 / USP <1216>).', ['gong2015', 'paul2017fr']);
     // Eyección
     const pe = (d.eyeccion || []).filter(x => x.pej != null);
     if (pe.length) {
       const mx = pe.reduce((a, b) => (b.pej > a.pej ? b : a));
-      it('Eyección difícil (adherencia a la pared, desgaste, defectos)', mx.pej < 3 ? 'ok' : 'riesgo', `Presión de eyección máxima medida ${mx.pej.toFixed(2).replace(".", ",")} MPa (a ${mx.P.toFixed(0).replace(".", ",")} MPa de compactación) frente al límite recomendado de 3 MPa. Criterio leído en cita secundaria.`, ['polak2024', 'mohylyuk2025']);
+      it('Eyección difícil (adherencia a la pared, desgaste, defectos)', mx.pej < 3 ? 'ok' : 'riesgo', `Pej máx. ${f(mx.pej, 2)} MPa (a ${f(mx.P, 0)} MPa)`, 'Pej < 3 MPa', 'Presión de eyección medida frente al límite recomendado. Criterio leído en cita secundaria (Mohylyuk et al., 2025).', ['polak2024', 'mohylyuk2025']);
       const ord = pe.slice().sort((a, b) => a.P - b.P);
       const caida = ord.findIndex((x, i) => i > 0 && x.pej < ord[i - 1].pej);
-      if (caida > 0) it('Laminación o grieta interna', 'aviso', `La presión de eyección baja de ${ord[caida - 1].pej.toFixed(2).replace(".", ",")} a ${ord[caida].pej.toFixed(2).replace(".", ",")} MPa al subir la presión de ${ord[caida - 1].P.toFixed(0).replace(".", ",")} a ${ord[caida].P.toFixed(0).replace(".", ",")} MPa. Kim et al. (2024) describen esa caída como síntoma previo a la deslaminación en bicapas; sus valores son de su producto, no un umbral general. Revise esos comprimidos.`, ['kim2024']);
-    } else it('Eyección difícil (adherencia a la pared, desgaste, defectos)', 'falta', 'Añada la fuerza de eyección como quinta columna del ensayo de comprimidos (paso 3).', ['polak2024', 'mohylyuk2025']);
+      if (caida > 0) it('Laminación o grieta interna', 'aviso', `Pej baja de ${f(ord[caida - 1].pej, 2)} a ${f(ord[caida].pej, 2)} MPa (${f(ord[caida - 1].P, 0)} → ${f(ord[caida].P, 0)} MPa)`, 'caída de Pej al subir la presión (señal cualitativa)', 'Kim et al. (2024) describen esa caída como síntoma previo a la deslaminación en bicapas; sus valores son de su producto, no un umbral general. Revise esos comprimidos.', ['kim2024']);
+    } else it('Eyección difícil (adherencia a la pared, desgaste, defectos)', 'falta', '—', 'Pej < 3 MPa', 'Añada la fuerza de eyección como quinta columna del ensayo de comprimidos (paso 3).', ['polak2024', 'mohylyuk2025']);
     // Flujo
-    if (d.ci != null) it('Llenado irregular (variación de masa)', 'sin criterio',
-      `Índice de Carr ${d.ci.toFixed(1).replace(".", ",")} %: flujo «${d.clase}». USP <1174> clasifica el flujo, pero no fija un límite de aceptación para la compresión.`, ['usp1174']);
-    else it('Llenado irregular (variación de masa)', 'falta', 'Faltan las densidades aparente y compactada medidas.', ['usp1174']);
+    if (d.ci != null) it('Llenado irregular (variación de masa)', 'sin criterio', `Carr ${f(d.ci, 1)} % («${d.clase}»)`, 'sin límite publicado', 'USP <1174> clasifica el flujo, pero no fija un límite de aceptación para la compresión.', ['usp1174']);
+    else it('Llenado irregular (variación de masa)', 'falta', '—', 'sin límite publicado', 'Faltan las densidades aparente y compactada medidas.', ['usp1174']);
     // Velocidad
-    if (d.srs != null) it('Pérdida de resistencia al subir la velocidad', 'sin criterio', `SRS ${d.srs.toFixed(1).replace(".", ",")} %. Roberts y Rowe (1985): los materiales plásticos aumentan Py con la velocidad y los que fragmentan apenas cambian. No hay umbral publicado verificado; compare con los tiempos de permanencia del paso 5.`, ['roberts1985', 'mohylyuk2025']);
-    else it('Pérdida de resistencia al subir la velocidad', 'falta', 'Faltan Py a dos velocidades (SRS, paso 3).', ['roberts1985']);
+    if (d.srs != null) it('Pérdida de resistencia al subir la velocidad', 'sin criterio', `SRS ${f(d.srs, 1)} %`, 'sin umbral publicado verificado', 'Roberts y Rowe (1985): los materiales plásticos aumentan Py con la velocidad y los que fragmentan apenas cambian. Compare con los tiempos de permanencia y consolidación del paso 5.', ['roberts1985', 'mohylyuk2025']);
+    else it('Pérdida de resistencia al subir la velocidad', 'falta', '—', 'sin umbral publicado verificado', 'Faltan Py a dos velocidades (SRS, paso 3).', ['roberts1985']);
     // Sin criterio publicado
-    it('Capping (decapado)', 'sin criterio', 'Meynard et al. (2022): los parámetros únicos e índices de la literatura no predijeron el capping; su árbol de decisión usa energía plástica por volumen, recuperación elástica en matriz y presión residual en la pared, medidas en simulador de compactación, con umbrales no publicados en abierto. No se predice. La recuperación elástica en matriz y la razón entre resistencia al cizallamiento y resistencia diametral (menor en las formulaciones con capping; Mazel et al., 2017) son las magnitudes a medir.', ['meynard2022', 'mazel2017']);
-    it('Laminación por aire atrapado', 'sin criterio', 'Mazel et al. (2015): el aire atrapado puede causar laminación y la presión de laminación baja al aumentar el espesor. Sin umbral numérico publicado.', ['mazel2015']);
-    it('Adherencia a los punzones (sticking)', 'sin criterio', 'Paul et al. (2017) modelan la masa adherida frente al número de compresiones; no hay umbral general. Depende del API, del lubricante y de la forma del punzón: requiere ensayo de adherencia.', ['paul2017st']);
-    if (d.multicapa) it('Separación de capas (bicapa, tricapa)', 'sin criterio', 'No hay criterio publicado verificado para la resistencia de la interfase. Mida la resistencia axial de la interfase y vigile la presión de eyección (Kim et al., 2024).', ['kim2024']);
+    it('Capping (decapado)', 'sin criterio', '—', 'árbol de decisión de Meynard et al. (2022): umbrales no accesibles', 'Los parámetros únicos e índices de la literatura no predijeron el capping. El árbol usa energía plástica por volumen, recuperación elástica en matriz y presión residual en la pared, medidas en simulador de compactación. La razón entre resistencia al cizallamiento y resistencia diametral fue menor en las formulaciones con capping (Mazel et al., 2017).', ['meynard2022', 'mazel2017']);
+    it('Laminación por aire atrapado', 'sin criterio', '—', 'sin umbral numérico publicado', 'Mazel et al. (2015): el aire atrapado puede causar laminación y la presión de laminación baja al aumentar el espesor del compacto.', ['mazel2015']);
+    it('Adherencia a los punzones (sticking)', 'sin criterio', '—', 'sin umbral general publicado', 'Paul et al. (2017) modelan la masa adherida frente al número de compresiones. Depende del API, del lubricante y de la forma del punzón: requiere ensayo de adherencia.', ['paul2017st']);
+    if (d.multicapa) it('Separación de capas (bicapa, tricapa)', 'sin criterio', '—', 'sin criterio publicado verificado', 'Mida la resistencia axial de la interfase y vigile la presión de eyección (Kim et al., 2024).', ['kim2024']);
     return L;
   }
 
@@ -592,6 +671,6 @@
 
   return {
     geometria, mezcla, flujo, CLASES_FLUJO, heckelSF, heckelP, kawakitaSF, rdSigma, fuerzaRotura, tensionDesdeFuerza,
-    prensa, cinematica, capa, comprimido, regresion, ajusteHeckel, ajusteKawakita, ajusteRD, srs, bisect, ajusteGurnham, porosidadMezcla, tsMezclaBinaria, presionEyeccion, riesgos
+    prensa, cinematica, capa, comprimido, regresion, ajusteHeckel, ajusteKawakita, ajusteRD, srs, bisect, ajusteGurnham, porosidadMezcla, tsMezclaBinaria, presionEyeccion, riesgos, tiempos, propsMezcla
   };
 }));

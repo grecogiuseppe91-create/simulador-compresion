@@ -193,23 +193,25 @@
       hojas.push(E);
       ['heckel1961', 'ryshkewitch1953', 'fell1970', 'pitt1988', 'usp1062'].concat(e.g.redonda ? [] : ['pittheasley2013']).concat(e.filas.some(f => f[4] > 0) ? ['mohylyuk2025'] : []).forEach(x => usadas.add(x));
     }
-    // Prensa
+    // Prensa: Muñoz-Ruiz et al. (1992)
     const p = extra && extra.prensa, k = extra && extra.cin;
     if (p && k && k.v && k.v.v) {
-      const P = new Hoja('Prensa');
-      P.fila([{ t: 'Prensa rotativa y tiempos', b: true }]); P.fila([]); P.fila(cab);
-      const pd = (etq, v, u, n) => { const r = P.fila([etq, Number.isFinite(v) ? { v, u: true } : { t: '', u: true }, u, 'usuario', '', 'plano de la prensa']); if (n) nom(n, P, r, 1); };
-      const pc = (etq, f, v, u, eq, n) => { const r = P.fila([etq, { f, v: Number.isFinite(v) ? v : undefined }, u, 'calculado', eq, '']); if (n) nom(n, P, r, 1); };
-      pd('Diámetro de paso (PCD)', p.pcd, 'mm', 'PCD'); pd('Velocidad de la torreta', p.rpm, 'rpm', 'rpm'); pd('Estaciones', p.estaciones, '', 'Estaciones'); pd('Salidas por vuelta', p.salidas, '', 'Salidas');
-      pd('Plano de la cabeza', p.cab && p.cab.plano, 'mm', 'Plano_cab'); pd('Desfase entre rodillos', Number.isFinite(p.desfase) ? p.desfase : 0, 'mm', 'Desfase');
-      pd('Arco del alimentador', p.arcoAlim, 'mm', 'Arco_alim'); pd('Arco de la leva de eyección', p.arcoEyec, 'mm', 'Arco_eyec');
-      pc('Velocidad lineal', 'PI()*PCD*rpm/60', k.v.v, 'mm/s', 'v = π·PCD·n/60', 'v_lin');
-      pc('Producción', 'Estaciones*rpm*60*Salidas', k.produccion && k.produccion.v, 'comprimidos/h', 'N·n·60·salidas');
-      pc('Tiempo de permanencia', '(PCD*ASIN(Plano_cab/PCD)-ABS(Desfase))/v_lin*1000', k.dwell && k.dwell.v, 'ms', '(2·Rt·arcsen[Lp/(2Rt)] − |δ|)/v');
-      pc('Tiempo de llenado', 'IF(ISNUMBER(Arco_alim),Arco_alim/v_lin*1000,"")', k.tLlenado && k.tLlenado.v, 'ms', 'arco/v');
-      pc('Tiempo de eyección', 'IF(ISNUMBER(Arco_eyec),Arco_eyec/v_lin*1000,"")', k.tEyeccion && k.tEyeccion.v, 'ms', 'arco/v');
-      for (const [etq, x] of [['Tiempo de consolidación', k.consolidacion], ['Tiempo de descompresión', k.descompresion], ['Tiempo de contacto', k.contacto]])
-        P.fila([etq, x && Number.isFinite(x.v) ? x.v : '', 'ms', 'calculado (numérico)', 'geometría rodillo–cabeza resuelta por iteración en el simulador', x && x.motivo ? x.motivo : '']);
+      const P = new Hoja('Prensa'); usadas.add('munozruiz1992'); usadas.add('rippie1981');
+      P.fila([{ t: 'Prensa rotativa y tiempos (Muñoz-Ruiz et al., 1992)', b: true }]); P.fila([]); P.fila(cab);
+      const pd = (etq, v, u, n, o) => { const r = P.fila([etq, Number.isFinite(v) ? { v, u: true } : { t: '', u: true }, u, o || 'usuario', '', 'plano de la prensa o del punzón']); if (n) nom(n, P, r, 1); };
+      const pc = (etq, f, v, u, eq, n) => { const r = P.fila([etq, { f, v: Number.isFinite(v) ? v : undefined }, u, 'calculado', eq, 'Muñoz-Ruiz et al. (1992)']); if (n) nom(n, P, r, 1); };
+      pd('Dmt (entre centros de punzones opuestos)', p.pcd, 'mm', 'Dmt'); pd('Velocidad de la torreta ω', p.rpm, 'rpm', 'rpm'); pd('Estaciones', p.estaciones, '', 'Estaciones'); pd('Salidas por vuelta', p.salidas, '', 'Salidas');
+      pd('Diámetro del rodillo superior', p.rodSup, 'mm', 'Dru'); pd('Diámetro del rodillo inferior', p.rodInf, 'mm', 'Drl');
+      pd('Plano de la cabeza lhp', p.plano, 'mm', 'lhp'); pd('Radio de curvatura de la cabeza r2', p.r2, 'mm', 'r2c');
+      pd('Altura de llenado Hd', p.Hd, 'mm', 'Hd', 'calculado en el simulador'); pd('Altura del comprimido Ht', p.Ht, 'mm', 'Ht', 'calculado en el simulador');
+      pc('Velocidad lineal v', 'PI()*rpm*Dmt/60', k.v.v, 'mm/s', 'v = π·ω·Dmt (ec. 1)', 'v_lin');
+      pc('Producción', 'Estaciones*rpm*60*Salidas', k.produccion && k.produccion.v, 'comprimidos/h', 'N·ω·60·salidas');
+      pc('Tiempo de permanencia td', 'lhp/v_lin*1000', k.dwell && k.dwell.v, 'ms', 'td = lhp/v (ec. 2)');
+      pc('A', '((Drl/2+r2c)-SQRT((Drl/2+r2c)^2-(lhp/2)^2))/((Dru/2+r2c)-SQRT((Dru/2+r2c)^2-(lhp/2)^2))', k.A && k.A.v, '', 'ec. 17 (1 con rodillos iguales)', 'A_rod');
+      pc('H1', '(Hd-Ht)/(1+A_rod)', k.H1 && k.H1.v, 'mm', 'ec. 18 (ec. 5 con rodillos iguales)', 'H1');
+      pc('Tiempo de consolidación tc', 'ASIN((SQRT((Dru/2+r2c)^2-((Dru/2+r2c)-H1)^2)+lhp/2)/(Dmt/2))/(0.0001047*rpm)', k.consolidacion && k.consolidacion.v, 'ms', 'ec. 9 / ec. 19, desde el eje del rodillo', 'tc');
+      pc('Del eje al inicio del plano', 'ASIN(lhp/Dmt)/(0.0001047*rpm)', k.tPlano && k.tPlano.v, 'ms', 'arcsen(x2/r3)/(1,047·10⁻⁴·ω)', 't_plano');
+      pc('Del primer contacto a la fuerza máxima', 'tc-t_plano', k.aproximacion && k.aproximacion.v, 'ms', 'tc − t(inicio del plano)');
       hojas.push(P);
     }
     // Referencias

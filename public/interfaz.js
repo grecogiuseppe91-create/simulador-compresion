@@ -135,7 +135,7 @@
   }
 
   /* ====================== PASOS ====================== */
-  const PASOS = ['Producto', 'Composición', 'Datos medidos', 'Utillaje', 'Proceso y prensa', 'Resultados', 'Informe y referencias'];
+  const PASOS = ['Producto', 'Composición', 'Datos medidos', 'Utillaje', 'Proceso y prensa', 'Resultados', 'Riesgos de proceso', 'Informe y referencias'];
 
   function paso1() {
     const op = (val, tit, txt, prop) => h('button', { class: 'opcion' + (S[prop] === val ? ' sel' : ''), onclick: () => { S[prop] = val; if (prop === 'tipo') ajustarCapas(); guardar(); render(); } }, h('b', null, tit), h('span', { class: 'sub' }, txt));
@@ -166,6 +166,23 @@
     return h('div', { class: 'pestanas' }, S.capas.map((c, i) => h('button', { class: i === capaAct ? 'act' : '', onclick: () => { capaAct = i; render(); } }, c.nombre)));
   }
 
+  /* Propiedades de la mezcla: exactas por composición; CMAs de cada componente con su fuente; uso habitual. */
+  const CMAS_TABLA = ['rhoT', 'rhoB', 'rhoTap', 'ci', 'hr', 'd50', 'lod', 'ssa', 'py', 'srs', 'ffc', 'reposo'];
+  function tarjetaMezcla(c, mz, suma) {
+    if (Math.abs(suma - 100) > 0.01 || !c.comps.length) return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Propiedades de la mezcla'), h('p', { class: 'vacio-txt' }, 'Se calculan cuando la composición suma 100 %.'));
+    const comps = c.comps.map(x => { const m = mat(x.id); return { nombre: m ? m.grado || m.nombre : x.id, w: x.w, props: Object.assign({}, m && m.props, { rhoT: rhoTde(m) }), m }; });
+    const pm = N.propsMezcla(comps) || [];
+    const uso = comps.map(x => { const u = x.m && x.m.props && x.m.props.uso; return u != null ? { nombre: x.nombre, w: x.w, u } : null; }).filter(Boolean);
+    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Propiedades de la mezcla'),
+      h('p', { class: 'sub' }, 'Solo se calculan las propiedades que la composición determina de forma exacta. Las de empaquetamiento, flujo y compactación no son aditivas: se miden en el paso 3 o se predicen desde los ensayos de los componentes.'),
+      tablaR(pm.map(f => filaR(f.nombre, f.r, f.unidad, f.clave === 'rhoT' ? 3 : 2))),
+      mz.fv ? [h('h4', null, 'Composición en volumen de sólido'), barras(mz.fv.flatMap(f => [{ nombre: f.nombre + ' · masa', v: f.w, txt: nf(f.w, 1) + ' %' }, { nombre: f.nombre + ' · volumen', v: f.v, txt: nf(f.v, 1) + ' %', color: '#1d7a3e' }]), 100)] : null,
+      h('h4', null, 'CMAs de cada componente (biblioteca)'),
+      h('div', { style: 'overflow-x:auto' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Componente'), h('th', null, '% m/m'), CMAS_TABLA.map(k => h('th', null, (B.NOMBRES[k] || k))))),
+        h('tbody', null, comps.map(x => h('tr', null, h('td', null, x.nombre), h('td', { class: 'v' }, nf(x.w, 1)), CMAS_TABLA.map(k => { const v = x.props[k]; return h('td', { class: typeof v === 'number' ? 'v' : 'vacio-txt' }, typeof v === 'number' ? nf(v, v < 10 ? 3 : 1) : '—'); })))))),
+      h('p', { class: 'sub' }, 'Fuente de cada valor: ficha del material en la biblioteca. «—»: la hoja de excipientes no tiene el dato.'),
+      uso.length ? [h('h4', null, 'Concentración frente al uso habitual declarado'), h('ul', null, uso.map(x => h('li', null, `${x.nombre}: ${nf(x.w, 1)} % en la fórmula; uso habitual declarado (% p/p): ${x.u}.`)))] : null);
+  }
   function paso2() {
     if (!S.tipo) return [h('h2', null, '2. Composición'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
     const c = S.capas[capaAct];
@@ -192,13 +209,7 @@
       h('div', { class: 'tarjeta' },
         h('h3', { style: 'margin-top:0' }, 'Masa de la capa'),
         campo(S.tipo === 'mono' ? 'Masa del comprimido' : 'Masa de ' + c.nombre.toLowerCase(), c.masa, 'mg', v => { c.masa = v; })),
-      h('div', { class: 'tarjeta' },
-        h('h3', { style: 'margin-top:0' }, 'Propiedades calculadas de la mezcla'),
-        Math.abs(suma - 100) > 0.01 ? h('p', { class: 'vacio-txt' }, 'Se calculan cuando la composición suma 100 %.') :
-          [tablaR([filaR('Densidad verdadera de la mezcla', mz.rhoT, 'g/cm³', 3)]),
-          mz.fv ? h('table', { style: 'margin-top:1rem' }, h('thead', null, h('tr', null, h('th', null, 'Componente'), h('th', null, '% m/m'), h('th', null, '% en volumen de sólido'))),
-            h('tbody', null, mz.fv.map(f => h('tr', null, h('td', null, f.nombre), h('td', { class: 'v' }, nf(f.w, 2)), h('td', { class: 'v' }, nf(f.v, 2)))))) : null,
-          h('div', { class: 'info' }, 'La compresibilidad y la compactibilidad de una mezcla de varios componentes no se deducen aquí de las de sus componentes: se introducen medidas en el paso 3. Las reglas de mezcla publicadas (Ilkka y Paronen, 1993; Wu et al., 2006) se incorporarán cuando sus ecuaciones estén verificadas en el artículo original.')])
+      tarjetaMezcla(c, mz, suma)
     ];
   }
 
@@ -225,11 +236,17 @@
     const out = []; for (let v = Math.ceil(a / paso) * paso; v <= b + 1e-9; v += paso) out.push(+v.toFixed(10));
     return out;
   }
+  // Gráfico sin datos: marco con ejes y el motivo, para que se vea qué falta (nunca puntos inventados).
+  function marcoVacio(titulo, ejeX, ejeY, motivo) {
+    const W = 560, H = 320;
+    const svg = `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="${ejeY} frente a ${ejeX}: sin datos"><line x1="64" y1="${H - 48}" x2="${W - 16}" y2="${H - 48}" stroke="#999"/><line x1="64" y1="16" x2="64" y2="${H - 48}" stroke="#999"/><text x="${(W + 64) / 2}" y="${H - 8}" text-anchor="middle" font-size="14" fill="#666">${ejeX}</text><text x="16" y="${(H - 32) / 2}" text-anchor="middle" font-size="14" fill="#666" transform="rotate(-90 16 ${(H - 32) / 2})">${ejeY}</text></svg>`;
+    return h('figure', { class: 'fig vacia' }, titulo ? h('figcaption', null, titulo) : null, h('div', { html: svg }), h('p', { class: 'vacio-txt' }, motivo));
+  }
   function grafico(series, ejeX, ejeY, extra = {}) {
     series = series.filter(se => se.pts && se.pts.some(p => Number.isFinite(p[0]) && Number.isFinite(p[1])));
     const W = 560, H = 320, m = { l: 64, r: 16, t: 16, b: 48 };
     const todos = series.flatMap(se => se.pts).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
-    if (!todos.length) return null;
+    if (!todos.length) return extra.vacio ? marcoVacio(extra.titulo, ejeX, ejeY, extra.vacio) : null;
     const xs = todos.map(p => p[0]).concat((extra.refX || []).map(r => r.v)), ys = todos.map(p => p[1]).concat((extra.refY || []).map(r => r.v));
     let x0 = extra.x0 ?? Math.min(...xs), x1 = extra.x1 ?? Math.max(...xs), y0 = extra.y0 ?? Math.min(...ys), y1 = extra.y1 ?? Math.max(...ys);
     const px = (x1 - x0) * 0.04 || 1, py = (y1 - y0) * 0.06 || 1;
@@ -428,20 +445,37 @@
   }
 
   /* Planta y alzado de la punta a escala (mm). */
-  function dibujoUtillaje(g) {
-    const W = 520, H = 230, esc = Math.min(300 / g.L, 150 / g.W), cx = 170, cy = 105;
-    const pl = g.contorno.map(([x, y]) => (cx + x * esc).toFixed(1) + ',' + (cy - y * esc).toFixed(1)).join(' ');
-    const ax = 380, a = g.W / 2, bh = 1.0;   // alzado por el eje menor: banda simbólica de 1 mm y dos copas
-    const arc = sg => { if (!(g.c > 0)) return ''; const n = 30; let d = ''; for (let i = 0; i <= n; i++) { const x = -a + 2 * a * i / n, z = Math.sqrt(Math.max(0, g.Rc * g.Rc - x * x)) - (g.Rc - g.c); d += (ax + x * esc * 0.9).toFixed(1) + ',' + (cy + sg * (bh / 2 + z) * esc * 0.9).toFixed(1) + ' '; } return d; };
-    let s = `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Planta y alzado de la punta"><polygon points="${pl}" fill="#e7eff8" stroke="#0b5cad" stroke-width="2"/>`;
-    s += `<line x1="${cx - g.L / 2 * esc}" y1="${cy + g.W / 2 * esc + 16}" x2="${cx + g.L / 2 * esc}" y2="${cy + g.W / 2 * esc + 16}" stroke="#444"/><text x="${cx}" y="${cy + g.W / 2 * esc + 32}" font-size="13" text-anchor="middle">${nf(g.L, 2)} mm</text>`;
-    s += `<text x="${cx}" y="18" font-size="13" text-anchor="middle">Planta</text><text x="${ax}" y="18" font-size="13" text-anchor="middle">Sección por el eje menor</text>`;
-    s += `<rect x="${ax - a * esc * 0.9}" y="${cy - bh / 2 * esc * 0.9}" width="${2 * a * esc * 0.9}" height="${bh * esc * 0.9}" fill="#e7eff8" stroke="#0b5cad"/>`;
-    if (g.c > 0) s += `<polyline fill="none" stroke="#0b5cad" stroke-width="2" points="${arc(1)}"/><polyline fill="none" stroke="#0b5cad" stroke-width="2" points="${arc(-1)}"/>`;
-    s += `<text x="${ax}" y="${cy + 80}" font-size="12" text-anchor="middle">copa ${nf(g.c, 2)} mm · banda dibujada de 1 mm</text></svg>`;
-    return h('div', { html: s });
+  function dibujoUtillaje(g, banda) {
+    const W = 900, H = 300, cy = 145, esc = Math.min(240 / g.L, 170 / g.W, 190 / ((banda || 0) + 2 * g.c + 0.5));
+    const pl = g.contorno.map(([x, y]) => (150 + x * esc).toFixed(1) + ',' + (cy - y * esc).toFixed(1)).join(' ');
+    const bh = pos(banda) ? banda : 0;
+    // perfil de copa a lo largo de una sección: z(s) medido desde el borde de la banda hacia fuera
+    const zMenor = y => g.c > 0 ? Math.sqrt(Math.max(0, g.RW * g.RW - y * y)) - (g.RW - g.c) : 0;
+    const zMayor = x => { if (!(g.c > 0)) return 0; if (g.forma === 'capsule') { const e = Math.max(0, Math.abs(x) - (g.L - g.W) / 2); return Math.sqrt(Math.max(0, g.RW * g.RW - e * e)) - (g.RW - g.c); } return Math.sqrt(Math.max(0, g.RL * g.RL - x * x)) - (g.RL - g.c); };
+    const seccion = (cx, semi, zf, etq, radio) => {
+      let up = '', dn = ''; const n = 60;
+      for (let i = 0; i <= n; i++) { const s = -semi + 2 * semi * i / n, z = Math.max(0, zf(s)); up += (cx + s * esc).toFixed(1) + ',' + (cy - (bh / 2 + z) * esc).toFixed(1) + ' '; dn = (cx + s * esc).toFixed(1) + ',' + (cy + (bh / 2 + z) * esc).toFixed(1) + ' ' + dn; }
+      let t = `<polygon points="${up}${dn}" fill="#e7eff8" stroke="#0b5cad" stroke-width="2"/>`;
+      t += `<text x="${cx}" y="22" font-size="13" text-anchor="middle">${etq}</text>`;
+      if (g.c > 0) t += `<text x="${cx}" y="${H - 34}" font-size="12" text-anchor="middle">radio de copa ${nf(radio, 2)} mm · copa ${nf(g.c, 3)} mm</text>`;
+      t += `<text x="${cx}" y="${H - 16}" font-size="12" text-anchor="middle">${bh ? 'banda ' + nf(bh, 3) + ' mm · espesor ' + nf(bh + 2 * g.c, 3) + ' mm' : 'banda: se calcula en Resultados'}</text>`;
+      return t;
+    };
+    let s = `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Planta y secciones del comprimido"><polygon points="${pl}" fill="#e7eff8" stroke="#0b5cad" stroke-width="2"/>`;
+    s += `<text x="150" y="22" font-size="13" text-anchor="middle">Planta</text><text x="150" y="${cy + g.W / 2 * esc + 24}" font-size="12" text-anchor="middle">${nf(g.L, 2)} × ${nf(g.W, 2)} mm</text>`;
+    s += seccion(g.redonda ? 560 : 440, g.W / 2, zMenor, 'Sección por el eje menor', g.RW);
+    if (!g.redonda) s += seccion(730, g.L / 2, zMayor, 'Sección por el eje mayor', g.forma === 'capsule' ? g.RW : g.RL);
+    return h('div', { class: 'dibujo', html: s + '</svg>' });
   }
 
+  function bandaDe(u) {
+    try {
+      const R = N.comprimido(entrada());
+      if (u === S.utillajeNucleo) return R.tit && R.tit.nucleo && R.tit.nucleo.bandaOut ? R.tit.nucleo.bandaOut.v : null;
+      if (S.tipo === 'tit') return pos(S.bandaTotal) ? S.bandaTotal : null;
+      return R.bandaOut ? R.bandaOut.v : null;
+    } catch (e) { return null; }
+  }
   function editorUtillaje(u, titulo) {
     const g = N.geometria(u);
     const sel = h('select', { onchange: e => { u.forma = e.target.value || undefined; guardar(); render(); } },
@@ -454,12 +488,15 @@
       campo('Profundidad de copa', u.c, 'mm', v => { u.c = v; }, '0 para caras planas.'),
       u.forma === 'oblong' ? campo('Radio de esquina', u.rc, 'mm', v => { u.rc = v; }) : null,
       u.forma === 'modcap' ? [campo('Radio lateral', u.rSide, 'mm', v => { u.rSide = v; }, 'Radio de los lados, centrado sobre el eje menor.'), campo('Radio de extremo', u.rEnd, 'mm', v => { u.rEnd = v; }, 'Radio de los extremos, centrado sobre el eje mayor.')] : null,
-      g.ok ? dibujoUtillaje(g) : null,
+      u.forma && u.forma !== 'round' && u.forma !== 'capsule' ? [campo('Radio de copa del eje menor (del plano)', u.RW, 'mm', v => { u.RW = v; }, 'Opcional: sin profundidad de copa, se calcula de él; con ella, se comprueba.'), campo('Radio de copa del eje mayor (del plano)', u.RL, 'mm', v => { u.RL = v; }, 'Opcional: se comprueba frente a la profundidad.')] : null,
+      g.ok ? (g.avisos || []).map(a => h('div', { class: 'aviso' }, a)) : null,
+      g.ok ? dibujoUtillaje(g, bandaDe(u)) : null,
       g.ok ? tablaR([
         filaR('Área de la cara', { v: g.A, origen: 'calculado', eq: 'geometría exacta del contorno' }, 'mm²'),
         filaR('Perímetro', { v: g.per, origen: 'calculado', eq: 'geometría exacta del contorno' }, 'mm'),
-        filaR('Volumen de una copa', { v: g.Vc, origen: 'calculado', eq: g.forma === 'round' ? 'casquete esférico: π·c·(3a² + c²)/6' : 'perfil de arco de círculo integrado' }, 'mm³', 2),
-        g.c > 0 ? filaR('Radio de la copa', { v: g.Rc, origen: 'calculado', eq: 'R = (a² + c²)/(2c)' }, 'mm') : null])
+        filaR('Volumen de una copa', { v: g.Vc, origen: 'calculado', eq: g.forma === 'round' ? 'casquete esférico: π·c·(3a² + c²)/6' : g.forma === 'capsule' ? 'casquetes esféricos + segmento circular × tramo recto' : 'copa de doble radio: arco de círculo en cada dirección, integrado' }, 'mm³', 2),
+        g.c > 0 ? filaR(g.redonda ? 'Radio de la copa' : 'Radio de copa, eje menor', { v: g.RW, origen: 'calculado', eq: 'R = (b² + c²)/(2c), b = semieje menor' }, 'mm') : null,
+        g.c > 0 && !g.redonda ? filaR('Radio de copa, eje mayor', { v: g.RL, origen: 'calculado', eq: g.forma === 'capsule' ? 'cápsula: extremos esféricos del mismo radio y tramo central recto' : 'R = (a² + c²)/(2c), a = semieje mayor' }, 'mm') : null])
         : h('p', { class: 'vacio-txt' }, 'Falta: ' + g.falta.join(', ') + '.'));
   }
   function paso4() {
@@ -482,48 +519,73 @@
       tarjetaPrensa(p)];
   }
 
-  /* Prensa rotativa y tiempos de compresión (geometría exacta rodillo–cabeza). */
-  function tarjetaPrensa(p) {
-    p.cab = p.cab || {};
-    const g = N.geometria(S.utillaje);
-    let h0 = p.h0, hmin = p.hmin, o0 = 'usuario', o1 = 'usuario';
-    if (S.tipo === 'mono' && S.capas[0]) {
-      const R0 = N.comprimido(entrada()), c0 = S.capas[0], cap = R0.capas[0];
-      if (!pos(hmin) && cap && cap.bandaIn && cap.bandaIn.v) { hmin = cap.bandaIn.v; o1 = 'calculado'; }
-      if (!pos(h0) && g.ok && pos(c0.masa) && pos(c0.rhoB)) { const v = (c0.masa / c0.rhoB - g.Vc) / g.A; if (v > 0) { h0 = v; o0 = 'calculado'; } }
+  /* Prensa rotativa y tiempos de compresión: ecuaciones de Muñoz-Ruiz et al. (1992). Hd y Ht se calculan con la formulación. */
+  const PRENSAS_PUB = {
+    manesty: { nombre: 'Manesty Betapress', pcd: 228.6, rodSup: 177.8, rodInf: 177.8, estaciones: 16 },
+    korsch: { nombre: 'Korsch Pharmapress', pcd: 100, rodSup: 120, rodInf: 140, estaciones: 6 }
+  };
+  function alturasPrensa(p) {
+    // Devuelve {Hd, Ht, oHd, oHt} con su origen; solo calcula lo que la formulación permite.
+    const out = { Hd: null, Ht: null, eqHd: '', eqHt: '' };
+    let R0 = { capas: [] }; try { R0 = N.comprimido(entrada()); } catch (e) { /* sin datos suficientes */ }
+    const cap = S.tipo === 'tit' ? R0.tit && R0.tit.nucleo : (S.tipo === 'mono' ? R0.capas[0] : null);
+    const c0 = S.capas[0], g = N.geometria(S.tipo === 'tit' ? S.utillajeNucleo : S.utillaje);
+    if (cap && c0 && g.ok) {
+      if (pos(c0.masa) && pos(c0.rhoB)) { const v = (c0.masa / c0.rhoB - g.Vc) / g.A; if (v > 0) { out.Hd = v; out.eqHd = 'Hd = (m/ρ aparente − V copa)/A: polvo a densidad aparente medida, copa inferior llena'; } }
+      if (cap.bandaIn && cap.bandaIn.v) { out.Ht = cap.bandaIn.v; out.eqHt = 'Ht = altura de banda en matriz a la presión de trabajo'; }
+      else if (cap.bandaOut && cap.bandaOut.v) { out.Ht = cap.bandaOut.v; out.eqHt = 'Ht = altura de banda del comprimido expulsado, como en Muñoz-Ruiz et al. (1992); la recuperación elástica introduce error'; }
+      if (!out.Hd) out.motivoHd = !pos(c0.rhoB) ? 'Falta la densidad aparente medida de la mezcla (paso 3).' : 'Falta la masa de la capa (paso 2).';
+      if (!out.Ht) out.motivoHt = (cap.bandaIn && cap.bandaIn.motivo) || 'Falta la altura del comprimido (paso 6).';
+    } else if (S.tipo === 'bi' || S.tipo === 'tri') {
+      out.motivoHd = out.motivoHt = 'En la compresión final de un multicapa la columna de polvo incluye capas ya precomprimidas: use los ajustes de la prensa.';
     }
-    const k = N.cinematica({ pcd: p.pcd, rpm: p.rpm, estaciones: p.estaciones, salidas: p.salidas, cab: p.cab, rodSup: p.rodSup, rodInf: p.rodInf, desfase: p.desfase,
-      arcoAlim: p.arcoAlim, arcoEyec: p.arcoEyec, arcoPreMain: p.arcoPreMain, h0, hmin, zDet: p.zDet });
-    const graf = k.perfil ? grafico([{ pts: k.perfil.map(q => [q.t, q.sep]), tipo: 'linea', nombre: 'Separación entre bordes de punta' }, { pts: k.perfil.map(q => [q.t, q.zU]), tipo: 'linea', nombre: 'Punzón superior (subida)' }, { pts: k.perfil.map(q => [q.t, q.zL]), tipo: 'linea', nombre: 'Punzón inferior (bajada)' }],
-      'Tiempo (ms)', 'mm', { titulo: 'Recorrido de los punzones bajo el rodillo principal', refX: [{ v: k.marcas.tC, nombre: 'contacto' }, { v: k.marcas.tA, nombre: 'permanencia' }].concat(k.marcas.tD != null ? [{ v: k.marcas.tD, nombre: 'despegue' }] : []),
-        pie: 'Cotas de cada punzón respecto a su posición bajo el eje del rodillo; con rodillos iguales y sin desfase las dos curvas coinciden. Rodillo y cabeza rígidos; superficie del lecho plana.' }) : null;
+    if (pos(p.HdAjuste)) { out.Hd = p.HdAjuste; out.eqHd = 'ajuste de dosificación de la prensa'; }
+    if (pos(p.HtAjuste)) { out.Ht = p.HtAjuste; out.eqHt = 'ajuste de espesor de la prensa'; }
+    return out;
+  }
+  function tiemposDe(p) {
+    const al = alturasPrensa(p);
+    return { al, k: N.tiempos({ pcd: p.pcd, rpm: p.rpm, estaciones: p.estaciones, salidas: p.salidas, rodSup: p.rodSup, rodInf: p.rodInf, r2: p.r2, plano: p.plano, Hd: al.Hd, Ht: al.Ht, arcoAlim: p.arcoAlim, arcoEyec: p.arcoEyec, arcoPreMain: p.arcoPreMain }) };
+  }
+  function tarjetaPrensa(p) {
+    const { al, k } = tiemposDe(p);
+    const ref = B.REF.munozruiz1992.cita;
+    const graf = k.perfil ? grafico([{ pts: k.perfil.map(q => [q.t, q.zU]), tipo: 'linea', nombre: 'Recorrido restante del punzón superior' }, { pts: k.perfil.map(q => [q.t, q.zL]), tipo: 'linea', nombre: 'Recorrido restante del punzón inferior' }, { pts: k.perfil.map(q => [q.t, q.sep]), tipo: 'linea', nombre: 'Separación entre puntas' }],
+      'Tiempo respecto al eje del rodillo (ms)', 'mm', { titulo: 'Desplazamiento de los punzones bajo el rodillo principal (ec. 4)', refX: [{ v: -k.marcas.tc, nombre: 'contacto' }, { v: -k.marcas.tPl, nombre: 'inicio del plano' }, { v: k.marcas.tPl, nombre: 'fin del plano' }],
+        pie: 'Rippie y Danielson (1981), según Muñoz-Ruiz et al. (1992). Supone rodillos y cabezas rígidos y polvo que se deforma de forma plástica.' }) : null;
+    const pre = (clave) => { const m = PRENSAS_PUB[clave]; Object.assign(p, { pcd: m.pcd, rodSup: m.rodSup, rodInf: m.rodInf, estaciones: m.estaciones }); guardar(); render(); };
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Prensa rotativa y tiempos de compresión'),
-      h('p', { class: 'sub' }, 'Datos del plano de la prensa y del utillaje. Todo lo que se calcula aquí es geometría exacta; lo que falte queda vacío.'),
+      h('p', { class: 'sub' }, 'Ecuaciones de Muñoz-Ruiz et al. (1992). Solo se piden datos de la máquina y del punzón; las alturas de llenado y del comprimido salen de la formulación.'),
+      h('div', { class: 'fila' }, 'Máquinas de la publicación:', Object.keys(PRENSAS_PUB).map(c => h('button', { onclick: () => pre(c) }, PRENSAS_PUB[c].nombre)),
+        h('button', { onclick: () => { p.r2 = 7.9375; p.plano = 12.7; guardar(); render(); } }, 'Punzón US de la publicación (r2 = 7,9375 mm; plano 12,7 mm)')),
       h('h4', null, 'Torreta'),
-      campo('Número de estaciones', p.estaciones, '', v => { p.estaciones = v; }), campo('Velocidad de la torreta', p.rpm, 'rpm', v => { p.rpm = v; }),
-      campo('Diámetro de paso (PCD)', p.pcd, 'mm', v => { p.pcd = v; }, 'Diámetro de la circunferencia que pasa por los centros de las matrices.'),
+      campo('Número de estaciones', p.estaciones, '', v => { p.estaciones = v; }), campo('Velocidad de la torreta (ω)', p.rpm, 'rpm', v => { p.rpm = v; }),
+      campo('Diámetro entre centros de punzones opuestos (Dmt)', p.pcd, 'mm', v => { p.pcd = v; }),
       campo('Salidas por vuelta', p.salidas, '', v => { p.salidas = v; }, '1 en prensas de una salida; 2 en las de doble salida.'),
-      h('h4', null, 'Cabeza del punzón (plano del utillaje)'),
-      campo('Diámetro del plano de la cabeza', p.cab.plano, 'mm', v => { p.cab.plano = v; }),
-      campo('Diámetro exterior de la cabeza', p.cab.D, 'mm', v => { p.cab.D = v; }),
-      campo('Radio de la cabeza', p.cab.radio, 'mm', v => { p.cab.radio = v; }, 'Radio de la cúpula tangente al plano.'),
-      h('p', { class: 'sub' }, 'Referencia para comparar con su plano, no se rellena sola: la versión anterior citaba ISO 18084:2011, tabla 1 (EU B: 25,27 y 9,6 mm; EU D: 31,6 y 16 mm). La norma no se ha consultado en esta versión.'),
-      h('h4', null, 'Rodillos y levas'),
+      h('h4', null, 'Rodillos de compresión principal'),
       campo('Diámetro del rodillo superior', p.rodSup, 'mm', v => { p.rodSup = v; }), campo('Diámetro del rodillo inferior', p.rodInf, 'mm', v => { p.rodInf = v; }),
-      campo('Desfase entre rodillos', p.desfase, 'mm', v => { p.desfase = v; }, 'Longitud de arco entre los ejes superior e inferior; 0 si están alineados.'),
-      campo('Arco de la abertura del alimentador', p.arcoAlim, 'mm', v => { p.arcoAlim = v; }), campo('Arco de la leva de eyección', p.arcoEyec, 'mm', v => { p.arcoEyec = v; }),
-      campo('Arco entre precompresión y compresión principal', p.arcoPreMain, 'mm', v => { p.arcoPreMain = v; }),
+      h('h4', null, 'Cabeza del punzón'),
+      campo('Longitud del plano de la cabeza (lhp = 2·x2)', p.plano, 'mm', v => { p.plano = v; }),
+      campo('Radio de curvatura de la cabeza (r2)', p.r2, 'mm', v => { p.r2 = v; }),
       h('h4', null, 'Alturas en la compresión principal'),
-      campo('Altura del lecho al entrar en el rodillo', o0 === 'calculado' ? null : p.h0, 'mm', v => { p.h0 = v; }, o0 === 'calculado' ? `Calculada: ${nf(h0, 3)} mm = (m/ρ aparente − V copa)/A. Escriba un valor para sustituirla.` : 'Separación entre bordes de punta en el primer contacto. Sin dato, se calcula con la masa y la densidad aparente medida (solo monocapa).'),
-      campo('Separación mínima entre bordes de punta', o1 === 'calculado' ? null : p.hmin, 'mm', v => { p.hmin = v; }, o1 === 'calculado' ? `Calculada: ${nf(hmin, 3)} mm = altura de banda en matriz del paso 6. Escriba un valor para sustituirla.` : 'Ajuste de espesor de la prensa, o la altura de banda en matriz que calcula el paso 6.'),
-      campo('Recuperación en matriz hasta el despegue', p.zDet, 'mm', v => { p.zDet = v; }, 'Medida con prensa instrumentada (desplazamiento). Necesaria para la descompresión.'),
-      tablaR([filaR('Velocidad lineal en la circunferencia de paso', k.v, 'mm/s', 0), filaR('Paso entre matrices', k.paso, 'mm', 2), filaR('Producción', k.produccion, 'comprimidos/h', 0),
-        filaR('Tiempo de una vuelta', k.vuelta, 'ms', 0), filaR('Tiempo de llenado', k.tLlenado, 'ms', 1), filaR('Tiempo de consolidación', k.consolidacion, 'ms', 2),
-        filaR('Tiempo de permanencia (dwell)', k.dwell, 'ms', 2), filaR('Tiempo de compresión', k.compresion, 'ms', 2), filaR('Tiempo de descompresión', k.descompresion, 'ms', 2),
-        filaR('Tiempo de contacto total', k.contacto, 'ms', 2), filaR('Velocidad media de aproximación de los punzones', k.vpMedia, 'mm/s', 1), filaR('Velocidad máxima de aproximación', k.vpMax, 'mm/s', 1),
-        filaR('Tiempo entre precompresión y compresión principal', k.tPreMain, 'ms', 1), filaR('Tiempo de eyección', k.tEyeccion, 'ms', 1)]),
+      tablaR([filaR('Altura de llenado (Hd)', al.Hd ? { v: al.Hd, origen: al.eqHd.startsWith('ajuste') ? 'usuario' : 'calculado', eq: al.eqHd } : { v: null, origen: 'vacio', motivo: al.motivoHd || 'Faltan datos.' }, 'mm', 3),
+        filaR('Altura del comprimido (Ht)', al.Ht ? { v: al.Ht, origen: al.eqHt.startsWith('ajuste') ? 'usuario' : 'calculado', eq: al.eqHt } : { v: null, origen: 'vacio', motivo: al.motivoHt || 'Faltan datos.' }, 'mm', 3)]),
+      h('details', null, h('summary', null, 'Usar los ajustes de la prensa en lugar del cálculo'),
+        campo('Profundidad de llenado ajustada', p.HdAjuste, 'mm', v => { p.HdAjuste = v; }), campo('Espesor ajustado en compresión principal', p.HtAjuste, 'mm', v => { p.HtAjuste = v; })),
+      h('h4', null, 'Resultados'),
+      tablaR([filaR('Velocidad lineal de los punzones', k.v, 'mm/s', 0), filaR('Producción', k.produccion, 'comprimidos/h', 0), filaR('Tiempo de una vuelta', k.vuelta, 'ms', 0),
+        filaR('Tiempo de permanencia (dwell)', k.dwell, 'ms', 2),
+        filaR('Tiempo de consolidación (ec. 9 / 19)', k.consolidacion, 'ms', 2),
+        filaR('Del eje del rodillo al inicio del plano', k.tPlano, 'ms', 2),
+        filaR('Del primer contacto a la fuerza máxima', k.aproximacion, 'ms', 2),
+        filaR(k.A.v === 1 ? 'Penetración de cada punzón (H)' : 'Penetración del punzón superior (H1)', k.H1, 'mm', 3), k.A.v !== 1 ? filaR('Penetración del punzón inferior (H2)', k.H2, 'mm', 3) : null]),
+      h('p', { class: 'sub' }, 'La ec. 9 mide el tiempo desde que el punzón queda alineado con el eje del rodillo; incluye medio plano de la cabeza. La fila siguiente separa esa parte para dar el tiempo desde el primer contacto hasta la fuerza máxima. No hay ecuación publicada para la descompresión: no se calcula.'),
       graf,
-      h('p', { class: 'sub' }, 'Los parámetros de Heckel y la SRS dependen de la velocidad: compare la velocidad de aproximación con la de los datos usados.'));
+      h('details', null, h('summary', null, 'Otros tiempos (del plano de la prensa)'),
+        campo('Arco de la zona de llenado', p.arcoAlim, 'mm', v => { p.arcoAlim = v; }), campo('Arco de la leva de eyección', p.arcoEyec, 'mm', v => { p.arcoEyec = v; }),
+        campo('Arco entre precompresión y compresión principal', p.arcoPreMain, 'mm', v => { p.arcoPreMain = v; }),
+        tablaR([filaR('Tiempo de llenado', k.tLlenado, 'ms', 1), filaR('Tiempo de eyección', k.tEyeccion, 'ms', 1), filaR('Tiempo entre precompresión y compresión principal', k.tPreMain, 'ms', 1)])),
+      h('p', { class: 'sub' }, 'Fuente: ' + ref));
   }
 
   function paso6() {
@@ -536,8 +598,8 @@
       const t = R.tit || {};
       const n = t.nucleo || {};
       out.push(h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Núcleo'), tablaR([filaR('Presión', n.P, 'MPa', 1), filaR('Fracción sólida en matriz', n.SFin, '', 4), filaR('Fracción sólida fuera de matriz', n.SFout, '', 4), filaR('Altura de banda fuera de matriz', n.bandaOut, 'mm', 3), filaR('Espesor del núcleo', t.espesorNucleo, 'mm', 3), filaR('Volumen del núcleo', t.vNucleo, 'mm³', 1), filaR('Resistencia a la tracción', n.sigma, 'MPa', 2)])));
+      out.push(graficosUSP(R));
       out.push(cqaGraficos(R));
-      out.push(tarjetaRiesgos(R));
       out.push(h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Cubierta y comprimido final'), tablaR([filaR('Volumen total', t.vTotal, 'mm³', 1), filaR('Volumen de la cubierta', t.vCubierta, 'mm³', 1), filaR('Masa de cubierta para la fracción sólida objetivo', t.masaCubierta, 'mg', 1), filaR('Resistencia del comprimido', R.rotura)])));
       return out;
     }
@@ -549,6 +611,7 @@
         filaR('Resistencia a la tracción', c.sigma, 'MPa', 2),
         filaR('Índice de Carr', c.flujo.ci, '%', 1), c.flujo.clase ? filaR('Clase de flujo', c.flujo.clase) : null])));
     });
+    out.push(graficosUSP(R));
     out.push(cqaGraficos(R));
     const crit = B.CRITERIOS.sigmaMin;
     const sig = R.capas.length === 1 ? R.capas[0].sigma.v : null;
@@ -556,7 +619,6 @@
       filaR('Masa total', R.masa, 'mg', 1), filaR('Altura de banda total fuera de matriz', R.bandaOut, 'mm', 3), filaR('Espesor total', R.espesor, 'mm', 3),
       filaR('Fuerza de rotura diametral prevista', R.rotura, 'N', 0)]),
       sig != null ? h('div', { class: sig >= crit.v ? 'info' : 'aviso' }, `Resistencia a la tracción ${nf(sig, 2)} MPa frente al criterio de ${nf(crit.v, 1)} MPa: ${crit.texto} (${B.REF[crit.ref].cita})`) : null));
-    out.push(tarjetaRiesgos(R));
     return out;
   }
 
@@ -626,6 +688,35 @@
     return bloques;
   }
 
+  /* Perfiles de USP <1062> en Resultados: siempre visibles. Puntos medidos (ensayo del paso 3) y curva prevista cuando existe. */
+  function ensayoDe(c, g, rhoT) {
+    if (!g.ok || !pos(rhoT)) return [];
+    return tablaNum(c.ensayo).filter(r => r.length >= 4).map(([P, m, t, F, Fej]) => {
+      const W = t - 2 * g.c, D = m / rhoT / (g.A * W + 2 * g.Vc), st = N.tensionDesdeFuerza(F, g, t, W).v;
+      return { P, D, st, pej: N.presionEyeccion(Fej, g, W).v };
+    });
+  }
+  function graficosUSP(R) {
+    const E = entrada(), crit = B.CRITERIOS.sigmaMin.v;
+    const partes = S.tipo === 'tit' ? [{ nombre: 'Núcleo', c: S.capas[0], ci: E.capas[0], g: N.geometria(S.utillajeNucleo), copas: 2 }]
+      : S.capas.map((c, i) => ({ nombre: S.tipo === 'mono' ? 'Comprimido' : c.nombre, c, ci: E.capas[i], g: N.geometria(S.utillaje), copas: S.capas.length === 1 ? 2 : (i === 0 || i === S.capas.length - 1 ? 1 : 0) }));
+    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Perfiles de compresión (USP <1062>)'),
+      h('p', { class: 'sub' }, 'Tabletabilidad, compresibilidad, compactabilidad y fabricabilidad (eyección). Puntos: ensayo de comprimidos del paso 3. Líneas: previsión con los ajustes de la capa, solo dentro de su intervalo de validez.'),
+      partes.map(x => {
+        const rhoT = x.c.rhoTmedida || N.mezcla(x.ci.comps).rhoT.v;
+        const res = ensayoDe(x.c, x.g, rhoT), curv = curvasPrevistas(x.ci, x.g, x.copas) || [];
+        const sP = curv.filter(q => q.s != null), dP = curv.filter(q => (q.SFout ?? q.SFin) != null);
+        const sinEns = !x.g.ok ? 'Falta el utillaje (paso 4).' : !pos(rhoT) ? 'Falta la densidad verdadera de la mezcla.' : 'Pegue el ensayo de comprimidos de esta mezcla en el paso 3 (o los ensayos de los componentes puros).';
+        const motivo = res.length ? null : sinEns;
+        const sinSigma = res.length && !res.some(r => r.st != null) ? (N.tensionDesdeFuerza(1, x.g, 3, 2).motivo || 'Sin resistencia a la tracción calculable para esta geometría.') : motivo;
+        return [partes.length > 1 ? h('h4', null, x.nombre) : null, h('div', { class: 'graficos' },
+          grafico([{ pts: res.filter(r => r.st != null).map(r => [r.P, r.st]), nombre: 'Medido' }, { pts: sP.map(q => [q.P, q.s]), tipo: 'linea', nombre: 'Previsto' }], 'Presión de compactación (MPa)', 'σt (MPa)', { titulo: 'Tabletabilidad', refY: [{ v: crit, nombre: '1,7 MPa' }], vacio: sinSigma }),
+          grafico([{ pts: res.map(r => [r.P, r.D]), nombre: 'Medido' }, { pts: dP.map(q => [q.P, q.SFout ?? q.SFin]), tipo: 'linea', nombre: 'Previsto' }], 'Presión de compactación (MPa)', 'Fracción sólida', { titulo: 'Compresibilidad', vacio: motivo }),
+          grafico([{ pts: res.filter(r => r.st != null).map(r => [r.D, r.st]), nombre: 'Medido' }, { pts: sP.filter(q => (q.SFout ?? q.SFin) != null).map(q => [q.SFout ?? q.SFin, q.s]), tipo: 'linea', nombre: 'Previsto' }], 'Fracción sólida', 'σt (MPa)', { titulo: 'Compactabilidad', refY: [{ v: crit, nombre: '1,7 MPa' }], vacio: sinSigma }),
+          grafico([{ pts: res.filter(r => r.pej != null).map(r => [r.P, r.pej]), nombre: 'Medido' }], 'Presión de compactación (MPa)', 'Presión de eyección (MPa)', { titulo: 'Fabricabilidad (eyección)', refY: [{ v: 3, nombre: '3 MPa' }], vacio: 'Añada la fuerza de eyección como quinta columna del ensayo de comprimidos (paso 3).' }))];
+      }));
+  }
+
   /* Riesgos de incidencias de proceso: solo criterios publicados; lo que no tiene criterio se dice. */
   function ejeccionDe(c, g, rhoT) {
     if (!g.ok) return [];
@@ -644,9 +735,10 @@
         const L = N.riesgos({ sigma: x.r && x.r.sigma ? x.r.sigma.v : null, sigmaMotivo: x.r && x.r.sigma ? x.r.sigma.motivo : 'Sin resultado para esta parte.',
           eyeccion: ejeccionDe(x.ci, x.g), ci: fl.ci.v, clase: fl.clase && fl.clase.v, srs: srs.v, multicapa: S.tipo === 'bi' || S.tipo === 'tri' });
         return [capas.length > 1 ? h('h4', null, x.nombre) : null,
-          h('table', { class: 'riesgos' }, h('thead', null, h('tr', null, ['Incidencia', 'Estado', 'Base', 'Referencia'].map(t => h('th', null, t)))),
+          h('table', { class: 'riesgos' }, h('thead', null, h('tr', null, ['Incidencia', 'Estado', 'Valor', 'Umbral de riesgo', 'Base', 'Referencia'].map(t => h('th', null, t)))),
             h('tbody', null, L.map(it => h('tr', null, h('td', null, it.incidencia),
               h('td', null, h('span', { class: 'estado', style: `background:${col[it.estado]}` }, etq[it.estado])),
+              h('td', { class: 'v' }, it.valor), h('td', null, it.umbral),
               h('td', null, it.texto), h('td', { class: 'sub' }, it.ref.map(k => B.REF[k] ? B.REF[k].cita.split('(')[0].trim().replace(/,$/, '') + (B.REF[k].cita.match(/\((\d{4})\)/) ? ' (' + B.REF[k].cita.match(/\((\d{4})\)/)[1] + ')' : '') : k).join('; '))))))];
       }));
   }
@@ -659,8 +751,8 @@
   }
   function descargarExcel() {
     const E = entrada(), R = N.comprimido(E), p = S.prensa || {};
-    const cin = N.cinematica({ pcd: p.pcd, rpm: p.rpm, estaciones: p.estaciones, salidas: p.salidas, cab: p.cab || {}, rodSup: p.rodSup, rodInf: p.rodInf, desfase: p.desfase, arcoAlim: p.arcoAlim, arcoEyec: p.arcoEyec, arcoPreMain: p.arcoPreMain, h0: p.h0, hmin: p.hmin, zDet: p.zDet });
-    const bytes = window.ExcelVivo.construir(E, R, N, B, { ensayos: datosEnsayos(), prensa: p, cin });
+    const td = tiemposDe(p);
+    const bytes = window.ExcelVivo.construir(E, R, N, B, { ensayos: datosEnsayos(), prensa: Object.assign({}, p, { Hd: td.al.Hd, Ht: td.al.Ht }), cin: td.k });
     const nombre = (S.nombre || 'proyecto') + '.xlsx';
     if (window.guardarArchivoEscritorioBinario) { window.guardarArchivoEscritorioBinario(nombre, bytes); return; }
     const a = h('a', { href: URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), download: nombre });
@@ -669,6 +761,11 @@
     document.querySelector('.principal').prepend(caja);
   }
 
+  function pasoRiesgos() {
+    if (!S.tipo || !S.modo) return [h('h2', null, '7. Riesgos de proceso'), h('div', { class: 'aviso' }, 'Complete antes los pasos 1 a 5.')];
+    const R = N.comprimido(entrada());
+    return [h('h2', null, '7. Riesgos de proceso'), tarjetaRiesgos(R)];
+  }
   function paso7() {
     const usadas = new Set(['heckel1961', 'ryshkewitch1953', 'duckworth1953', 'fell1970', 'pitt1988', 'razavi2014', 'vreeman2021', 'carr1965', 'hausner1967', 'usp1174', 'usp1062', 'zakowiecki2025', 'schonfeld2022', 'kawakita1971', 'roberts1985', 'tye2005']);
     const descargar = (nombre, tipo, txt) => {
@@ -680,7 +777,7 @@
         h('div', { class: 'fila' }, h('button', { class: 'prim', onclick: () => { navigator.clipboard.writeText(txt).catch(() => { ta.select(); }); } }, 'Copiar'), h('button', { onclick: () => caja.remove() }, 'Cerrar')));
       document.querySelector('.principal').prepend(caja); window.scrollTo(0, 0);
     };
-    return [h('h2', null, '7. Informe y referencias'),
+    return [h('h2', null, '8. Informe y referencias'),
       h('div', { class: 'tarjeta fila' },
         window.guardarArchivoEscritorio || window.top === window ? h('button', { class: 'prim', onclick: () => window.print() }, 'Imprimir o guardar en PDF') : h('p', { class: 'sub' }, 'Para imprimir o guardar en PDF, abra la app de escritorio o use la impresión del navegador.'),
         h('button', { class: 'prim', onclick: () => descargarExcel() }, 'Libro Excel con fórmulas vivas'),
@@ -774,10 +871,10 @@
     if (vista === 'bib') cont = vistaBiblioteca();
     else if (vista === 'nuevo') cont = vistaNuevo();
     else {
-      cont = [paso1, paso2, paso3, paso4, paso5, paso6, paso7][paso - 1]();
+      cont = [paso1, paso2, paso3, paso4, paso5, paso6, pasoRiesgos, paso7][paso - 1]();
       cont.push(h('div', { class: 'navpaso' },
         paso > 1 ? h('button', { onclick: () => { paso--; render(); window.scrollTo(0, 0); } }, '← ' + PASOS[paso - 2]) : h('span'),
-        paso < 7 ? h('button', { class: 'prim', onclick: () => { paso++; render(); window.scrollTo(0, 0); } }, PASOS[paso] + ' →') : h('span')));
+        paso < PASOS.length ? h('button', { class: 'prim', onclick: () => { paso++; render(); window.scrollTo(0, 0); } }, PASOS[paso] + ' →') : h('span')));
     }
     app.append(cab, h('div', { class: 'cuerpo' }, pasos, h('main', { class: 'principal' }, cont)));
   }
