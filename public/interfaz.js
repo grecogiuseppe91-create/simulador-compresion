@@ -204,23 +204,25 @@
     const filas = c.comps.map((x, i) => {
       const m = mat(x.id), rt = rhoTde(m);
       return h('tr', null,
-        h('td', null, m ? h('div', null, h('b', null, m.grado || m.nombre), h('div', { class: 'sub' }, m.excipiente || '', m.fabricante ? ' · ' + m.fabricante : '')) : x.id),
-        h('td', { style: 'white-space:nowrap' }, h('input', { class: 'num', style: 'width:6.5rem', value: x.w == null ? '' : String(x.w).replace('.', ','), onchange: e => { x.w = lee(e.target.value); guardar(); render(); } }), ' %'),
-        h('td', { class: rt ? 'v' : '', title: m && (m.fuentes || m.fuente) ? 'Referencia: ' + (m.fuentes || m.fuente) : null }, rt ? nf(rt, 3) + ' g/cm³' : h('span', { class: 'vacio-txt' }, 'sin dato')),
-        h('td', null, h('button', { class: 'peq', onclick: () => { c.comps.splice(i, 1); guardar(); render(); } }, 'Quitar')));
+        h('td', { class: 'c-mat' }, m ? [h('b', null, m.grado || m.nombre), h('span', { class: 'c-tipo' }, m.excipiente || '')] : x.id),
+        h('td', { class: 'c-w' }, h('span', { class: 'c-in' }, h('input', { class: 'num', 'aria-label': 'Fracción en masa', value: x.w == null ? '' : String(x.w).replace('.', ','), onchange: e => { x.w = lee(e.target.value); guardar(); render(); } }), h('span', { class: 'c-u' }, '%'))),
+        h('td', { class: 'c-rho', title: m && (m.fuentes || m.fuente) ? 'Referencia: ' + (m.fuentes || m.fuente) : null }, rt ? nf(rt, 3) : h('span', { class: 'vacio-txt' }, 'sin dato')),
+        h('td', { class: 'c-acc' }, h('button', { class: 'quitar', title: 'Quitar de la capa', 'aria-label': 'Quitar', onclick: () => { c.comps.splice(i, 1); guardar(); render(); } }, '×')));
     });
+    const okSuma = Math.abs(suma - 100) <= 0.01;
     return [
       h('h2', null, 'Composición'),
       h('p', { class: 'sub' }, 'Defina la fórmula de cada capa en % m/m. Hasta que la composición sume 100 % no se calcula ninguna propiedad de la mezcla.'),
       pestanasCapas(),
-      h('div', { class: 'tarjeta' },
+      h('div', { class: 'tarjeta comp' },
         selectorMaterial(m => { c.comps.push({ id: m.id, w: null }); guardar(); render(); }),
-        c.comps.length ? h('table', { style: 'margin-top:1rem' }, h('thead', null, h('tr', null, h('th', null, 'Material'), h('th', null, 'Fracción'), h('th', null, 'ρ verdadera'), h('th', null, ''))), h('tbody', null, filas))
-          : h('p', { class: 'sub' }, 'Todavía no hay materiales en esta capa.'),
-        h('p', null, h('b', null, 'Suma: '), nf(suma, 2) + ' %', Math.abs(suma - 100) > 0.01 && c.comps.length ? h('span', { class: 'og pendiente', style: 'margin-left:.5rem' }, 'debe sumar 100 %') : null)),
-      h('div', { class: 'tarjeta' },
-        h('h3', { style: 'margin-top:0' }, 'Masa de la capa'),
-        campo(S.tipo === 'mono' ? 'Masa del comprimido' : 'Masa de ' + c.nombre.toLowerCase(), c.masa, 'mg', v => { c.masa = v; })),
+        c.comps.length ? h('table', { class: 'tcomp' },
+          h('colgroup', null, h('col'), h('col', { style: 'width:9.5rem' }), h('col', { style: 'width:9rem' }), h('col', { style: 'width:3rem' })),
+          h('thead', null, h('tr', null, h('th', null, 'Materia prima'), h('th', { class: 'c-w', title: 'Fracción en masa' }, '% m/m'), h('th', { class: 'c-rho', title: 'Densidad verdadera' }, 'ρ (g/cm³)'), h('th', null, ''))),
+          h('tbody', null, filas),
+          h('tfoot', null, h('tr', null, h('td', null, 'Total'), h('td', { class: 'c-w' }, h('span', { class: 'c-suma' + (okSuma ? ' ok' : ' pend'), title: okSuma ? null : 'La composición debe sumar 100 %' }, nf(suma, 2) + ' %')), h('td', null), h('td', null))))
+          : h('p', { class: 'vacio-txt', style: 'margin:1rem 0 0' }, 'Sin materias primas en esta capa.'),
+        h('div', { class: 'comp-masa' }, campo(S.tipo === 'mono' ? 'Masa del comprimido' : 'Masa de ' + c.nombre.toLowerCase(), c.masa, 'mg', v => { c.masa = v; }))),
       tarjetaMezcla(c, mz, suma)
     ];
   }
@@ -942,7 +944,7 @@
       h('div', { class: 'zoom', title: 'Tamaño del texto' }, h('button', { class: 'peq', 'aria-label': 'Reducir', onclick: () => { zoom -= 0.1; aplicarZoom(); } }, '−'), h('span', { id: 'zoomv' }, Math.round(zoom * 100) + ' %'), h('button', { class: 'peq', 'aria-label': 'Ampliar', onclick: () => { zoom += 0.1; aplicarZoom(); } }, '+')),
       (window.extrasCabecera || []).map(f => f())));
     const pasos = h('nav', { class: 'pasos' }, h('ol', null, PASOS.map((t, i) => h('li', null, h('button', { class: (vista === 'pasos' && paso === i + 1 ? 'act' : '') + (hecho(i + 1) ? ' hecho' : ''), onclick: () => { vista = 'pasos'; paso = i + 1; render(); } }, h('span', { class: 'n' }, i + 1), t)))),
-      h('div', { class: 'extra' }, h('button', { class: vista === 'analisis' ? 'prim' : '', onclick: () => { vista = 'analisis'; render(); } }, 'Análisis de datos de compresión'),
+      h('div', { class: 'extra' }, h('button', { class: vista === 'analisis' ? 'prim' : '', title: 'Análisis de datos de compresión medidos', onclick: () => { vista = 'analisis'; render(); } }, 'Análisis de datos'),
         h('button', { class: vista === 'bib' || vista === 'nuevo' ? 'prim' : '', onclick: () => { vista = 'bib'; render(); } }, 'Biblioteca de materiales')));
     let cont;
     if (vista === 'analisis') cont = vistaAnalisis();

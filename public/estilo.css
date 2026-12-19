@@ -275,3 +275,29 @@ button:hover { border-color: #121417; }
 input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid #121417; outline-offset: 1px; box-shadow: none; }
 .selmat-op:hover, .selmat-op:focus { background: var(--hl-suave); color: var(--texto); }
 .pasos li button:hover:not(.act) { background: #e7e9ec; }
+
+/* Composición: rejilla limpia y alineada */
+.comp .selmat { margin-bottom: 1rem; }
+.comp .selmat-caja { max-width: none; }
+table.tcomp { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.tcomp th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); font-weight: 600; padding: .5rem .75rem; border-bottom: 1px solid var(--borde); text-align: left; }
+table.tcomp td { padding: .65rem .75rem; border-bottom: 1px solid var(--borde); vertical-align: middle; }
+table.tcomp .c-mat b { display: block; font-weight: 600; }
+table.tcomp .c-tipo { display: block; font-size: .85rem; color: var(--suave); margin-top: .1rem; }
+table.tcomp .c-w, table.tcomp .c-rho { text-align: right; font-variant-numeric: tabular-nums; }
+table.tcomp .c-in { display: inline-flex; align-items: center; gap: .35rem; }
+table.tcomp .c-in input { width: 6rem; padding: .35rem .5rem; }
+table.tcomp .c-u { color: var(--suave); width: 1rem; text-align: left; }
+table.tcomp .c-acc { text-align: right; }
+table.tcomp tfoot td { border-bottom: 0; font-weight: 600; padding-top: .8rem; }
+.c-suma { display: inline-block; padding: .2rem .6rem; border-radius: 6px; margin-right: 1.35rem; font-variant-numeric: tabular-nums; }
+.c-suma.ok { background: #e6f4ea; color: #1d6b35; }
+.c-suma.pend { background: #fdf3dc; color: #8a5a00; }
+button.quitar { border: 0; background: transparent; box-shadow: none; padding: .15rem .45rem; font-size: 1.2rem; line-height: 1; color: var(--suave); border-radius: 6px; }
+button.quitar:hover { background: #f3e6e5; color: #a3221b; box-shadow: none; }
+.comp-masa { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--borde); }
+.comp-masa label.campo { margin: 0; }
+table.tcomp th { text-transform: none; letter-spacing: 0; font-size: .85rem; white-space: nowrap; }
+table.tcomp th.c-w { padding-right: 2.1rem; }
+.comp-masa label.campo { grid-template-columns: auto auto auto; justify-content: start; gap: 1rem; }
+.comp-masa label.campo > span:first-child { font-weight: 600; }
