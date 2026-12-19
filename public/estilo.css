@@ -363,3 +363,18 @@ input, select, textarea { box-shadow: inset 0 1px 2px rgba(18, 20, 23, .08); }
 .opcion:not(.sel)::after { background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f3f4f6 55%, #dfe2e6 100%); box-shadow: inset 0 -1px 1px rgba(18, 20, 23, .12), 0 1px 2px rgba(18, 20, 23, .18); }
 .opcion.sel::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.2 8.4l2.4 2.4L11.8 5.6' fill='none' stroke='%231a1c20' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 62% no-repeat, radial-gradient(circle at 35% 30%, #f4ffb0 0%, #d8ff3a 45%, #a8d400 100%); box-shadow: inset 0 -1px 1px rgba(0, 0, 0, .25), 0 1px 3px rgba(0, 0, 0, .45); }
 .opcion:not(.sel)::after, .pasos li button:not(.act) .n { box-shadow: inset 0 0 0 1px #d3d7dc, inset 0 -1px 1px rgba(18, 20, 23, .12), 0 1px 2px rgba(18, 20, 23, .18); }
+
+/* 2026-12-19 22:55: estados sin colores ajenos a la paleta (verde y ámbar fuera); selección grafito más claro y menos opaco; esfera seleccionada del mismo tamaño aparente que la no seleccionada */
+:root {
+  --ok: #2b2f35; --ok-suave: #f1f2f4; --aviso: #5b616a; --aviso-suave: #f6f7f8;
+  --relieve-oscuro: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(0, 0, 0, .18), 0 1px 1px rgba(18, 20, 23, .16), 0 3px 8px -3px rgba(18, 20, 23, .28);
+}
+.c-suma.ok, .c-suma.pend, .og.calculado, .og.pendiente { background: #f1f2f4; color: #2b2f35; box-shadow: inset 0 0 0 1px #dfe2e6; }
+.c-suma.pend, .og.pendiente { color: #6b7079; }
+.c-suma.ok { font-weight: 600; }
+.aviso { border-left-width: 2px; }
+.pasos li button.act, .opcion.sel, button.prim, .pestanas button.act { background: linear-gradient(180deg, #626871 0%, #555b63 100%); border-color: #4c5159; box-shadow: var(--relieve-oscuro); }
+button.prim:hover, .opcion.sel:hover { background: linear-gradient(180deg, #6a7079 0%, #5d636b 100%); box-shadow: var(--relieve-oscuro); }
+.pasos li button.act .n, .pasos li button.act.hecho .n, .opcion.sel::after { box-shadow: inset 0 0 0 1px #9cc400, inset 0 -1px 1px rgba(18, 20, 23, .12), 0 1px 2px rgba(18, 20, 23, .18); }
+.pasos li button.act .n { transform: scale(.94); }
+.opcion.sel::after { transform: scale(.94); }
