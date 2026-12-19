@@ -155,10 +155,20 @@
   }
 
   function selectorMaterial(alElegir) {
-    const lista = h('datalist', { id: 'dl-mat' }, todos().map(m => h('option', { value: m.nombre })));
-    const inp = h('input', { list: 'dl-mat', placeholder: 'Escriba para buscar: grado, excipiente o fabricante…', style: 'flex:1; min-width:22rem' });
-    const add = h('button', { class: 'prim', onclick: () => { const m = todos().find(x => x.nombre === inp.value); if (m) alElegir(m); else alert('Elija un material de la lista. Para uno que no está, añádalo en la Biblioteca como material propio.'); } }, 'Añadir a la capa');
-    return h('div', { class: 'fila' }, inp, lista, add);
+    /* Lista visible y filtrable (no depende de <datalist>, que algunos navegadores integrados no muestran). */
+    const cont = h('div', { class: 'selmat-lista', role: 'listbox' });
+    const pinta = q => {
+      q = (q || '').trim().toLowerCase();
+      const ls = todos().filter(m => !q || (m.nombre + ' ' + (m.funcion || '') + ' ' + (m.fabricante || '')).toLowerCase().includes(q));
+      cont.innerHTML = '';
+      ls.slice(0, 400).forEach(m => cont.append(h('button', { type: 'button', class: 'selmat-op', role: 'option', title: [m.funcion, m.fabricante].filter(Boolean).join(' · '), onclick: () => alElegir(m) }, m.nombre)));
+      if (!ls.length) cont.append(h('div', { class: 'vacio-txt' }, 'Ningún material coincide. Un material que no está se añade en la Biblioteca como material propio.'));
+      cuenta.textContent = ls.length + ' de ' + todos().length + ' materiales';
+    };
+    const cuenta = h('span', { class: 'selmat-cuenta' });
+    const inp = h('input', { type: 'search', placeholder: 'Buscar por grado, excipiente o fabricante', style: 'flex:1; min-width:22rem', oninput: e => pinta(e.target.value) });
+    pinta('');
+    return h('div', { class: 'selmat' }, h('div', { class: 'fila' }, inp, cuenta), cont);
   }
 
   function pestanasCapas() {
@@ -875,7 +885,7 @@
     app.innerHTML = '';
     const cab = h('header', { class: 'cab' },
       h('div', { class: 'proy' }, h('h1', null, 'Simulador de compresión'), h('input', { value: S.nombre, 'aria-label': 'Nombre del proyecto', onchange: e => { S.nombre = e.target.value; guardar(); } })),
-      h('div', { class: 'zoom' }, h('span', { class: 'sub' }, 'Tamaño'), h('button', { class: 'peq', 'aria-label': 'Reducir', onclick: () => { zoom -= 0.1; aplicarZoom(); } }, '−'), h('span', { id: 'zoomv' }, Math.round(zoom * 100) + ' %'), h('button', { class: 'peq', 'aria-label': 'Ampliar', onclick: () => { zoom += 0.1; aplicarZoom(); } }, '+')),
+      h('div', { class: 'zoom', title: 'Tamaño del texto' }, h('button', { class: 'peq', 'aria-label': 'Reducir', onclick: () => { zoom -= 0.1; aplicarZoom(); } }, '−'), h('span', { id: 'zoomv' }, Math.round(zoom * 100) + ' %'), h('button', { class: 'peq', 'aria-label': 'Ampliar', onclick: () => { zoom += 0.1; aplicarZoom(); } }, '+')),
       (window.extrasCabecera || []).map(f => f()));
     const pasos = h('nav', { class: 'pasos' }, h('ol', null, PASOS.map((t, i) => h('li', null, h('button', { class: (vista === 'pasos' && paso === i + 1 ? 'act' : '') + (hecho(i + 1) ? ' hecho' : ''), onclick: () => { vista = 'pasos'; paso = i + 1; render(); } }, h('span', { class: 'n' }, i + 1), t)))),
       h('div', { class: 'extra' }, h('button', { class: vista !== 'pasos' ? 'prim' : '', onclick: () => { vista = 'bib'; render(); } }, 'Biblioteca de materiales')));
