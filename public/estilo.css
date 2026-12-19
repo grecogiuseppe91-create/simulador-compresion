@@ -1,7 +1,7 @@
 /* Simulador de compresión v2. Base de 16 px escalada por --z (zoom del usuario). Contraste WCAG AA. */
 :root {
   --z: 1;
-  --fondo: #f6f7f9; --panel: #ffffff; --texto: #1b1f24; --suave: #4a5360; --borde: #d5dae1;
+  --fondo: #f3f2ee; --panel: #fcfcfa; --texto: #1b1f24; --suave: #4a5360; --borde: #d5dae1;
   --acento: #0b5cad; --acento-suave: #e6f0fb; --ok: #1d6b35; --ok-suave: #e5f4ea;
   --aviso: #8a5a00; --aviso-suave: #fdf3dc; --vacio: #6b7280; --vacio-suave: #eef0f3; --error: #a3221b; --error-suave: #fbe9e7;
   --radio: 10px;
@@ -121,3 +121,9 @@ td.eq { color: var(--suave); font-size: .92rem; }
 table.riesgos td { vertical-align: top; }
 table.riesgos .estado { color: #fff; border-radius: 4px; padding: 2px 8px; white-space: nowrap; font-size: .9em; }
 .dibujo svg { width: 100%; max-width: 1100px; height: auto; }
+
+/* Títulos fijos al desplazarse; sin descripciones bajo los títulos (petición del usuario). */
+.principal > h2 { position: sticky; top: var(--cabH, 3.5rem); z-index: 6; background: var(--fondo); margin: 0; padding: .7rem 0 .6rem; }
+.tarjeta > h3 { position: sticky; top: calc(var(--cabH, 3.5rem) + var(--h2H, 3rem)); z-index: 5; background: var(--panel); padding: .4rem 0; }
+h2 + p.sub, h3 + p.sub, h4 + p.sub, figcaption + p.sub { display: none; }
+.pasos { position: sticky; top: var(--cabH, 3.5rem); align-self: start; max-height: calc(100vh - var(--cabH, 3.5rem)); overflow-y: auto; }

@@ -140,7 +140,7 @@
   function paso1() {
     const op = (val, tit, txt, prop) => h('button', { class: 'opcion' + (S[prop] === val ? ' sel' : ''), onclick: () => { S[prop] = val; if (prop === 'tipo') ajustarCapas(); guardar(); render(); } }, h('b', null, tit), h('span', { class: 'sub' }, txt));
     return [
-      h('h2', null, '1. Producto'),
+      h('h2', null, 'Producto'),
       h('p', { class: 'sub' }, 'Elija el tipo de comprimido y cómo quiere plantear el cálculo.'),
       h('h3', null, 'Tipo de comprimido'),
       h('div', { class: 'opciones' },
@@ -184,7 +184,7 @@
       uso.length ? [h('h4', null, 'Concentración frente al uso habitual declarado'), h('ul', null, uso.map(x => h('li', null, `${x.nombre}: ${nf(x.w, 1)} % en la fórmula; uso habitual declarado (% p/p): ${x.u}.`)))] : null);
   }
   function paso2() {
-    if (!S.tipo) return [h('h2', null, '2. Composición'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
+    if (!S.tipo) return [h('h2', null, 'Composición'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
     const c = S.capas[capaAct];
     const mz = N.mezcla(entrada().capas[capaAct].comps);
     const suma = c.comps.reduce((s, x) => s + (x.w || 0), 0);
@@ -198,7 +198,7 @@
         h('td', null, h('button', { class: 'peq', onclick: () => { c.comps.splice(i, 1); guardar(); render(); } }, 'Quitar')));
     });
     return [
-      h('h2', null, '2. Composición'),
+      h('h2', null, 'Composición'),
       h('p', { class: 'sub' }, 'Defina la fórmula de cada capa en % m/m. Hasta que la composición sume 100 % no se calcula ninguna propiedad de la mezcla.'),
       pestanasCapas(),
       h('div', { class: 'tarjeta' },
@@ -280,7 +280,7 @@
   const tablaNum = txt => String(txt || '').split(/\n/).map(l => l.trim()).filter(Boolean).map(l => l.split(/[\t;]+|\s{1,}/).map(lee)).filter(r => r.every(v => v != null));
 
   function paso3() {
-    if (!S.tipo) return [h('h2', null, '3. Datos medidos'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
+    if (!S.tipo) return [h('h2', null, 'Datos medidos'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
     const c = S.capas[capaAct];
     const unico = c.comps.length === 1 && Math.abs((c.comps[0].w || 0) - 100) < 1e-6 ? mat(c.comps[0].id) : null;
     const libH = unico && unico.heckel && unico.heckel.length ? unico.heckel : null;
@@ -346,7 +346,7 @@
 
     const hm = c.heckelMed || {};
     return [
-      h('h2', null, '3. Datos medidos de la mezcla'),
+      h('h2', null, 'Datos medidos de la mezcla'),
       h('p', { class: 'sub' }, 'Introduzca solo lo que ha medido. Lo que falte quedará vacío en los resultados, con el motivo.'),
       pestanasCapas(),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Densidades y flujo'),
@@ -370,14 +370,14 @@
           campo('Presión mínima del ajuste', hm.Pmin, 'MPa', v => { hm.Pmin = v; c.heckelMed = hm; }), campo('Presión máxima del ajuste', hm.Pmax, 'MPa', v => { hm.Pmax = v; c.heckelMed = hm; }, 'Fuera de este intervalo el simulador no calcula.'),
           h('details', null, h('summary', null, 'Calcular Py y A con mis datos en matriz (P y D)'),
             h('p', { class: 'sub' }, 'Pegue dos columnas: presión (MPa) y fracción sólida en matriz D. Separadas por tabulador, punto y coma o espacio; coma o punto decimal.'),
-            h('textarea', { onchange: e => { c.ensayoP = e.target.value; guardar(); render(); } }, c.ensayoP || ''),
+            h('textarea', { placeholder: 'P (MPa)   D en matriz — una fila por punto', onchange: e => { c.ensayoP = e.target.value; guardar(); render(); } }, c.ensayoP || ''),
             h('div', { class: 'fila' }, 'Intervalo lineal:', h('input', { class: 'num', placeholder: 'P mín', value: c.inPmin || '', onchange: e => { c.inPmin = e.target.value; guardar(); render(); } }), h('input', { class: 'num', placeholder: 'P máx', value: c.inPmax || '', onchange: e => { c.inPmax = e.target.value; guardar(); render(); } }), 'MPa'),
             ajIn)] : null,
         h('h3', null, 'Recuperación elástica tras la expulsión'),
         campo('ER medida a la presión de trabajo', c.er, '%', v => { c.er = v; }, 'ER = (h fuera − h dentro)/h dentro × 100. Necesaria solo con Heckel en matriz, para pasar al comprimido expulsado.')),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Ensayo de comprimidos (USP <1062>)'),
         h('p', { class: 'sub' }, 'Datos que se miden directamente. Pegue cuatro columnas por comprimido: presión de compactación (MPa), masa (mg), espesor total (mm) y fuerza de rotura diametral (N). Una quinta columna opcional, la fuerza de eyección registrada por la prensa o el simulador de compactación (N), activa el perfil de eyección y el riesgo de eyección. Con el utillaje del paso 4, el simulador calcula fracción sólida, porosidad y resistencia a la tracción, dibuja los perfiles de USP <1062> y ajusta Heckel fuera de matriz y Ryshkewitch–Duckworth.'),
-        h('textarea', { onchange: e => { c.ensayo = e.target.value; guardar(); render(); } }, c.ensayo || ''),
+        h('textarea', { placeholder: 'P (MPa)   m (mg)   espesor total (mm)   F rotura (N)   [F eyección (N), opcional] — una fila por comprimido', onchange: e => { c.ensayo = e.target.value; guardar(); render(); } }, c.ensayo || ''),
         ensayo,
         h('details', null, h('summary', null, 'Ya tengo un ajuste de Ryshkewitch–Duckworth propio'),
           h('p', { class: 'sub' }, 'σ0 y b no se miden: salen de ajustar comprimidos medidos. Use esta opción solo si ya tiene ese ajuste, con su intervalo de porosidad.'),
@@ -500,16 +500,16 @@
         : h('p', { class: 'vacio-txt' }, 'Falta: ' + g.falta.join(', ') + '.'));
   }
   function paso4() {
-    if (!S.tipo) return [h('h2', null, '4. Utillaje'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
-    return [h('h2', null, '4. Utillaje'), h('p', { class: 'sub' }, 'Dimensiones nominales de la punta del punzón, tal como figuran en el plano del utillaje.'),
+    if (!S.tipo) return [h('h2', null, 'Utillaje'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
+    return [h('h2', null, 'Utillaje'), h('p', { class: 'sub' }, 'Dimensiones nominales de la punta del punzón, tal como figuran en el plano del utillaje.'),
       editorUtillaje(S.utillaje, S.tipo === 'tit' ? 'Utillaje del comprimido final' : 'Punzón'),
       S.tipo === 'tit' ? editorUtillaje(S.utillajeNucleo, 'Utillaje del núcleo') : null];
   }
 
   function paso5() {
-    if (!S.tipo || !S.modo) return [h('h2', null, '5. Proceso y prensa'), h('div', { class: 'aviso' }, 'Complete antes el paso 1.')];
+    if (!S.tipo || !S.modo) return [h('h2', null, 'Proceso y prensa'), h('div', { class: 'aviso' }, 'Complete antes el paso 1.')];
     const p = S.prensa = S.prensa || {};
-    return [h('h2', null, '5. Proceso y prensa'),
+    return [h('h2', null, 'Proceso y prensa'),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Compresión'),
         S.modo === 'fuerza' ? [
           campo(S.tipo === 'tit' ? 'Fuerza de compresión final' : S.capas.length > 1 ? 'Fuerza de compresión final (todas las capas)' : 'Fuerza de compresión', S.F, 'kN', v => { S.F = v; }),
@@ -589,9 +589,9 @@
   }
 
   function paso6() {
-    if (!S.tipo || !S.modo) return [h('h2', null, '6. Resultados'), h('div', { class: 'aviso' }, 'Complete antes los pasos 1 a 5.')];
+    if (!S.tipo || !S.modo) return [h('h2', null, 'Resultados'), h('div', { class: 'aviso' }, 'Complete antes los pasos 1 a 5.')];
     const R = N.comprimido(entrada());
-    const out = [h('h2', null, '6. Resultados'), h('p', { class: 'sub' }, 'Cada valor muestra su origen. Los vacíos indican qué dato falta.')];
+    const out = [h('h2', null, 'Resultados'), h('p', { class: 'sub' }, 'Cada valor muestra su origen. Los vacíos indican qué dato falta.')];
     for (const s of R.supuestos) out.push(h('div', { class: 'info' }, 'Supuesto: ' + s));
     for (const a of R.avisos) out.push(h('div', { class: 'aviso' }, a));
     if (S.tipo === 'tit') {
@@ -762,9 +762,9 @@
   }
 
   function pasoRiesgos() {
-    if (!S.tipo || !S.modo) return [h('h2', null, '7. Riesgos de proceso'), h('div', { class: 'aviso' }, 'Complete antes los pasos 1 a 5.')];
+    if (!S.tipo || !S.modo) return [h('h2', null, 'Riesgos de proceso'), h('div', { class: 'aviso' }, 'Complete antes los pasos 1 a 5.')];
     const R = N.comprimido(entrada());
-    return [h('h2', null, '7. Riesgos de proceso'), tarjetaRiesgos(R)];
+    return [h('h2', null, 'Riesgos de proceso'), tarjetaRiesgos(R)];
   }
   function paso7() {
     const usadas = new Set(['heckel1961', 'ryshkewitch1953', 'duckworth1953', 'fell1970', 'pitt1988', 'razavi2014', 'vreeman2021', 'carr1965', 'hausner1967', 'usp1174', 'usp1062', 'zakowiecki2025', 'schonfeld2022', 'kawakita1971', 'roberts1985', 'tye2005']);
@@ -777,7 +777,7 @@
         h('div', { class: 'fila' }, h('button', { class: 'prim', onclick: () => { navigator.clipboard.writeText(txt).catch(() => { ta.select(); }); } }, 'Copiar'), h('button', { onclick: () => caja.remove() }, 'Cerrar')));
       document.querySelector('.principal').prepend(caja); window.scrollTo(0, 0);
     };
-    return [h('h2', null, '8. Informe y referencias'),
+    return [h('h2', null, 'Informe y referencias'),
       h('div', { class: 'tarjeta fila' },
         window.guardarArchivoEscritorio || window.top === window ? h('button', { class: 'prim', onclick: () => window.print() }, 'Imprimir o guardar en PDF') : h('p', { class: 'sub' }, 'Para imprimir o guardar en PDF, abra la app de escritorio o use la impresión del navegador.'),
         h('button', { class: 'prim', onclick: () => descargarExcel() }, 'Libro Excel con fórmulas vivas'),
@@ -877,6 +877,8 @@
         paso < PASOS.length ? h('button', { class: 'prim', onclick: () => { paso++; render(); window.scrollTo(0, 0); } }, PASOS[paso] + ' →') : h('span')));
     }
     app.append(cab, h('div', { class: 'cuerpo' }, pasos, h('main', { class: 'principal' }, cont)));
+    const fijar = () => { document.documentElement.style.setProperty('--cabH', cab.offsetHeight + 'px'); const t = app.querySelector('.principal > h2'); document.documentElement.style.setProperty('--h2H', (t ? t.offsetHeight : 0) + 'px'); };
+    fijar(); requestAnimationFrame(fijar);
   }
   /* Puente para la app de escritorio (src/main.ts): guardar y abrir proyectos en la base local. */
   window.SimcompV2 = {
