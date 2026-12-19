@@ -181,6 +181,27 @@
 
   /* Propiedades de la mezcla: exactas por composición; CMAs de cada componente con su fuente; uso habitual. */
   const CMAS_TABLA = ['rhoT', 'rhoB', 'rhoTap', 'ci', 'hr', 'd50', 'lod', 'ssa', 'py', 'srs', 'ffc', 'reposo'];
+  /* Todos los CMA numéricos de la base, por grupos; filas = atributos, columnas = materias primas. */
+  const GRUPOS_CMA = [
+    ['Distribución de tamaño de partícula', ['tamMedio', 'd10', 'd50', 'd90', 'span', 'd32', 'finos50']],
+    ['Superficie específica', ['ssa', 'ssaLD']],
+    ['Humedad', ['lod', 'kf', 'higro']],
+    ['Densidades y lecho', ['rhoT', 'rhoB', 'rhoTap', 'porLecho']],
+    ['Flujo', ['hr', 'ci', 'ffc', 'reposo', 'phie', 'flujoOrif', 'tFlujo']],
+    ['Compactación', ['py', 'pyLento', 'pyRapido', 'srs', 'plast130']],
+    ['Propiedades mecánicas', ['E', 'K']],
+    ['Polímero', ['visc', 'visc3', 'valorK', 'mw', 'metoxilo', 'hidroxipropoxilo']]];
+  function tarjetaCMA(c) {
+    if (!c.comps.length) return null;
+    const ms = c.comps.map(x => ({ x, m: mat(x.id) }));
+    const celda = (m, k) => { const v = m && m.props ? m.props[k] : null; const ref = m && (m.fuentes || m.fuente);
+      return typeof v === 'number' ? h('td', { class: 'v', title: ref ? 'Referencia: ' + ref : null }, nf(v, Math.abs(v) < 10 ? 3 : Math.abs(v) < 1000 ? 1 : 0)) : h('td', { class: 'nd' }, '—'); };
+    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Atributos críticos de las materias primas (CMA)'),
+      h('div', { class: 'tcma-wrap' }, h('table', { class: 'tcma' },
+        h('thead', null, h('tr', null, h('th', null, 'Atributo'), ms.map(({ x, m }) => h('th', { class: 'v' }, m ? m.grado || m.nombre : x.id)))),
+        GRUPOS_CMA.map(([g, ks]) => h('tbody', null, h('tr', { class: 'grupo' }, h('td', { colspan: ms.length + 1 }, g)),
+          ks.map(k => h('tr', null, h('td', null, (B.NOMBRES[k] || k)), ms.map(({ m }) => celda(m, k))))))))); 
+  }
   function tarjetaMezcla(c, mz, suma) {
     if (Math.abs(suma - 100) > 0.01 || !c.comps.length) return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA de la mezcla calculados por la composición'), h('p', { class: 'vacio-txt' }, 'Se calculan cuando la composición suma 100 %.'));
     const comps = c.comps.map(x => { const m = mat(x.id); return { nombre: m ? m.grado || m.nombre : x.id, w: x.w, props: Object.assign({}, m && m.props, { rhoT: rhoTde(m) }), m }; });
@@ -190,10 +211,6 @@
       h('p', { class: 'sub' }, 'Solo se calculan las propiedades que la composición determina de forma exacta. Las de empaquetamiento, flujo y compactación no son aditivas: se miden en el paso 3 o se predicen desde los ensayos de los componentes.'),
       tablaR(pm.map(f => filaR(f.nombre, f.r, f.unidad, f.clave === 'rhoT' ? 3 : 2))),
       mz.fv ? [h('h4', null, 'Composición en volumen de sólido'), barras(mz.fv.flatMap(f => [{ nombre: f.nombre + ' · masa', v: f.w, txt: nf(f.w, 1) + ' %' }, { nombre: f.nombre + ' · volumen', v: f.v, txt: nf(f.v, 1) + ' %', color: '#1d7a3e' }]), 100)] : null,
-      h('h4', null, 'Atributos críticos de las materias primas (CMA, biblioteca)'),
-      h('div', { style: 'overflow-x:auto' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Componente'), h('th', null, '% m/m'), CMAS_TABLA.map(k => h('th', null, (B.NOMBRES[k] || k))))),
-        h('tbody', null, comps.map(x => h('tr', null, h('td', null, x.nombre), h('td', { class: 'v' }, nf(x.w, 1)), CMAS_TABLA.map(k => { const v = x.props[k]; return h('td', { class: typeof v === 'number' ? 'v' : 'vacio-txt' }, typeof v === 'number' ? nf(v, v < 10 ? 3 : 1) : '—'); })))))),
-      h('p', { class: 'sub' }, 'Fuente de cada valor: ficha del material en la biblioteca. «—»: la hoja de excipientes no tiene el dato.'),
       uso.length ? [h('h4', null, 'Concentración frente al uso habitual declarado'), h('ul', null, uso.map(x => h('li', null, `${x.nombre}: ${nf(x.w, 1)} % en la fórmula; uso habitual declarado (% p/p): ${x.u}.`)))] : null);
   }
   function paso2() {
@@ -206,7 +223,6 @@
       return h('tr', null,
         h('td', { class: 'c-mat' }, m ? [h('b', null, m.grado || m.nombre), h('span', { class: 'c-tipo' }, m.excipiente || '')] : x.id),
         h('td', { class: 'c-w' }, h('span', { class: 'c-in' }, h('input', { class: 'num', 'aria-label': 'Fracción en masa', value: x.w == null ? '' : String(x.w).replace('.', ','), onchange: e => { x.w = lee(e.target.value); guardar(); render(); } }), h('span', { class: 'c-u' }, '%'))),
-        h('td', { class: 'c-rho', title: m && (m.fuentes || m.fuente) ? 'Referencia: ' + (m.fuentes || m.fuente) : null }, rt ? nf(rt, 3) : h('span', { class: 'vacio-txt' }, 'sin dato')),
         h('td', { class: 'c-acc' }, h('button', { class: 'quitar', title: 'Quitar de la capa', 'aria-label': 'Quitar', onclick: () => { c.comps.splice(i, 1); guardar(); render(); } }, '×')));
     });
     const okSuma = Math.abs(suma - 100) <= 0.01;
@@ -217,12 +233,13 @@
       h('div', { class: 'tarjeta comp' },
         selectorMaterial(m => { c.comps.push({ id: m.id, w: null }); guardar(); render(); }),
         c.comps.length ? h('table', { class: 'tcomp' },
-          h('colgroup', null, h('col'), h('col', { style: 'width:9.5rem' }), h('col', { style: 'width:9rem' }), h('col', { style: 'width:3rem' })),
-          h('thead', null, h('tr', null, h('th', null, 'Materia prima'), h('th', { class: 'c-w', title: 'Fracción en masa' }, '% m/m'), h('th', { class: 'c-rho', title: 'Densidad verdadera' }, 'ρ (g/cm³)'), h('th', null, ''))),
+          h('colgroup', null, h('col'), h('col', { style: 'width:9.5rem' }), h('col', { style: 'width:3rem' })),
+          h('thead', null, h('tr', null, h('th', null, 'Materia prima'), h('th', { class: 'c-w', title: 'Fracción en masa' }, '% m/m'), h('th', null, ''))),
           h('tbody', null, filas),
-          h('tfoot', null, h('tr', null, h('td', null, 'Total'), h('td', { class: 'c-w' }, h('span', { class: 'c-suma' + (okSuma ? ' ok' : ' pend'), title: okSuma ? null : 'La composición debe sumar 100 %' }, nf(suma, 2) + ' %')), h('td', null), h('td', null))))
+          h('tfoot', null, h('tr', null, h('td', null, 'Total'), h('td', { class: 'c-w' }, h('span', { class: 'c-suma' + (okSuma ? ' ok' : ' pend'), title: okSuma ? null : 'La composición debe sumar 100 %' }, nf(suma, 2) + ' %')), h('td', null))))
           : h('p', { class: 'vacio-txt', style: 'margin:1rem 0 0' }, 'Sin materias primas en esta capa.'),
         h('div', { class: 'comp-masa' }, campo(S.tipo === 'mono' ? 'Masa del comprimido' : 'Masa de ' + c.nombre.toLowerCase(), c.masa, 'mg', v => { c.masa = v; }))),
+      tarjetaCMA(c),
       tarjetaMezcla(c, mz, suma)
     ];
   }
