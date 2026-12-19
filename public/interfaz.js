@@ -135,7 +135,7 @@
   }
 
   /* ====================== PASOS ====================== */
-  const PASOS = ['Producto', 'Composición', 'CQA Mezcla final', 'Tooling', 'Proceso y equipo', 'Resultados', 'Riesgos de proceso', 'Informe y referencias'];
+  const PASOS = ['Producto', 'Composición', 'CQA Mezcla final', 'Tooling', 'Proceso y Equipo', 'Resultados', 'Riesgos de proceso', 'Informe y referencias'];
 
   function paso1() {
     const op = (val, tit, txt, prop) => h('button', { class: 'opcion' + (S[prop] === val ? ' sel' : ''), onclick: () => { S[prop] = val; if (prop === 'tipo') ajustarCapas(); guardar(); render(); } }, h('b', null, tit), h('span', { class: 'sub' }, txt));
@@ -538,9 +538,9 @@
   }
 
   function paso5() {
-    if (!S.tipo || !S.modo) return [h('h2', null, 'Proceso y equipo'), h('div', { class: 'aviso' }, 'Complete antes el paso 1.')];
+    if (!S.tipo || !S.modo) return [h('h2', null, 'Proceso y Equipo'), h('div', { class: 'aviso' }, 'Complete antes el paso 1.')];
     const p = S.prensa = S.prensa || {};
-    return [h('h2', null, 'Proceso y equipo'),
+    return [h('h2', null, 'Proceso y Equipo'),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Compresión'),
         S.modo === 'fuerza' ? [
           campo(S.tipo === 'tit' ? 'Fuerza de compresión final' : S.capas.length > 1 ? 'Fuerza de compresión final (todas las capas)' : 'Fuerza de compresión', S.F, 'kN', v => { S.F = v; }),
