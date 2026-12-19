@@ -400,3 +400,14 @@ h1, h2, h3, b, strong, th { font-weight: 600; }
 button.quitar { font-size: var(--t2) !important; line-height: 1; }
 .opcion b { font-size: var(--t3) !important; }
 #zoomv, .cab .zoom, .cab .zoom button { font-size: var(--t4) !important; }
+
+/* 2026-12-19 23:01: un único tamaño de control. Alto 2,5 rem para campos, botones y pestañas; todos los campos numéricos con el mismo ancho. */
+:root { --ctl-h: 2.5rem; --num-w: 8rem; }
+main input, main select, main button:not(.quitar):not(.opcion):not(.selmat-op), .pestanas button { height: var(--ctl-h) !important; min-height: var(--ctl-h) !important; box-sizing: border-box; padding-top: 0 !important; padding-bottom: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
+main input, main select { display: block; }
+main input.num { width: var(--num-w) !important; text-align: right; }
+table.tcomp .c-in { display: inline-flex; align-items: center; gap: .4rem; }
+table.tcomp col:nth-child(2) { width: calc(var(--num-w) + 2.5rem) !important; }
+.comp-masa .campo { display: flex; align-items: center; gap: .75rem; }
+:root { --num-w: 11rem; }
+main select { width: var(--num-w) !important; }
