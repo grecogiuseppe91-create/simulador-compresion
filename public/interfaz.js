@@ -202,7 +202,7 @@
       const m = mat(x.id), rt = rhoTde(m);
       return h('tr', null,
         h('td', null, m ? h('div', null, h('b', null, m.grado || m.nombre), h('div', { class: 'sub' }, m.excipiente || '', m.fabricante ? ' · ' + m.fabricante : '')) : x.id),
-        h('td', null, h('input', { class: 'num', value: x.w == null ? '' : String(x.w).replace('.', ','), onchange: e => { x.w = lee(e.target.value); guardar(); render(); } }), ' %'),
+        h('td', { style: 'white-space:nowrap' }, h('input', { class: 'num', style: 'width:6.5rem', value: x.w == null ? '' : String(x.w).replace('.', ','), onchange: e => { x.w = lee(e.target.value); guardar(); render(); } }), ' %'),
         h('td', { class: rt ? 'v' : '' }, rt ? nf(rt, 3) + ' g/cm³' : h('span', { class: 'vacio-txt' }, 'sin dato')),
         h('td', { class: 'eq' }, m ? (m.fuentes || m.fuente || '') : ''),
         h('td', null, h('button', { class: 'peq', onclick: () => { c.comps.splice(i, 1); guardar(); render(); } }, 'Quitar')));

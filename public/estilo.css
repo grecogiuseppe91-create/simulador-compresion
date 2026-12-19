@@ -142,3 +142,50 @@ button[title] { cursor: pointer; }
 .selmat-lista { margin-top: .5rem; max-height: 11rem; overflow-y: auto; font-size: .86rem; border: 1px solid var(--borde, #d8d6cf); border-radius: 6px; background: var(--panel, #fcfcfa); display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1px; }
 .selmat-op { text-align: left; border: 0; border-radius: 0; background: transparent; padding: .25rem .6rem; cursor: pointer; font: inherit; }
 .selmat-op:hover, .selmat-op:focus { background: #e9e7e0; }
+
+/* ---------- Tema visual (2026-12-19): superficies con profundidad, bordes finos, resalte fluorescente ---------- */
+:root {
+  --fondo: #f2f2ef; --panel: #ffffff; --borde: rgba(21, 23, 26, .10); --borde-fuerte: rgba(21, 23, 26, .18);
+  --sombra-1: 0 1px 2px rgba(21, 23, 26, .05), 0 2px 8px rgba(21, 23, 26, .04);
+  --sombra-2: 0 2px 4px rgba(21, 23, 26, .06), 0 10px 24px rgba(21, 23, 26, .08);
+  --sombra-hl: 0 4px 14px rgba(142, 166, 0, .35);
+  --radio: 14px;
+}
+/* Cabecera oscura con la marca en fluorescente */
+.cab { background: #15171a; border-bottom: 0; color: #f4f5f6; box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }
+.cab .marca { border-right: 1px solid rgba(255, 255, 255, .08); gap: .6rem; }
+.cab .marca::before { content: ''; width: .7rem; height: .7rem; border-radius: 50%; background: var(--hl); box-shadow: 0 0 10px var(--hl); flex: none; }
+.cab h1 { color: #fff; letter-spacing: -.01em; }
+.cab .proy input { color: #f4f5f6; }
+.cab .proy input:hover, .cab .proy input:focus { border-bottom-color: var(--hl); }
+.zoom { border-color: rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .7); }
+.zoom button.peq { color: #f4f5f6; }
+.zoom button.peq:hover { background: rgba(255, 255, 255, .1); }
+/* Barra lateral */
+.cuerpo { background: linear-gradient(to right, #fafaf8 calc(17rem - 1px), var(--borde) calc(17rem - 1px), var(--borde) 17rem, transparent 17rem); }
+.pasos { background: transparent; border-right: 0; }
+.pasos li button { border-radius: 10px; transition: background .15s; }
+.pasos li button:hover:not(.act) { background: rgba(21, 23, 26, .05); }
+.pasos li button .n { background: #fff; color: var(--suave); box-shadow: inset 0 0 0 1px var(--borde-fuerte); font-size: .85rem; }
+.pasos li button.act { box-shadow: var(--sombra-hl); }
+.pasos li button.act .n { box-shadow: none; }
+/* Tarjetas y opciones */
+.tarjeta { background: var(--panel); border: 1px solid var(--borde); box-shadow: var(--sombra-1); }
+.opcion { position: relative; border: 1px solid var(--borde); background: var(--panel); box-shadow: var(--sombra-1); padding: 1.1rem 2.6rem 1.1rem 1.1rem; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.opcion::after { content: ''; position: absolute; right: 1rem; top: 50%; width: 1.1rem; height: 1.1rem; margin-top: -.55rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--borde-fuerte); background: #fff; }
+.opcion:hover { transform: translateY(-1px); box-shadow: var(--sombra-2); border-color: var(--hl-line); }
+.opcion.sel { background: var(--hl); border-color: transparent; box-shadow: var(--sombra-hl); color: var(--hl-ink); }
+.opcion.sel::after { background: var(--hl-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23dcff3d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat; box-shadow: none; }
+/* Botones y campos */
+button, .btn { border: 1px solid var(--borde-fuerte); border-radius: 10px; background: #fff; transition: box-shadow .15s, border-color .15s, background .15s; }
+button:hover { border-color: var(--hl-line); box-shadow: var(--sombra-1); }
+button.prim { background: var(--hl); color: var(--hl-ink); border-color: transparent; box-shadow: var(--sombra-hl); }
+button.prim:hover { background: #d2f726; }
+input, select, textarea { border: 1px solid var(--borde-fuerte); border-radius: 10px; }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--hl-line); outline-offset: 1px; box-shadow: 0 0 0 4px rgba(220, 255, 61, .45); }
+.pestanas button.act { box-shadow: var(--sombra-hl); }
+.selmat-lista { border: 1px solid var(--borde); border-radius: 10px; background: #fff; box-shadow: var(--sombra-1); }
+.selmat-op:hover, .selmat-op:focus { background: var(--hl); color: var(--hl-ink); }
+@media print { .cab { display: none !important; } }
+.cab .marca { padding: 0 1rem 0 1.25rem; }
+.cab h1 { font-size: 1.05rem; }
