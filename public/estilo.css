@@ -17,11 +17,13 @@ p { margin: .4rem 0 .8rem; }
 .sub { color: var(--suave); }
 
 /* Cabecera */
-.cab { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 1rem; padding: .75rem 1.25rem;
-  background: var(--panel); border-bottom: 1px solid var(--borde); flex-wrap: wrap; }
-.cab .proy { flex: 1; min-width: 14rem; display: flex; align-items: center; gap: .6rem; }
-.cab .proy input { font-size: 1.05rem; font-weight: 600; border: 1px solid transparent; padding: .3rem .5rem; border-radius: 6px; min-width: 16rem; }
-.cab .proy input:hover, .cab .proy input:focus { border-color: var(--borde); }
+.cab { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: 17rem minmax(0, 1fr); align-items: center; min-height: 3.5rem;
+  background: var(--panel); border-bottom: 1px solid var(--borde); }
+.cab .marca { padding: 0 1rem 0 1.5rem; border-right: 1px solid var(--borde); align-self: stretch; display: flex; align-items: center; }
+.cab h1 { font-size: 1.15rem; line-height: 1.2; white-space: nowrap; }
+.cab .proy { display: flex; align-items: center; gap: 1rem; padding: 0 2.25rem; max-width: 72rem; box-sizing: border-box; }
+.cab .proy input { flex: 1; min-width: 10rem; font-size: 1.15rem; line-height: 1.2; font-weight: 600; background: transparent; border: 0; border-bottom: 1px solid transparent; border-radius: 0; padding: .2rem 0; }
+.cab .proy input:hover, .cab .proy input:focus { border-bottom-color: var(--borde); outline: none; }
 .zoom { display: flex; align-items: center; gap: 0; border: 1px solid var(--borde); border-radius: 5px; overflow: hidden; font-size: .78rem; color: var(--tenue, #666); }
 .zoom button.peq { border: 0; border-radius: 0; background: transparent; padding: .1rem .45rem; font-size: .85rem; line-height: 1.2; }
 .zoom button.peq:hover { background: #e9e7e0; }
