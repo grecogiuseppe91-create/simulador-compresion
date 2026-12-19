@@ -218,11 +218,19 @@
     const c = S.capas[capaAct];
     const mz = N.mezcla(entrada().capas[capaAct].comps);
     const suma = c.comps.reduce((s, x) => s + (x.w || 0), 0);
+    // mg por dosis = % m/m × masa de la capa / 100; % sobre el comprimido = mg / masa total × 100 (todas las capas con masa definida)
+    const multi = S.tipo !== 'mono';
+    const masaTot = S.capas.every(k => Number.isFinite(k.masa) && k.masa > 0) ? S.capas.reduce((t, k) => t + k.masa, 0) : null;
+    const mgDe = x => Number.isFinite(x.w) && Number.isFinite(c.masa) && c.masa > 0 ? x.w * c.masa / 100 : null;
+    const pctTot = x => mgDe(x) != null && masaTot ? mgDe(x) / masaTot * 100 : null;
+    const nomParte = S.tipo === 'tit' ? 'parte' : 'capa';
     const filas = c.comps.map((x, i) => {
       const m = mat(x.id), rt = rhoTde(m);
       return h('tr', null,
         h('td', { class: 'c-mat' }, m ? [h('b', null, m.grado || m.nombre), h('span', { class: 'c-tipo' }, m.excipiente || '')] : x.id),
         h('td', { class: 'c-w' }, h('span', { class: 'c-in' }, h('input', { class: 'num', 'aria-label': 'Fracción en masa', value: x.w == null ? '' : String(x.w).replace('.', ','), onchange: e => { x.w = lee(e.target.value); guardar(); render(); } }), h('span', { class: 'c-u' }, '%'))),
+        h('td', { class: 'c-mg' }, mgDe(x) == null ? '—' : nf(mgDe(x), 2)),
+        multi ? h('td', { class: 'c-mg' }, pctTot(x) == null ? '—' : nf(pctTot(x), 2) + ' %') : null,
         h('td', { class: 'c-acc' }, h('button', { class: 'quitar', title: 'Quitar de la capa', 'aria-label': 'Quitar', onclick: () => { c.comps.splice(i, 1); guardar(); render(); } }, '×')));
     });
     const okSuma = Math.abs(suma - 100) <= 0.01;
@@ -233,10 +241,17 @@
       h('div', { class: 'tarjeta comp' },
         selectorMaterial(m => { c.comps.push({ id: m.id, w: null }); guardar(); render(); }),
         c.comps.length ? h('table', { class: 'tcomp' },
-          h('colgroup', null, h('col'), h('col', { style: 'width:9.5rem' }), h('col', { style: 'width:3rem' })),
-          h('thead', null, h('tr', null, h('th', null, 'Materia prima'), h('th', { class: 'c-w', title: 'Fracción en masa' }, '% m/m'), h('th', null, ''))),
+          h('colgroup', null, h('col'), h('col', { style: 'width:9.5rem' }), h('col', { style: 'width:8rem' }), multi ? h('col', { style: 'width:8rem' }) : null, h('col', { style: 'width:3rem' })),
+          h('thead', null, h('tr', null, h('th', null, 'Materia prima'),
+            h('th', { class: 'c-w', title: multi ? 'Fracción en masa dentro de la ' + nomParte : 'Fracción en masa' }, multi ? '% m/m ' + nomParte : '% m/m'),
+            h('th', { class: 'c-mg', title: 'Masa por dosis = % m/m × masa de la ' + (multi ? nomParte : 'unidad') + ' / 100' }, 'mg/dosis'),
+            multi ? h('th', { class: 'c-mg', title: 'Fracción en masa sobre el peso total del comprimido (requiere la masa de todas las partes)' }, '% m/m total') : null,
+            h('th', null, ''))),
           h('tbody', null, filas),
-          h('tfoot', null, h('tr', null, h('td', null, 'Total'), h('td', { class: 'c-w' }, h('span', { class: 'c-suma' + (okSuma ? ' ok' : ' pend'), title: okSuma ? null : 'La composición debe sumar 100 %' }, nf(suma, 2) + ' %')), h('td', null))))
+          h('tfoot', null, h('tr', null, h('td', null, 'Total'), h('td', { class: 'c-w' }, h('span', { class: 'c-suma' + (okSuma ? ' ok' : ' pend'), title: okSuma ? null : 'La composición debe sumar 100 %' }, nf(suma, 2) + ' %')),
+            h('td', { class: 'c-mg' }, Number.isFinite(c.masa) && c.masa > 0 ? nf(suma * c.masa / 100, 2) : '—'),
+            multi ? h('td', { class: 'c-mg' }, masaTot && Number.isFinite(c.masa) ? nf(suma * c.masa / masaTot, 2) + ' %' : '—') : null,
+            h('td', null))))
           : h('p', { class: 'vacio-txt', style: 'margin:1rem 0 0' }, 'Sin materias primas en esta capa.'),
         h('div', { class: 'comp-masa' }, campo(S.tipo === 'mono' ? 'Masa del comprimido' : 'Masa de ' + c.nombre.toLowerCase(), c.masa, 'mg', v => { c.masa = v; }))),
       tarjetaCMA(c),

@@ -378,3 +378,11 @@ button.prim:hover, .opcion.sel:hover { background: linear-gradient(180deg, #6a70
 .pasos li button.act .n, .pasos li button.act.hecho .n, .opcion.sel::after { box-shadow: inset 0 0 0 1px #9cc400, inset 0 -1px 1px rgba(18, 20, 23, .12), 0 1px 2px rgba(18, 20, 23, .18); }
 .pasos li button.act .n { transform: scale(.94); }
 .opcion.sel::after { transform: scale(.94); }
+table.tcomp .c-mg { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 1rem; }
+table.tcomp tfoot .c-mg { font-weight: 600; }
+
+/* 2026-12-19 22:57: selección grafito intermedio (entre el casi negro y el gris claro) con grosor visible: canto inferior nítido + sombra corta */
+:root { --relieve-oscuro: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .22), 0 2px 0 #1f2226, 0 3px 6px -2px rgba(18, 20, 23, .35); }
+.pasos li button.act, .opcion.sel, button.prim, .pestanas button.act { background: linear-gradient(180deg, #4a5058 0%, #3b4047 100%); border-color: #30343a; box-shadow: var(--relieve-oscuro); }
+button.prim:hover, .opcion.sel:hover { background: linear-gradient(180deg, #525861 0%, #42474f 100%); box-shadow: var(--relieve-oscuro); }
+.pasos li button.act { transform: translateX(2px) translateY(-1px); }
