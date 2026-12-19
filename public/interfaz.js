@@ -150,7 +150,7 @@
       h('div', { class: 'opciones' },
         op('fuerza', 'Fuerza de compresión definida', 'Entrada: fuerza de compresión. Resultado: fracción sólida, espesor y resistencia a la tracción.', 'modo'),
         op('sf', 'Fracción sólida objetivo', 'Entrada: fracción sólida objetivo. Resultado: presión y fuerza de compresión necesarias.', 'modo')),
-      S.tipo === 'tit' ? h('div', { class: 'info' }, 'En el tablet in tablet no existe un modelo publicado validado del reparto de presión entre núcleo y cubierta. El simulador calcula el núcleo como un comprimido propio y, para la cubierta, solo el balance de volumen y masa.') : null
+      S.tipo === 'tit' ? h('div', { class: 'info' }, 'En el tablet in tablet no existe un modelo publicado validado del reparto de presión entre núcleo y cubierta. El simulador calcula el núcleo como un comprimido propio y, para la cubierta, solo el balance de volumen y de peso.') : null
     ];
   }
 
@@ -210,7 +210,7 @@
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA de la mezcla calculados por la composición'),
       h('p', { class: 'sub' }, 'Solo se calculan las propiedades que la composición determina de forma exacta. Las de empaquetamiento, flujo y compactación no son aditivas: se miden en el paso 3 o se predicen desde los ensayos de los componentes.'),
       tablaR(pm.map(f => filaR(f.nombre, f.r, f.unidad, f.clave === 'rhoT' ? 3 : 2))),
-      mz.fv ? [h('h4', null, 'Composición en volumen de sólido'), barras(mz.fv.flatMap(f => [{ nombre: f.nombre + ' · masa', v: f.w, txt: nf(f.w, 1) + ' %' }, { nombre: f.nombre + ' · volumen', v: f.v, txt: nf(f.v, 1) + ' %', color: '#1d7a3e' }]), 100)] : null,
+      mz.fv ? [h('h4', null, 'Composición en volumen de sólido'), barras(mz.fv.flatMap(f => [{ nombre: f.nombre + ' · peso', v: f.w, txt: nf(f.w, 1) + ' %' }, { nombre: f.nombre + ' · volumen', v: f.v, txt: nf(f.v, 1) + ' %', color: '#1d7a3e' }]), 100)] : null,
       uso.length ? [h('h4', null, 'Concentración frente al uso habitual declarado'), h('ul', null, uso.map(x => h('li', null, `${x.nombre}: ${nf(x.w, 1)} % en la fórmula; uso habitual declarado (% p/p): ${x.u}.`)))] : null);
   }
   function paso2() {
@@ -228,7 +228,7 @@
       const m = mat(x.id), rt = rhoTde(m);
       return h('tr', null,
         h('td', { class: 'c-mat' }, m ? [h('b', null, m.grado || m.nombre), h('span', { class: 'c-tipo' }, m.excipiente || '')] : x.id),
-        h('td', { class: 'c-w' }, h('span', { class: 'c-in' }, h('input', { class: 'num', 'aria-label': 'Fracción en masa', value: x.w == null ? '' : String(x.w).replace('.', ','), onchange: e => { x.w = lee(e.target.value); guardar(); render(); } }), h('span', { class: 'c-u' }, '%'))),
+        h('td', { class: 'c-w' }, h('span', { class: 'c-in' }, h('input', { class: 'num', 'aria-label': 'Fracción en peso', value: x.w == null ? '' : String(x.w).replace('.', ','), onchange: e => { x.w = lee(e.target.value); guardar(); render(); } }), h('span', { class: 'c-u' }, '%'))),
         h('td', { class: 'c-mg' }, mgDe(x) == null ? '—' : nf(mgDe(x), 2)),
         multi ? h('td', { class: 'c-mg' }, pctTot(x) == null ? '—' : nf(pctTot(x), 2) + ' %') : null,
         h('td', { class: 'c-acc' }, h('button', { class: 'quitar', title: 'Quitar de la capa', 'aria-label': 'Quitar', onclick: () => { c.comps.splice(i, 1); guardar(); render(); } }, '×')));
@@ -236,16 +236,16 @@
     const okSuma = Math.abs(suma - 100) <= 0.01;
     return [
       h('h2', null, 'Composición'),
-      h('p', { class: 'sub' }, 'Defina la fórmula de cada capa en % m/m. Hasta que la composición sume 100 % no se calcula ninguna propiedad de la mezcla.'),
+      h('p', { class: 'sub' }, 'Defina la fórmula de cada capa en % p/p. Hasta que la composición sume 100 % no se calcula ninguna propiedad de la mezcla.'),
       pestanasCapas(),
       h('div', { class: 'tarjeta comp' },
         selectorMaterial(m => { c.comps.push({ id: m.id, w: null }); guardar(); render(); }),
         c.comps.length ? h('table', { class: 'tcomp' },
           h('colgroup', null, h('col'), h('col', { style: 'width:9.5rem' }), h('col', { style: 'width:8rem' }), multi ? h('col', { style: 'width:8rem' }) : null, h('col', { style: 'width:3rem' })),
           h('thead', null, h('tr', null, h('th', null, 'Materia prima'),
-            h('th', { class: 'c-w', title: multi ? 'Fracción en masa dentro de la ' + nomParte : 'Fracción en masa' }, multi ? '% m/m ' + nomParte : '% m/m'),
-            h('th', { class: 'c-mg', title: 'Masa por dosis = % m/m × masa de la ' + (multi ? nomParte : 'unidad') + ' / 100' }, 'mg/dosis'),
-            multi ? h('th', { class: 'c-mg', title: 'Fracción en masa sobre el peso total del comprimido (requiere la masa de todas las partes)' }, '% m/m total') : null,
+            h('th', { class: 'c-w', title: multi ? 'Fracción en peso dentro de la ' + nomParte : 'Fracción en peso' }, multi ? '% p/p ' + nomParte : '% p/p'),
+            h('th', { class: 'c-mg', title: 'mg/dosis = % p/p × peso nominal de la ' + (multi ? nomParte : 'unidad') + ' / 100' }, 'mg/dosis'),
+            multi ? h('th', { class: 'c-mg', title: 'Fracción en peso sobre el peso nominal total del comprimido (requiere el peso nominal de todas las partes)' }, '% p/p total') : null,
             h('th', null, ''))),
           h('tbody', null, filas),
           h('tfoot', null, h('tr', null, h('td', null, 'Total'), h('td', { class: 'c-w' }, h('span', { class: 'c-suma' + (okSuma ? ' ok' : ' pend'), title: okSuma ? null : 'La composición debe sumar 100 %' }, nf(suma, 2) + ' %')),
@@ -253,7 +253,7 @@
             multi ? h('td', { class: 'c-mg' }, masaTot && Number.isFinite(c.masa) ? nf(suma * c.masa / masaTot, 2) + ' %' : '—') : null,
             h('td', null))))
           : h('p', { class: 'vacio-txt', style: 'margin:1rem 0 0' }, 'Sin materias primas en esta capa.'),
-        h('div', { class: 'comp-masa' }, campo(S.tipo === 'mono' ? 'Masa del comprimido' : 'Masa de ' + c.nombre.toLowerCase(), c.masa, 'mg', v => { c.masa = v; }))),
+        h('div', { class: 'comp-masa' }, campo(S.tipo === 'mono' ? 'Peso nominal del comprimido' : 'Peso nominal de ' + c.nombre.toLowerCase(), c.masa, 'mg', v => { c.masa = v; }))),
       tarjetaCMA(c),
       tarjetaMezcla(c, mz, suma)
     ];
@@ -422,7 +422,7 @@
         h('h3', null, 'Recuperación elástica tras la expulsión'),
         campo('ER medida a la presión de trabajo', c.er, '%', v => { c.er = v; }, 'ER = (h fuera − h dentro)/h dentro × 100. Necesaria solo con Heckel en matriz, para pasar al comprimido expulsado.')),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Ensayo de comprimidos (USP <1062>)'),
-        h('p', { class: 'sub' }, 'Datos que se miden directamente. Pegue cuatro columnas por comprimido: presión de compactación (MPa), masa (mg), espesor total (mm) y fuerza de rotura diametral (N). Una quinta columna opcional, la fuerza de eyección registrada por la comprimidora o el simulador de compactación (N), activa el perfil de eyección y el riesgo de eyección. Con el tooling del paso 4, el simulador calcula fracción sólida, porosidad y resistencia a la tracción, dibuja los perfiles de USP <1062> y ajusta Heckel fuera de matriz y Ryshkewitch–Duckworth.'),
+        h('p', { class: 'sub' }, 'Datos que se miden directamente. Pegue cuatro columnas por comprimido: presión de compactación (MPa), peso individual (mg), espesor total (mm) y fuerza de rotura diametral (N). Una quinta columna opcional, la fuerza de eyección registrada por la comprimidora o el simulador de compactación (N), activa el perfil de eyección y el riesgo de eyección. Con el tooling del paso 4, el simulador calcula fracción sólida, porosidad y resistencia a la tracción, dibuja los perfiles de USP <1062> y ajusta Heckel fuera de matriz y Ryshkewitch–Duckworth.'),
         h('textarea', { placeholder: 'P (MPa)   m (mg)   espesor total (mm)   F rotura (N)   [F eyección (N), opcional] — una fila por comprimido', onchange: e => { c.ensayo = e.target.value; guardar(); render(); } }, c.ensayo || ''),
         ensayo,
         h('details', null, h('summary', null, 'Ya tengo un ajuste de Ryshkewitch–Duckworth propio'),
@@ -468,7 +468,7 @@
         h('p', { class: 'sub' }, 'Se usa en el paso 6 cuando la capa no tiene Heckel propio. Validación publicada: RMSE de porosidad 0,016–0,019 (Corrigan et al., 2024) y de resistencia ≤ 0,29 MPa en mezclas binarias (Valekar y Buckner, 2025). Solo dentro de la presión ensayada en todos los componentes.')];
     }
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Predicción desde los componentes'),
-      h('p', { class: 'sub' }, 'Ensaye cada componente puro con el mismo tooling (paso 4) a varias presiones y pegue sus datos: presión, masa, espesor y fuerza de rotura. Son medidas directas. El simulador ajusta cada componente y predice la mezcla con reglas publicadas, sin que tenga que ensayar la mezcla.'),
+      h('p', { class: 'sub' }, 'Ensaye cada componente puro con el mismo tooling (paso 4) a varias presiones y pegue sus datos: presión, peso individual, espesor y fuerza de rotura. Son medidas directas. El simulador ajusta cada componente y predice la mezcla con reglas publicadas, sin que tenga que ensayar la mezcla.'),
       !g.ok ? h('div', { class: 'aviso' }, 'Defina antes el tooling en el paso 4.') : null,
       bloques, res);
   }
@@ -580,7 +580,7 @@
       if (pos(c0.masa) && pos(c0.rhoB)) { const v = (c0.masa / c0.rhoB - g.Vc) / g.A; if (v > 0) { out.Hd = v; out.eqHd = 'Hd = (m/ρ aparente − V copa)/A: polvo a densidad aparente medida, copa inferior llena'; } }
       if (cap.bandaIn && cap.bandaIn.v) { out.Ht = cap.bandaIn.v; out.eqHt = 'Ht = altura de banda en matriz a la presión de trabajo'; }
       else if (cap.bandaOut && cap.bandaOut.v) { out.Ht = cap.bandaOut.v; out.eqHt = 'Ht = altura de banda del comprimido expulsado, como en Muñoz-Ruiz et al. (1992); la recuperación elástica introduce error'; }
-      if (!out.Hd) out.motivoHd = !pos(c0.rhoB) ? 'Falta la densidad aparente medida de la mezcla (paso 3).' : 'Falta la masa de la capa (paso 2).';
+      if (!out.Hd) out.motivoHd = !pos(c0.rhoB) ? 'Falta la densidad aparente medida de la mezcla (paso 3).' : 'Falta el peso nominal de la capa (paso 2).';
       if (!out.Ht) out.motivoHt = (cap.bandaIn && cap.bandaIn.motivo) || 'Falta la altura del comprimido (paso 6).';
     } else if (S.tipo === 'bi' || S.tipo === 'tri') {
       out.motivoHd = out.motivoHt = 'En la compresión final de un multicapa la columna de polvo incluye capas ya precomprimidas: use los ajustes de la comprimidora.';
@@ -646,7 +646,7 @@
       out.push(h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Núcleo'), tablaR([filaR('Presión', n.P, 'MPa', 1), filaR('Fracción sólida en matriz', n.SFin, '', 4), filaR('Fracción sólida fuera de matriz', n.SFout, '', 4), filaR('Altura de banda fuera de matriz', n.bandaOut, 'mm', 3), filaR('Espesor del núcleo', t.espesorNucleo, 'mm', 3), filaR('Volumen del núcleo', t.vNucleo, 'mm³', 1), filaR('Resistencia a la tracción', n.sigma, 'MPa', 2)])));
       out.push(graficosUSP(R));
       out.push(cqaGraficos(R));
-      out.push(h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Cubierta y comprimido final'), tablaR([filaR('Volumen total', t.vTotal, 'mm³', 1), filaR('Volumen de la cubierta', t.vCubierta, 'mm³', 1), filaR('Masa de cubierta para la fracción sólida objetivo', t.masaCubierta, 'mg', 1), filaR('Resistencia del comprimido', R.rotura)])));
+      out.push(h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Cubierta y comprimido final'), tablaR([filaR('Volumen total', t.vTotal, 'mm³', 1), filaR('Volumen de la cubierta', t.vCubierta, 'mm³', 1), filaR('Peso nominal de la cubierta para la fracción sólida objetivo', t.masaCubierta, 'mg', 1), filaR('Resistencia del comprimido', R.rotura)])));
       return out;
     }
     R.capas.forEach(c => {
@@ -662,7 +662,7 @@
     const crit = B.CRITERIOS.sigmaMin;
     const sig = R.capas.length === 1 ? R.capas[0].sigma.v : null;
     out.push(h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Comprimido'), tablaR([
-      filaR('Masa total', R.masa, 'mg', 1), filaR('Altura de banda total fuera de matriz', R.bandaOut, 'mm', 3), filaR('Espesor total', R.espesor, 'mm', 3),
+      filaR('Peso nominal total', R.masa, 'mg', 1), filaR('Altura de banda total fuera de matriz', R.bandaOut, 'mm', 3), filaR('Espesor total', R.espesor, 'mm', 3),
       filaR('Fuerza de rotura diametral prevista', R.rotura, 'N', 0)]),
       sig != null ? h('div', { class: sig >= crit.v ? 'info' : 'aviso' }, `Resistencia a la tracción ${nf(sig, 2)} MPa frente al criterio de ${nf(crit.v, 1)} MPa: ${crit.texto} (${B.REF[crit.ref].cita})`) : null));
     return out;
@@ -702,8 +702,8 @@
       if (!mz || !mz.n) return;
       const fl = N.flujo(E.capas[i] && E.capas[i].rhoB, E.capas[i] && E.capas[i].rhoTap);
       bloques.push(h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Mezcla final — ' + nomMez[i]),
-        h('p', { class: 'sub' }, 'Composición en masa (dato) y en volumen (calculada con 1/ρ = Σ xi/ρi; Vreeman y Sun, 2021).'),
-        mz.fv ? barras(mz.fv.flatMap(f => [{ nombre: f.nombre + ' · masa', v: f.w, txt: nf(f.w, 1) + ' %' }, { nombre: f.nombre + ' · volumen', v: f.v, txt: nf(f.v, 1) + ' %', color: '#1d7a3e' }]), 100)
+        h('p', { class: 'sub' }, 'Composición en peso (dato) y en volumen (calculada con 1/ρ = Σ xi/ρi; Vreeman y Sun, 2021).'),
+        mz.fv ? barras(mz.fv.flatMap(f => [{ nombre: f.nombre + ' · peso', v: f.w, txt: nf(f.w, 1) + ' %' }, { nombre: f.nombre + ' · volumen', v: f.v, txt: nf(f.v, 1) + ' %', color: '#1d7a3e' }]), 100)
           : h('p', { class: 'vacio-txt' }, mz.rhoT.motivo || 'Sin composición.'),
         h('h4', null, 'Flujo (USP <1174>)'), escalaFlujo(fl.ci.v),
         fl.ci.v == null ? h('p', { class: 'vacio-txt' }, fl.ci.motivo) : h('p', { class: 'sub' }, `Índice de Carr ${nf(fl.ci.v, 1)} %; razón de Hausner ${nf(fl.hr.v, 3)}.`)));

@@ -115,11 +115,11 @@
       const n = (S.capas || []).length, copas = n === 1 ? 2 : (i === 0 || i === n - 1 ? 1 : 0);
       D.fila([]); D.fila([{ t: (c.nombre || 'Capa ' + (i + 1)) + ': composición y datos', b: true }]);
       (c.comps || []).forEach((x, j) => {
-        dato(`${x.nombre} — fracción en masa`, x.w, '%', 'usuario', '', 'w' + (j + 1) + k);
+        dato(`${x.nombre} — fracción en peso (% p/p)`, x.w, '%', 'usuario', '', 'w' + (j + 1) + k);
         dato(`${x.nombre} — densidad verdadera`, x.rhoT, 'g/cm³', Number.isFinite(x.rhoT) ? 'biblioteca' : 'sin dato', Number.isFinite(x.rhoT) ? 'Base de CMAs de excipientes (fuente por fila)' : '', 'rho' + (j + 1) + k);
       });
       dato('Densidad verdadera medida de la mezcla', c.rhoTmedida, 'g/cm³', c.rhoTmedida ? 'medido' : 'sin dato', '', 'rhoMed' + k);
-      dato('Masa de la capa', c.masa, 'mg', 'usuario', '', 'Masa' + k);
+      dato('Peso nominal de la capa', c.masa, 'mg', 'usuario', '', 'Peso' + k);
       dato('Densidad aparente', c.rhoB, 'g/mL', c.rhoB ? 'medido' : 'sin dato', 'Ph. Eur. 2.9.34', 'rhoA' + k);
       dato('Densidad compactada', c.rhoTap, 'g/mL', c.rhoTap ? 'medido' : 'sin dato', 'Ph. Eur. 2.9.34', 'rhoC' + k);
       const h = c.heckel || {};
@@ -152,11 +152,11 @@
       calc(fuera ? 'Fracción sólida fuera de matriz' : 'Fracción sólida en matriz', `IF(${dentro},1-EXP(-(P${k}/Py${k}+AH${k})),"fuera del intervalo de Heckel")`, fuera ? rc.SFout && rc.SFout.v : rc.SFin && rc.SFin.v, '—', 'D = 1 − exp[−(P/Py + A)], solo dentro del intervalo', cita('heckel1961'), fuera ? 'SFout' + k : 'SFin' + k, ['heckel1961']);
       const Vc = copas ? `${copas}*Vcopa_mm3` : '0', kc = copas ? `${copas}*Copa_mm` : '0';
       if (!fuera) {
-        calc('Altura de banda en matriz', `(Masa${k}/(rhoT${k}*SFin${k})-${Vc})/Area_mm2`, rc.bandaIn && rc.bandaIn.v, 'mm', 'h = (m/(ρt·D) − Vcopas)/A', '', 'hIn' + k);
+        calc('Altura de banda en matriz', `(Peso${k}/(rhoT${k}*SFin${k})-${Vc})/Area_mm2`, rc.bandaIn && rc.bandaIn.v, 'mm', 'h = (m/(ρt·D) − Vcopas)/A', '', 'hIn' + k);
         calc('Altura de banda fuera de matriz', `IF(ISNUMBER(ER${k}),(hIn${k}+${kc})*(1+ER${k}/100)-(${kc}),"falta ER medida")`, rc.bandaOut && rc.bandaOut.v, 'mm', 'h_fuera = h_dentro·(1 + ER/100)', cita('zakowiecki2025'), 'hOut' + k, ['zakowiecki2025']);
-        calc('Fracción sólida fuera de matriz', `Masa${k}/rhoT${k}/(Area_mm2*hOut${k}+${Vc})`, rc.SFout && rc.SFout.v, '—', 'D = m/(ρt·V)', '', 'SFout' + k);
+        calc('Fracción sólida fuera de matriz', `Peso${k}/rhoT${k}/(Area_mm2*hOut${k}+${Vc})`, rc.SFout && rc.SFout.v, '—', 'D = m/(ρt·V)', '', 'SFout' + k);
       } else {
-        calc('Altura de banda fuera de matriz', `(Masa${k}/(rhoT${k}*SFout${k})-${Vc})/Area_mm2`, rc.bandaOut && rc.bandaOut.v, 'mm', 'h = (m/(ρt·D) − Vcopas)/A', '', 'hOut' + k);
+        calc('Altura de banda fuera de matriz', `(Peso${k}/(rhoT${k}*SFout${k})-${Vc})/Area_mm2`, rc.bandaOut && rc.bandaOut.v, 'mm', 'h = (m/(ρt·D) − Vcopas)/A', '', 'hOut' + k);
       }
       calc('Resistencia a la tracción', `IF(AND(ISNUMBER(s0${k}),1-SFout${k}>=eMin${k},1-SFout${k}<=eMax${k}),s0${k}*EXP(-bRD${k}*(1-SFout${k})),"fuera del intervalo o sin ajuste")`, rc.sigma && rc.sigma.v, 'MPa', 'σt = σ0·exp(−b·ε), solo dentro del intervalo', cita('ryshkewitch1953'), 'Sigma' + k, ['ryshkewitch1953', 'duckworth1953']);
     });

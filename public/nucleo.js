@@ -518,13 +518,13 @@
     return out;
   }
 
-  /* Comprimido con núcleo (tablet-in-tablet): balance de volumen y masa exacto. La distribución de presión entre núcleo y
+  /* Comprimido con núcleo (tablet-in-tablet): balance de volumen y de peso exacto. La distribución de presión entre núcleo y
      cubierta no tiene modelo publicado aplicable: no se predicen presiones ni resistencias, solo volúmenes y masas para
      fracciones sólidas objetivo dadas por el usuario. */
   function tabletInTablet(S, g, out) {
     const gn = geometria(S.utillajeNucleo || {});
     out.gNucleo = gn;
-    out.supuestos.push('Tablet-in-tablet: solo balance de volumen y masa. Las presiones locales en núcleo y cubierta no se predicen (sin modelo publicado validado).');
+    out.supuestos.push('Tablet-in-tablet: solo balance de volumen y de peso. Las presiones locales en núcleo y cubierta no se predicen (sin modelo publicado validado).');
     const [cn, cc] = [S.capas[0] || {}, S.capas[1] || {}];
     const mzN = mezcla(cn.comps), mzC = mezcla(cc.comps);
     const rN = pos(cn.rhoTmedida) ? cn.rhoTmedida : mzN.rhoT.v, rC = pos(cc.rhoTmedida) ? cc.rhoTmedida : mzC.rhoT.v;
@@ -536,7 +536,7 @@
     const capN = capa({ g: gn, masa: cn.masa, rhoT: rN, modo: S.modo, F: S.Fnucleo, SF: cn.SF, heckel: cn.heckel, er: cn.er, rd: cn.rd, copas: 2, pred: cn.pred });
     r.nucleo = capN;
     const SFn = capN.SFout.v || null;
-    r.vNucleo = SFn && pos(cn.masa) && pos(rN) ? R(cn.masa / rN / SFn, 'calculado', 'V = m/(ρt·D)') : VACIO('Faltan masa, densidad verdadera o fracción sólida del núcleo (fuera de matriz).');
+    r.vNucleo = SFn && pos(cn.masa) && pos(rN) ? R(cn.masa / rN / SFn, 'calculado', 'V = m/(ρt·D)') : VACIO('Faltan peso, densidad verdadera o fracción sólida del núcleo (fuera de matriz).');
     r.espesorNucleo = SFn ? R(capN.bandaOut.v + 2 * gn.c, 'calculado', 'banda + 2 × copa') : VACIO(capN.bandaOut.motivo);
     if (pos(S.bandaTotal)) {
       r.vTotal = R(g.A * S.bandaTotal + 2 * g.Vc, 'calculado', 'V = A·banda + 2·Vcopa');
@@ -631,15 +631,15 @@
       if (caida > 0) it('Laminación o grieta interna', 'aviso', `Pej baja de ${f(ord[caida - 1].pej, 2)} a ${f(ord[caida].pej, 2)} MPa (${f(ord[caida - 1].P, 0)} → ${f(ord[caida].P, 0)} MPa)`, 'caída de Pej al subir la presión (señal cualitativa)', 'Kim et al. (2024) describen esa caída como síntoma previo a la deslaminación en bicapas; sus valores son de su producto, no un umbral general. Revise esos comprimidos.', ['kim2024']);
     } else it('Eyección difícil (adherencia a la pared, desgaste, defectos)', 'falta', '—', 'Pej < 3 MPa', 'Añada la fuerza de eyección como quinta columna del ensayo de comprimidos (paso 3).', ['polak2024', 'mohylyuk2025']);
     // Flujo
-    if (d.ci != null) it('Llenado irregular (variación de masa)', 'sin criterio', `Carr ${f(d.ci, 1)} % («${d.clase}»)`, 'sin límite publicado', 'USP <1174> clasifica el flujo, pero no fija un límite de aceptación para la compresión.', ['usp1174']);
-    else it('Llenado irregular (variación de masa)', 'falta', '—', 'sin límite publicado', 'Faltan las densidades aparente y compactada medidas.', ['usp1174']);
+    if (d.ci != null) it('Llenado irregular (variación de peso)', 'sin criterio', `Carr ${f(d.ci, 1)} % («${d.clase}»)`, 'sin límite publicado', 'USP <1174> clasifica el flujo, pero no fija un límite de aceptación para la compresión.', ['usp1174']);
+    else it('Llenado irregular (variación de peso)', 'falta', '—', 'sin límite publicado', 'Faltan las densidades aparente y compactada medidas.', ['usp1174']);
     // Velocidad
     if (d.srs != null) it('Pérdida de resistencia al subir la velocidad', 'sin criterio', `SRS ${f(d.srs, 1)} %`, 'sin umbral publicado verificado', 'Roberts y Rowe (1985): los materiales plásticos aumentan Py con la velocidad y los que fragmentan apenas cambian. Compare con los tiempos de permanencia y consolidación del paso 5.', ['roberts1985', 'mohylyuk2025']);
     else it('Pérdida de resistencia al subir la velocidad', 'falta', '—', 'sin umbral publicado verificado', 'Faltan Py a dos velocidades (SRS, paso 3).', ['roberts1985']);
     // Sin criterio publicado
     it('Capping (decapado)', 'sin criterio', '—', 'árbol de decisión de Meynard et al. (2022): umbrales no accesibles', 'Los parámetros únicos e índices de la literatura no predijeron el capping. El árbol usa energía plástica por volumen, recuperación elástica en matriz y presión residual en la pared, medidas en simulador de compactación. La razón entre resistencia al cizallamiento y resistencia diametral fue menor en las formulaciones con capping (Mazel et al., 2017).', ['meynard2022', 'mazel2017']);
     it('Laminación por aire atrapado', 'sin criterio', '—', 'sin umbral numérico publicado', 'Mazel et al. (2015): el aire atrapado puede causar laminación y la presión de laminación baja al aumentar el espesor del compacto.', ['mazel2015']);
-    it('Adherencia a los punzones (sticking)', 'sin criterio', '—', 'sin umbral general publicado', 'Paul et al. (2017) modelan la masa adherida frente al número de compresiones. Depende del API, del lubricante y de la forma del punzón: requiere ensayo de adherencia.', ['paul2017st']);
+    it('Adherencia a los punzones (sticking)', 'sin criterio', '—', 'sin umbral general publicado', 'Paul et al. (2017) modelan la cantidad de material adherido frente al número de compresiones. Depende del API, del lubricante y de la forma del punzón: requiere ensayo de adherencia.', ['paul2017st']);
     if (d.multicapa) it('Separación de capas (bicapa, tricapa)', 'sin criterio', '—', 'sin criterio publicado verificado', 'Mida la resistencia axial de la interfase y vigile la presión de eyección (Kim et al., 2024).', ['kim2024']);
     return L;
   }
@@ -695,8 +695,8 @@
       const r = { v: f.v };
       r.P = pos(f.F) ? R(f.F * 1000 / g.A, 'calculado', 'P = F / A') : VACIO('Falta la fuerza.');
       const vi = pos(f.tIn) ? vol(f.tIn) : null, vo = pos(f.tOut) ? vol(f.tOut) : null;
-      r.SFin = vi && pos(f.m) ? R(f.m / rhoT / vi.V, 'calculado', 'D = m/(ρt·(A·h + 2·Vcopa)), h = t − 2c') : VACIO(!pos(f.m) ? 'Falta la masa.' : 'Falta el espesor mínimo en matriz.');
-      r.SFout = vo && pos(f.m) ? R(f.m / rhoT / vo.V, 'calculado', 'D = m/(ρt·(A·h + 2·Vcopa)), h = t − 2c') : VACIO(!pos(f.m) ? 'Falta la masa.' : 'Falta el espesor del comprimido expulsado.');
+      r.SFin = vi && pos(f.m) ? R(f.m / rhoT / vi.V, 'calculado', 'D = m/(ρt·(A·h + 2·Vcopa)), h = t − 2c') : VACIO(!pos(f.m) ? 'Falta el peso individual.' : 'Falta el espesor mínimo en matriz.');
+      r.SFout = vo && pos(f.m) ? R(f.m / rhoT / vo.V, 'calculado', 'D = m/(ρt·(A·h + 2·Vcopa)), h = t − 2c') : VACIO(!pos(f.m) ? 'Falta el peso individual.' : 'Falta el espesor del comprimido expulsado.');
       r.eps = r.SFout.v != null ? R(1 - r.SFout.v, 'calculado', 'ε = 1 − D') : VACIO(r.SFout.motivo);
       r.ER = pos(f.tIn) && pos(f.tOut) ? R((f.tOut - f.tIn) / f.tIn * 100, 'calculado', 'ER = (t_fuera − t_dentro)/t_dentro × 100', ['zakowiecki2025']) : VACIO('Faltan los espesores en matriz y fuera de matriz.');
       r.sigma = vo && pos(f.Frot) ? tensionDesdeFuerza(f.Frot, g, f.tOut, vo.W) : VACIO(!pos(f.Frot) ? 'Falta la fuerza de rotura.' : 'Falta el espesor del comprimido expulsado.');
