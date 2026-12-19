@@ -127,3 +127,6 @@ table.riesgos .estado { color: #fff; border-radius: 4px; padding: 2px 8px; white
 .tarjeta > h3 { position: sticky; top: calc(var(--cabH, 3.5rem) + var(--h2H, 3rem)); z-index: 5; background: var(--panel); padding: .4rem 0; }
 h2 + p.sub, h3 + p.sub, h4 + p.sub, figcaption + p.sub { display: none; }
 .pasos { position: sticky; top: var(--cabH, 3.5rem); align-self: start; max-height: calc(100vh - var(--cabH, 3.5rem)); overflow-y: auto; }
+[title] { cursor: help; }
+input[title], button[title], select[title], textarea[title] { cursor: auto; }
+button[title] { cursor: pointer; }

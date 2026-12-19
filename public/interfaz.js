@@ -145,7 +145,7 @@
       h('h3', null, 'Tipo de comprimido'),
       h('div', { class: 'opciones' },
         op('mono', 'Monocapa', 'Una sola mezcla.', 'tipo'), op('bi', 'Bicapa', 'Dos mezclas superpuestas.', 'tipo'),
-        op('tri', 'Tricapa', 'Tres mezclas superpuestas.', 'tipo'), op('tit', 'Comprimido con núcleo', 'Tablet-in-tablet: núcleo y cubierta.', 'tipo')),
+        op('tri', 'Tricapa', 'Tres mezclas superpuestas.', 'tipo'), op('tit', 'Tablet in tablet', 'Núcleo y cubierta.', 'tipo')),
       h('h3', null, 'Planteamiento del cálculo'),
       h('div', { class: 'opciones' },
         op('fuerza', 'Conozco la fuerza', 'Introduzco la fuerza de compresión y obtengo fracción sólida, espesor y resistencia.', 'modo'),
@@ -858,6 +858,18 @@
     if (i === 4) return N.geometria(S.utillaje).ok;
     return false;
   }
+  /* Sin descripciones ni subtítulos a la vista: su texto pasa a viñeta emergente (title) del elemento al que acompaña. */
+  function aViñetas(root) {
+    if (!root) return;
+    const añade = (el, txt) => { if (el && txt) el.title = el.title ? el.title + '\n' + txt : txt; };
+    root.querySelectorAll('h4').forEach(el => { const txt = el.textContent.trim(); const sig = el.nextElementSibling; añade(sig || el.parentElement, txt); el.remove(); });
+    root.querySelectorAll('p.sub, span.sub, span.ayuda, div.info').forEach(el => {
+      const txt = el.textContent.trim();
+      let dest = el.closest('label.campo, button, figure') || el.previousElementSibling || el.parentElement;
+      if (dest === el) dest = el.parentElement;
+      añade(dest, txt); el.remove();
+    });
+  }
   function render() {
     const app = $('#app');
     app.innerHTML = '';
@@ -877,6 +889,7 @@
         paso < PASOS.length ? h('button', { class: 'prim', onclick: () => { paso++; render(); window.scrollTo(0, 0); } }, PASOS[paso] + ' →') : h('span')));
     }
     app.append(cab, h('div', { class: 'cuerpo' }, pasos, h('main', { class: 'principal' }, cont)));
+    aViñetas(app.querySelector('.principal'));
     const fijar = () => { document.documentElement.style.setProperty('--cabH', cab.offsetHeight + 'px'); const t = app.querySelector('.principal > h2'); document.documentElement.style.setProperty('--h2H', (t ? t.offsetHeight : 0) + 'px'); };
     fijar(); requestAnimationFrame(fijar);
   }
