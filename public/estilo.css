@@ -488,3 +488,5 @@ table.tcomp tbody td.c-mg, table.tcomp tfoot td.c-mg:not(:has(input)) { padding-
 /* Sin líneas verticales decorativas: avisos sin borde lateral */
 .aviso, div.aviso, .info { border-left: 0 !important; border: 0 !important; box-shadow: inset 0 0 0 1px #dfe2e6 !important; background: #f6f7f8 !important; }
 .tarjeta h3 { background: transparent !important; }
+.opcion[disabled] { opacity: .45; cursor: not-allowed; }
+.opcion[disabled]:hover { transform: none !important; }

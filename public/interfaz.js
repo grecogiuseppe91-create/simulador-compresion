@@ -270,7 +270,7 @@
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA de la mezcla'),
       h('table', { class: 'tcqa' },
         h('colgroup', null, h('col'), h('col', { style: 'width:9rem' }), h('col', { style: 'width:calc(var(--num-w) + 4rem)' })),
-        h('thead', null, h('tr', null, h('th', null, 'CQA'), h('th', { class: 'v', title: 'Calculado a partir de la composición y de los CMA de la biblioteca' }, 'Predicho'),
+        h('thead', null, h('tr', null, h('th', null, 'CQA'), h('th', { class: 'v', title: 'Calculado a partir de la composición y de los CMA de la base de datos' }, 'Predicho'),
           h('th', { class: 'c-real', title: 'Valor medido en la mezcla. Tiene prioridad sobre el predicho en todos los cálculos.' }, 'Real'))),
         h('tbody', null, filas.map(([n, u, dec, r, get, set, k]) => h('tr', null, h('td', { class: 'cma-n', title: DEF_CMA[k] || null }, n), celdaPred(r, dec),
           h('td', { class: 'c-real' }, h('input', { class: 'num', inputmode: 'decimal', 'aria-label': n + ' real', value: get() == null ? '' : String(get()).replace('.', ','), onchange: e => { set(lee(e.target.value)); guardar(); render(); } }), h('span', { class: 'u' }, u)),
@@ -461,10 +461,10 @@
       pestanasCapas(),
       tarjetaCQAMezcla(c),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Compresibilidad (Heckel)'),
-        h('div', { class: 'fila' },
-          h('label', null, h('input', { type: 'radio', name: 'hf', checked: c.heckelFuente === 'biblioteca', disabled: !libH, onchange: () => { c.heckelFuente = 'biblioteca'; guardar(); render(); } }), ' De la biblioteca'),
-          h('label', null, h('input', { type: 'radio', name: 'hf', checked: c.heckelFuente === 'medido', onchange: () => { c.heckelFuente = 'medido'; guardar(); render(); } }), ' Medido')),
-        !libH ? h('p', { class: 'sub' }, unico ? 'Este material no tiene parámetros de Heckel completos (Py y A) publicados en la biblioteca.' : 'Solo se ofrecen datos de biblioteca cuando la capa es un único material al 100 %. Para una mezcla, los parámetros deben medirse.') : null,
+        // Mismas tarjetas de opción que en el paso 1 (tamaño, relieve y esfera de selección idénticos)
+        h('div', { class: 'opciones' },
+          h('button', { class: 'opcion' + (c.heckelFuente === 'biblioteca' ? ' sel' : ''), disabled: !libH, title: libH ? 'Py y A publicados para este material (base de datos de CMA, con su referencia).' : (unico ? 'Sin Py y A completos publicados para este material.' : 'Solo disponible si la capa es un único material al 100 %.'), onclick: () => { c.heckelFuente = 'biblioteca'; guardar(); render(); } }, h('b', null, 'Datos publicados')),
+          h('button', { class: 'opcion' + (c.heckelFuente === 'medido' ? ' sel' : ''), title: 'Py y A obtenidos del ensayo de la mezcla, con su intervalo de presión.', onclick: () => { c.heckelFuente = 'medido'; guardar(); render(); } }, h('b', null, 'Datos experimentales'))),
         c.heckelFuente === 'biblioteca' && libH ? [
           h('select', { onchange: e => { c.heckelLib = Number(e.target.value); guardar(); render(); } }, libH.map((e, i) => h('option', { value: i, selected: i === (c.heckelLib || 0) }, `Py = ${nf(e.Py, 1)} MPa, A = ${nf(e.A, 3)} — ${e.fuente}`))),
           h('p', { class: 'sub' }, libH[c.heckelLib || 0].cond, ' ', B.REF[libH[c.heckelLib || 0].ref] ? B.REF[libH[c.heckelLib || 0].ref].cita : (libH[c.heckelLib || 0].refTexto || '')),
@@ -506,7 +506,7 @@
       const m = mat(x.id), rhoT = rhoTde(m), pu = c.puros[x.id] = c.puros[x.id] || {};
       const a = analizarPuro(pu.ensayo, rhoT, g);
       return h('div', { class: 'tarjeta' }, h('h4', { style: 'margin-top:0' }, (m ? m.grado || m.nombre : x.id) + ` (${nf(x.w, 1)} %)`),
-        !rhoT ? h('p', { class: 'vacio-txt' }, 'Este componente no tiene densidad verdadera en la biblioteca: añádalo como material propio con su valor medido.') : null,
+        !rhoT ? h('p', { class: 'vacio-txt' }, 'Sin densidad verdadera en la base de datos de materias primas.\nSe añade como materia prima nueva con su valor medido.') : null,
         h('textarea', { placeholder: 'P (MPa)   m (mg)   t (mm)   F (N) — una fila por comprimido del componente puro', onchange: e => { pu.ensayo = e.target.value; guardar(); render(); } }, pu.ensayo || ''),
         a ? tablaR([
           filaR('Gurnham: K', a.gur ? { v: a.gur.K, origen: 'calculado', eq: 'ε = −(1/K)·ln(P/P0), ajuste a sus datos', ref: ['reynolds2017', 'corrigan2024'] } : { v: null, origen: 'vacio', motivo: 'Se necesitan 3 comprimidos con porosidad entre 0 y 1.' }, '', 2),
@@ -539,7 +539,7 @@
     const lib = unico && unico.props && Number.isFinite(unico.props.pyLento) && Number.isFinite(unico.props.pyRapido) ? unico : null;
     const r = N.srs(sr.lenta, sr.rapida);
     const filas = [];
-    if (lib) { const rl = N.srs(lib.props.pyLento, lib.props.pyRapido); filas.push({ nombre: lib.grado + ' (biblioteca)', v: rl.v, txt: nf(rl.v, 1) + ' %', color: '#7a4ab8' }); }
+    if (lib) { const rl = N.srs(lib.props.pyLento, lib.props.pyRapido); filas.push({ nombre: lib.grado + ' (base de datos)', v: rl.v, txt: nf(rl.v, 1) + ' %', color: '#7a4ab8' }); }
     if (r.v != null) filas.push({ nombre: 'Medido', v: r.v, txt: nf(r.v, 1) + ' %' });
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Sensibilidad a la velocidad de deformación (SRS)'),
       h('p', { class: 'sub' }, 'Py medido a dos velocidades de punzón (Roberts y Rowe, 1985). Indica cuánto empeora la compresión al acelerar la comprimidora.'),
@@ -976,7 +976,7 @@
           m.propio ? h('button', { onclick: confirmar('¿Eliminar este material propio?', () => { propios = propios.filter(x => x.id !== m.id); guardarPropios(); render(); }) }, 'Eliminar material propio') : null)));
       }
     }
-    return [h('h2', null, 'Biblioteca de materiales'),
+    return [h('h2', null, 'Base de datos de materias primas'),
       h('p', { class: 'sub' }, `${B.MATERIALES.length} grados de excipientes de su hoja de CMAs (${B.ORIGEN}), más ${propios.length} materiales propios. Al pulsar una fila se muestran todas sus propiedades y fuentes.`),
       h('div', { class: 'bib-filtros' }, h('input', { placeholder: 'Buscar por grado, excipiente, función o fabricante…', value: filtroBib, oninput: e => { filtroBib = e.target.value; render(); setTimeout(() => { const i = $('.bib-filtros input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); } }),
         h('button', { class: 'prim', onclick: () => { vista = 'nuevo'; render(); } }, 'Añadir material propio (excipiente o API)')),
@@ -1057,7 +1057,7 @@
       (window.extrasCabecera || []).map(f => f())));
     const pasos = h('nav', { class: 'pasos' }, h('ol', null, PASOS.map((t, i) => h('li', null, h('button', { class: (vista === 'pasos' && paso === i + 1 ? 'act' : '') + (hecho(i + 1) ? ' hecho' : ''), onclick: () => { vista = 'pasos'; paso = i + 1; render(); } }, h('span', { class: 'n' }, i + 1), t)))),
       h('div', { class: 'extra' }, h('button', { class: vista === 'analisis' ? 'prim' : '', title: 'Análisis de datos de compresión medidos', onclick: () => { vista = 'analisis'; render(); } }, 'Análisis de datos'),
-        h('button', { class: vista === 'bib' || vista === 'nuevo' ? 'prim' : '', onclick: () => { vista = 'bib'; render(); } }, 'Biblioteca de materiales')));
+        h('button', { class: vista === 'bib' || vista === 'nuevo' ? 'prim' : '', onclick: () => { vista = 'bib'; render(); } }, 'Base de datos de materias primas')));
     let cont;
     if (vista === 'analisis') cont = vistaAnalisis();
     else if (vista === 'bib') cont = vistaBiblioteca();
