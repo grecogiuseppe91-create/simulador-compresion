@@ -135,7 +135,7 @@
   }
 
   /* ====================== PASOS ====================== */
-  const PASOS = ['Producto', 'Composición', 'CQA de la mezcla', 'Tooling', 'Proceso y prensa', 'Resultados', 'Riesgos de proceso', 'Informe y referencias'];
+  const PASOS = ['Producto', 'Composición', 'CQA Mezcla final', 'Tooling', 'Proceso y prensa', 'Resultados', 'Riesgos de proceso', 'Informe y referencias'];
 
   function paso1() {
     const op = (val, tit, txt, prop) => h('button', { class: 'opcion' + (S[prop] === val ? ' sel' : ''), onclick: () => { S[prop] = val; if (prop === 'tipo') ajustarCapas(); guardar(); render(); } }, h('b', null, tit), h('span', { class: 'sub' }, txt));
@@ -311,7 +311,7 @@
   const tablaNum = txt => String(txt || '').split(/\n/).map(l => l.trim()).filter(Boolean).map(l => l.split(/[\t;]+|\s{1,}/).map(lee)).filter(r => r.every(v => v != null));
 
   function paso3() {
-    if (!S.tipo) return [h('h2', null, 'CQA de la mezcla'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
+    if (!S.tipo) return [h('h2', null, 'CQA Mezcla final'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
     const c = S.capas[capaAct];
     const unico = c.comps.length === 1 && Math.abs((c.comps[0].w || 0) - 100) < 1e-6 ? mat(c.comps[0].id) : null;
     const libH = unico && unico.heckel && unico.heckel.length ? unico.heckel : null;
@@ -377,7 +377,7 @@
 
     const hm = c.heckelMed || {};
     return [
-      h('h2', null, 'Atributos críticos de calidad de la mezcla (CQA)'),
+      h('h2', null, 'CQA Mezcla final'),
       h('p', { class: 'sub' }, 'Introduzca solo lo que ha medido. Lo que falte quedará vacío en los resultados, con el motivo.'),
       pestanasCapas(),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Densidades y flujo'),
