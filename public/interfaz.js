@@ -181,6 +181,47 @@
   /* Propiedades de la mezcla: exactas por composición; CMAs de cada componente con su fuente; uso habitual. */
   const CMAS_TABLA = ['rhoT', 'rhoB', 'rhoTap', 'ci', 'hr', 'd50', 'lod', 'ssa', 'py', 'srs', 'ffc', 'reposo'];
   /* Todos los CMA numéricos de la base, por grupos; filas = atributos, columnas = materias primas. */
+
+  /* Significado de cada CMA (viñeta emergente). Definiciones de las farmacopeas y de los artículos de origen de la hoja de CMA. */
+  const NOMBRE_CMA = { ffc: 'Coeficiente de flujo ffc (–)', ssa: 'Superficie específica BET (m²/g)', lod: 'Pérdida por desecación (%)', kf: 'Agua Karl Fischer (%)', srs: 'Sensibilidad a la velocidad, SRS (%)', py: 'Presión de fluencia de Heckel, Py (MPa)', pyLento: 'Py a 1 mm/s (MPa)', pyRapido: 'Py a 90 mm/s (MPa)', d32: 'Diámetro de Sauter D[3,2] (µm)', E: 'Módulo de Young E (GPa)', K: 'Módulo de compresibilidad del sólido K (GPa)', phie: 'Ángulo efectivo de fricción interna φe (°)' };
+  const DEF_CMA = {
+    tamMedio: 'Tamaño medio de partícula declarado para el grado. Condiciona el flujo, el llenado de la matriz y la superficie disponible para el enlace entre partículas.',
+    d10: 'Diámetro por debajo del cual se encuentra el 10 % del volumen de partículas (difracción láser, Ph. Eur. 2.9.31 / USP <429>). Indica la fracción fina.',
+    d50: 'Mediana en volumen de la distribución de tamaño (difracción láser, Ph. Eur. 2.9.31 / USP <429>). Tamaño representativo del material.',
+    d90: 'Diámetro por debajo del cual se encuentra el 90 % del volumen de partículas (Ph. Eur. 2.9.31 / USP <429>). Indica la fracción gruesa.',
+    span: 'Anchura relativa de la distribución de tamaño. Distribuciones anchas empaquetan más denso pero favorecen la segregación.',
+    d32: 'Diámetro medio superficie-volumen (Sauter). Es el tamaño que gobierna la superficie específica geométrica del polvo.',
+    finos50: 'Porcentaje de partículas menores de 50 µm. Los finos empeoran el flujo y aumentan la adherencia a punzones y la segregación.',
+    ssa: 'Superficie específica por adsorción de gas, método BET (Ph. Eur. 2.9.26 / USP <846>). Incluye la porosidad interna. Superficie disponible para el enlace y para el recubrimiento por el lubricante.',
+    ssaLD: 'Superficie específica calculada desde la distribución de difracción láser suponiendo partículas esféricas. No incluye la porosidad interna: suele ser menor que la BET.',
+    lod: 'Pérdida de peso al secar en condiciones definidas: agua y otros volátiles (Ph. Eur. 2.2.32 / USP <731>). La humedad actúa como plastificante y modifica flujo, compactabilidad y estabilidad.',
+    kf: 'Contenido de agua por valoración de Karl Fischer (Ph. Eur. 2.5.12 / USP <921>). Mide solo agua, a diferencia de la LOD.',
+    higro: 'Ganancia de peso por absorción de agua en atmósfera húmeda definida (clasificación de la Ph. Eur. 5.11: 24 h a 25 °C y 80 % HR). Indica sensibilidad a la humedad ambiental durante el proceso.',
+    rhoT: 'Densidad del sólido sin poros, por picnometría de gas (Ph. Eur. 2.2.42 / USP <699>). Imprescindible para calcular fracción sólida y porosidad del comprimido.',
+    rhoB: 'Peso por unidad de volumen del polvo vertido sin asentar (Ph. Eur. 2.9.34 / USP <616>). Determina el volumen de llenado de la matriz.',
+    rhoTap: 'Peso por unidad de volumen del polvo tras un número normalizado de golpes (Ph. Eur. 2.9.34 / USP <616>). Con la aparente da Hausner y Carr.',
+    porLecho: 'Fracción del volumen del lecho de polvo ocupada por aire. Relacionada con el aire que debe expulsarse durante la compresión.',
+    hr: 'Cociente entre densidad compactada y aparente (Ph. Eur. 2.9.36 / USP <1174>). Cuanto mayor, peor flujo; la escala de clasificación está en USP <1174>.',
+    ci: 'Índice de compresibilidad de Carr a partir de las densidades aparente y compactada (Ph. Eur. 2.9.36 / USP <1174>). Cuanto mayor, peor flujo.',
+    ffc: 'Coeficiente de flujo de Jenike, medido en célula de cizalla: cociente entre la tensión de consolidación y la resistencia del polvo no confinado. Clasificación de Jenike: < 1 no fluye, 1–2 muy cohesivo, 2–4 cohesivo, 4–10 flujo fácil, > 10 flujo libre.',
+    reposo: 'Ángulo del cono que forma el polvo vertido (Ph. Eur. 2.9.36 / USP <1174>). Cuanto mayor, peor flujo.',
+    phie: 'Ángulo efectivo de fricción interna medido en célula de cizalla (Jenike). Describe la fricción entre partículas en flujo estacionario; se usa en el diseño de tolvas.',
+    flujoOrif: 'Caudal de polvo a través de un orificio normalizado (Ph. Eur. 2.9.36 / USP <1174>). Relacionado con la uniformidad de llenado de la matriz.',
+    tFlujo: 'Tiempo que tarda en fluir una cantidad definida de polvo por un embudo normalizado (Ph. Eur. 2.9.16).',
+    py: 'Presión de fluencia media obtenida de la región lineal del gráfico de Heckel. Valores bajos indican deformación plástica fácil; valores altos, comportamiento más rígido o fragmentario. Solo es comparable con el intervalo de presión y la velocidad del ensayo.',
+    pyLento: 'Presión de fluencia de Heckel medida a velocidad de punzón lenta (1 mm/s) en simulador de compactación.',
+    pyRapido: 'Presión de fluencia de Heckel medida a velocidad de punzón rápida (90 mm/s) en simulador de compactación.',
+    srs: 'Sensibilidad a la velocidad de deformación: aumento porcentual de Py al pasar de velocidad lenta a rápida (Roberts y Rowe, 1985). Alta en materiales plásticos y viscoelásticos; indica pérdida de resistencia del comprimido al aumentar la velocidad de la comprimidora.',
+    plast130: 'Plasticidad según Stamm y Mathis: porcentaje de la energía de compresión que se emplea en deformación permanente frente a la que se recupera elásticamente, medida a 130 MPa (Dominik et al., 2021).',
+    E: 'Módulo de Young del sólido: rigidez elástica. Interviene en la recuperación elástica tras la compresión.',
+    K: 'Módulo de compresibilidad del propio sólido: resistencia del material sin poros a reducir su volumen. Relevante cuando la compresión se acerca a porosidad cero (Wünsch et al., 2019).',
+    visc: 'Viscosidad nominal de una disolución acuosa del polímero en las condiciones que declara el grado. Ordena los grados por peso molecular y condiciona la liberación en matrices hidrófilas.',
+    visc3: 'Viscosidad de una dispersión al 3 %.',
+    valorK: 'Valor K de Fikentscher (povidona y copovidona): índice del peso molecular a partir de la viscosidad de la disolución. Condiciona su eficacia como aglutinante.',
+    mw: 'Peso molecular nominal del polímero.',
+    metoxilo: 'Porcentaje de sustitución metoxilo de la hipromelosa. Con el hidroxipropoxilo define el tipo de sustitución (p. ej., 2208 o 2910) y la velocidad de hidratación.',
+    hidroxipropoxilo: 'Porcentaje de sustitución hidroxipropoxilo de la hipromelosa. Con el metoxilo define el tipo de sustitución y la velocidad de hidratación.'
+  };
   const GRUPOS_CMA = [
     ['Distribución de tamaño de partícula', ['tamMedio', 'd10', 'd50', 'd90', 'span', 'd32', 'finos50']],
     ['Superficie específica', ['ssa', 'ssaLD']],
@@ -199,7 +240,7 @@
       h('div', { class: 'tcma-wrap' }, h('table', { class: 'tcma' },
         h('thead', null, h('tr', null, h('th', null, 'Atributo'), ms.map(({ x, m }) => h('th', { class: 'v' }, m ? m.grado || m.nombre : x.id)))),
         GRUPOS_CMA.map(([g, ks]) => h('tbody', null, h('tr', { class: 'grupo' }, h('td', null, g), h('td', { colspan: ms.length })),
-          ks.map(k => h('tr', null, h('td', null, (B.NOMBRES[k] || k)), ms.map(({ m }) => celda(m, k))))))))); 
+          ks.map(k => h('tr', null, h('td', { class: 'cma-n', title: DEF_CMA[k] || null }, NOMBRE_CMA[k] || B.NOMBRES[k] || k), ms.map(({ m }) => celda(m, k))))))))); 
   }
   /* CQA de la mezcla: valor predicho desde la composición (solo reglas exactas de balance de materia), valor real medido
      y valor usado. El valor real tiene prioridad en todos los cálculos (decisión del usuario, 2026-12-19). */
@@ -214,28 +255,28 @@
     const fl = N.flujo(c.rhoB, c.rhoTap);
     // [nombre, unidad, decimales, predicho, get real, set real]
     const filas = [
-      ['Densidad verdadera', 'g/cm³', 3, pred('rhoT'), () => c.rhoTmedida, v => { c.rhoTmedida = v; }],
-      ['Pérdida por desecación (LOD)', '%', 2, pred('lod'), () => c.real.lod, v => { c.real.lod = v; }],
-      ['Agua (Karl Fischer)', '%', 2, pred('kf'), () => c.real.kf, v => { c.real.kf = v; }],
-      ['Superficie específica (BET)', 'm²/g', 3, pred('ssa'), () => c.real.ssa, v => { c.real.ssa = v; }],
-      ['Superficie específica (difracción láser)', 'm²/g', 3, pred('ssaLD'), () => c.real.ssaLD, v => { c.real.ssaLD = v; }],
-      ['Densidad aparente', 'g/mL', 3, sinRegla, () => c.rhoB, v => { c.rhoB = v; }],
-      ['Densidad compactada', 'g/mL', 3, sinRegla, () => c.rhoTap, v => { c.rhoTap = v; }]
+      ['Densidad verdadera', 'g/cm³', 3, pred('rhoT'), () => c.rhoTmedida, v => { c.rhoTmedida = v; }, 'rhoT'],
+      ['Pérdida por desecación (LOD)', '%', 2, pred('lod'), () => c.real.lod, v => { c.real.lod = v; }, 'lod'],
+      ['Agua (Karl Fischer)', '%', 2, pred('kf'), () => c.real.kf, v => { c.real.kf = v; }, 'kf'],
+      ['Superficie específica (BET)', 'm²/g', 3, pred('ssa'), () => c.real.ssa, v => { c.real.ssa = v; }, 'ssa'],
+      ['Superficie específica (difracción láser)', 'm²/g', 3, pred('ssaLD'), () => c.real.ssaLD, v => { c.real.ssaLD = v; }, 'ssaLD'],
+      ['Densidad aparente', 'g/mL', 3, sinRegla, () => c.rhoB, v => { c.rhoB = v; }, 'rhoB'],
+      ['Densidad compactada', 'g/mL', 3, sinRegla, () => c.rhoTap, v => { c.rhoTap = v; }, 'rhoTap']
     ];
     const celdaPred = (r, dec) => r && r.v != null ? h('td', { class: 'v' }, nf(r.v, dec)) : h('td', { class: 'nd', title: r && r.motivo || null }, '—');
     const usado = (r, real, dec) => pos(real) || real === 0 ? h('td', { class: 'v' }, nf(real, dec), ' ', h('span', { class: 'og medido' }, 'Real'))
       : r && r.v != null ? h('td', { class: 'v' }, nf(r.v, dec), ' ', h('span', { class: 'og calculado' }, 'Predicho')) : h('td', { class: 'nd' }, '—');
-    const derivada = (nombre, r, dec) => h('tr', null, h('td', null, nombre), h('td', { class: 'nd', title: sinRegla.motivo }, '—'), h('td', { class: 'nd' }, '—'),
+    const derivada = (nombre, r, dec, k) => h('tr', null, h('td', { class: 'cma-n', title: k ? DEF_CMA[k] : null }, nombre), h('td', { class: 'nd', title: sinRegla.motivo }, '—'), h('td', { class: 'nd' }, '—'),
       r && r.v != null ? h('td', { class: 'v' }, typeof r.v === 'string' ? r.v : nf(r.v, dec), ' ', h('span', { class: 'og medido' }, 'Real')) : h('td', { class: 'nd', title: 'Se calcula con las densidades aparente y compactada reales.' }, '—'));
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA de la mezcla'),
       h('table', { class: 'tcqa' },
         h('colgroup', null, h('col'), h('col', { style: 'width:9rem' }), h('col', { style: 'width:calc(var(--num-w) + 4rem)' }), h('col', { style: 'width:12rem' })),
         h('thead', null, h('tr', null, h('th', null, 'CQA'), h('th', { class: 'v', title: 'Calculado a partir de la composición y de los CMA de la biblioteca' }, 'Predicho'),
           h('th', { class: 'c-real', title: 'Valor medido en la mezcla. Tiene prioridad sobre el predicho en todos los cálculos.' }, 'Real'), h('th', { class: 'v', title: 'Valor que usan los cálculos' }, 'Valor usado'))),
-        h('tbody', null, filas.map(([n, u, dec, r, get, set]) => h('tr', null, h('td', null, n), celdaPred(r, dec),
+        h('tbody', null, filas.map(([n, u, dec, r, get, set, k]) => h('tr', null, h('td', { class: 'cma-n', title: DEF_CMA[k] || null }, n), celdaPred(r, dec),
           h('td', { class: 'c-real' }, h('input', { class: 'num', inputmode: 'decimal', 'aria-label': n + ' real', value: get() == null ? '' : String(get()).replace('.', ','), onchange: e => { set(lee(e.target.value)); guardar(); render(); } }), h('span', { class: 'u' }, u)),
           usado(r, get(), dec))),
-          derivada('Razón de Hausner (–)', fl.hr, 3), derivada('Índice de Carr (%)', fl.ci, 1), fl.clase ? derivada('Clase de flujo', fl.clase, 0) : null)));
+          derivada('Razón de Hausner (–)', fl.hr, 3, 'hr'), derivada('Índice de Carr (%)', fl.ci, 1, 'ci'), fl.clase ? derivada('Clase de flujo', fl.clase, 0) : null)));
   }
   function paso2() {
     if (!S.tipo) return [h('h2', null, 'Composición'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
@@ -264,8 +305,8 @@
       pestanasCapas(),
       h('div', { class: 'tarjeta comp' },
         selectorMaterial(m => { c.comps.push({ id: m.id, w: null }); guardar(); render(); }),
-        c.comps.length ? h('table', { class: 'tcomp' },
-          h('colgroup', null, h('col'), h('col', { style: 'width:9.5rem' }), h('col', { style: 'width:8rem' }), multi ? h('col', { style: 'width:8rem' }) : null, h('col', { style: 'width:3rem' })),
+        c.comps.length ? h('table', { class: 'tcomp' + (multi ? '' : ' mono') },
+          h('colgroup', null, h('col', { class: 'k-mat' }), h('col', { class: 'k-num' }), h('col', { class: 'k-num' }), multi ? h('col', { class: 'k-num' }) : null, h('col', { class: 'k-acc' })),
           h('thead', null, h('tr', null, h('th', null, 'Materia prima'),
             h('th', { class: 'c-w', title: multi ? 'Fracción en peso dentro de la ' + nomParte : 'Fracción en peso' }, multi ? '% p/p ' + nomParte : '% p/p'),
             h('th', { class: 'c-mg', title: 'Peso de cada componente por unidad' }, 'mg/dosis'),

@@ -426,3 +426,27 @@ table.tcqa td.c-real input { display: inline-block; margin-right: .5rem; vertica
 table.tcqa .og { margin-left: .4rem; }
 .og.usuario, .og.medido { background: #3b4047 !important; color: #fff !important; box-shadow: none !important; }
 .og.literatura, .og.calculado { background: #f1f2f4 !important; color: #2b2f35 !important; box-shadow: inset 0 0 0 1px #dfe2e6 !important; }
+/* Composición: el espacio se reparte por igual entre columnas; sin hueco concentrado tras el nombre */
+table.tcomp { table-layout: fixed; width: 100%; }
+table.tcomp col.k-mat { width: auto; }
+table.tcomp col.k-num { width: 22%; }
+table.tcomp col.k-acc { width: 3rem; }
+table.tcomp th.c-w, table.tcomp td.c-w, table.tcomp th.c-mg, table.tcomp td.c-mg { text-align: center !important; padding-right: .75rem; padding-left: .75rem; }
+table.tcomp td.c-w .c-in { justify-content: center; }
+table.tcomp td.c-w input.num { width: var(--num-w) !important; }
+table.tcomp.mono col.k-num { width: 30%; }
+
+/* 2026-12-19 23:11: la página nunca se desplaza en horizontal; barra lateral, cabecera y título del paso quedan siempre visibles.
+   Solo las tablas anchas se desplazan dentro de su propia tarjeta. */
+.cuerpo { grid-template-columns: 17rem minmax(0, 1fr) !important; }
+.cuerpo > main, main { min-width: 0; }
+.tcma-wrap { max-width: 100%; overflow-x: auto; }
+html, body { overflow-x: clip; }
+/* Índice siempre visible al desplazar la página */
+.cuerpo > nav.pasos { position: sticky !important; top: 3.5rem; align-self: start; max-height: calc(100vh - 3.5rem); overflow-y: auto; }
+/* El paso activo ocupa exactamente el mismo ancho y posición que el resto de botones de la barra lateral */
+.pasos li button.act { transform: none !important; }
+.pasos li button, nav.pasos > button, nav.pasos .lat button { box-sizing: border-box; border-width: 1px; border-style: solid; }
+.pasos li button:not(.act) { border-color: transparent; }
+td.cma-n[title] { cursor: help; text-decoration: underline dotted #b9bec6; text-underline-offset: 3px; }
+.cab .marca::before { content: none !important; display: none !important; }
