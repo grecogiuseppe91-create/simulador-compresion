@@ -1,0 +1,289 @@
+/* Pruebas del motor v2 (public/nucleo.js) y de la biblioteca (public/biblioteca.js).
+   Los valores de referencia son ecuaciones cerradas o datos copiados de Schönfeld et al. (2022),
+   Pharmaceutics 14(5):913, tablas 1 y 3 (doi:10.3390/pharmaceutics14050913). */
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import vm from 'node:vm';
+
+const ctx = vm.createContext({ TextEncoder });
+for (const f of ['nucleo.js', 'datos-excipientes.js', 'verificacion-excipientes.js', 'biblioteca.js', 'excel.js'])
+  vm.runInContext(readFileSync(join(__dirname, '..', 'public', f), 'utf8'), ctx, { filename: f });
+const N = (ctx as any).Nucleo;
+const B = (ctx as any).Biblioteca;
+
+describe('geometría del utillaje', () => {
+  it('punzón plano redondo de 10 mm: área π·25', () => {
+    const g = N.geometria({ forma: 'round', D: 10, c: 0 });
+    expect(g.ok).toBe(true);
+    expect(g.A).toBeCloseTo(Math.PI * 25, 10);
+    expect(g.Vc).toBeCloseTo(0, 12);
+  });
+  it('copa esférica: volumen del casquete πc²(3R − c)/3', () => {
+    const D = 10, c = 1, R = (D * D / 4 + c * c) / (2 * c);
+    const g = N.geometria({ forma: 'round', D, c });
+    expect(g.Rc).toBeCloseTo(R, 10);
+    expect(g.Vc).toBeCloseTo(Math.PI * c * c * (3 * R - c) / 3, 6);
+  });
+  it('sin datos no inventa: devuelve lo que falta', () => {
+    const g = N.geometria({ forma: 'round' });
+    expect(g.ok).toBe(false);
+    expect(g.falta.length).toBeGreaterThan(0);
+  });
+});
+
+describe('mezcla', () => {
+  it('densidad real por 1/ρ = Σ xi/ρi (Vreeman y Sun, 2021) con ρpar de Schönfeld 2022', () => {
+    const m = N.mezcla([{ nombre: 'PH101', w: 50, rhoT: 1.558 }, { nombre: 'FlowLac', w: 50, rhoT: 1.546 }]);
+    expect(m.rhoT.v).toBeCloseTo(1 / (0.5 / 1.558 + 0.5 / 1.546), 12);
+  });
+  it('sin composición no hay propiedades de mezcla', () => {
+    expect(N.mezcla([]).rhoT.v).toBeNull();
+  });
+  it('si falta una densidad, el resultado queda vacío', () => {
+    expect(N.mezcla([{ nombre: 'a', w: 60, rhoT: 1.5 }, { nombre: 'b', w: 40 }]).rhoT.v).toBeNull();
+  });
+});
+
+describe('flujo (USP <1174>)', () => {
+  it.each([[0.5, 0.52, 'Excelente'], [0.5, 0.6, 'Aceptable'], [0.4, 0.6, 'Muy pobre'], [0.3, 0.6, 'Muy, muy pobre']])(
+    'ρa %f, ρc %f → %s', (a, c, clase) => {
+      const f = N.flujo(a, c);
+      expect(f.ci.v).toBeCloseTo(100 * (c - a) / c, 12);
+      expect(f.hr.v).toBeCloseTo(c / a, 12);
+      expect(f.clase.v).toBe(clase);
+    });
+});
+
+describe('Heckel', () => {
+  const h = { Py: 69.3, A: 0.572, Pmin: 50, Pmax: 150 };
+  it('ida y vuelta P → D → P dentro del intervalo', () => {
+    const D = N.heckelSF(120, h).v;
+    expect(N.heckelP(D, h).v).toBeCloseTo(120, 9);
+  });
+  it('no extrapola fuera del intervalo', () => {
+    expect(N.heckelSF(200, h).v).toBeNull();
+    expect(N.heckelSF(20, h).v).toBeNull();
+  });
+  it('el ajuste recupera Py y A de datos sintéticos exactos', () => {
+    const P = [60, 80, 100, 120, 140], D = P.map((p) => 1 - Math.exp(-(p / 80 + 0.6)));
+    const a = N.ajusteHeckel(P, D);
+    expect(a.Py).toBeCloseTo(80, 8);
+    expect(a.A).toBeCloseTo(0.6, 10);
+    expect(a.r2).toBeCloseTo(1, 12);
+  });
+  it('los valores de biblioteca de Schönfeld no predicen SF (intervalo de ajuste no publicado)', () => {
+    const e = B.MATERIALES.find((m: any) => m.id === 'avicel-ph-101-fmc').heckel[1];
+    expect(N.heckelSF(150, e).v).toBeNull();
+  });
+});
+
+describe('Ryshkewitch–Duckworth y rotura', () => {
+  it('el ajuste recupera σ0 y b', () => {
+    const eps = [0.1, 0.15, 0.2, 0.25], s = eps.map((e) => 12 * Math.exp(-9 * e));
+    const a = N.ajusteRD(eps, s);
+    expect(a.s0).toBeCloseTo(12, 9);
+    expect(a.b).toBeCloseTo(9, 9);
+  });
+  it('Fell y Newton (1970): σ = 2F/(πDt) en plano redondo, y su inversa', () => {
+    const g = N.geometria({ forma: 'round', D: 10, c: 0 });
+    expect(N.tensionDesdeFuerza(100, g, 3, 3).v).toBeCloseTo(200 / (Math.PI * 30), 12);
+    expect(N.fuerzaRotura(N.tensionDesdeFuerza(100, g, 3, 3).v, g, 3, 3).v).toBeCloseTo(100, 9);
+  });
+  it('Pitt et al. (1988): ida y vuelta dentro de validez y vacío fuera de ella', () => {
+    const g = N.geometria({ forma: 'round', D: 10, c: 1 });
+    const t = 4, W = 2;  // W/D = 0,2
+    const s = N.tensionDesdeFuerza(150, g, t, W).v;
+    expect(N.fuerzaRotura(s, g, t, W).v).toBeCloseTo(150, 9);
+    expect(N.tensionDesdeFuerza(150, g, 6, 5).v).toBeNull(); // W/D = 0,5
+  });
+  it('cápsula: Pitt y Heasley (2013), ida y vuelta', () => {
+    const g = N.geometria({ forma: 'capsule', D: 8, L: 18, c: 0 });
+    const F = N.fuerzaRotura(2, g, 5, 5);
+    expect(F.ref).toContain('pittheasley2013');
+    expect(N.tensionDesdeFuerza(F.v, g, 5, 5).v).toBeCloseTo(2, 9);
+  });
+  it('elipse: sin ecuación publicada verificada, vacío', () => {
+    const g = N.geometria({ forma: 'ellipse', D: 8, L: 14, c: 0 });
+    expect(g.ok).toBe(true);
+    expect(N.fuerzaRotura(2, g, 5, 5).v).toBeNull();
+  });
+});
+
+describe('predicción de la mezcla desde los componentes puros', () => {
+  const P = [50, 100, 150, 200];
+  it('Gurnham recupera K y P0', () => {
+    const K = 5, P0 = 1500;
+    const g = N.ajusteGurnham(P, P.map(p => -Math.log(p / P0) / K));
+    expect(g.K).toBeCloseTo(K, 9); expect(g.P0).toBeCloseTo(P0, 6);
+    expect(g.Pmin).toBeCloseTo(50, 9); expect(g.Pmax).toBeCloseTo(200, 9);
+  });
+  const gur = { K: 5, P0: 1500, Pmin: 50, Pmax: 200 };
+  it('componentes iguales: la porosidad de la mezcla es la del componente', () => {
+    const c = [{ nombre: 'A', w: 60, rhoT: 1.5, gur }, { nombre: 'B', w: 40, rhoT: 1.5, gur }];
+    expect(N.porosidadMezcla(100, c).v).toBeCloseTo(-Math.log(100 / 1500) / 5, 12);
+  });
+  it('sin extrapolar ni inventar', () => {
+    const c = [{ nombre: 'A', w: 60, rhoT: 1.5, gur }, { nombre: 'B', w: 40, rhoT: 1.5 }];
+    expect(N.porosidadMezcla(100, c).v).toBeNull();
+    c[1].gur = gur;
+    expect(N.porosidadMezcla(300, c).v).toBeNull();
+  });
+  const rd = { s0: 10, b: 6, epsMin: 0.05, epsMax: 0.45 };
+  it('Valekar y Buckner: σ iguales devuelven σ', () => {
+    const c = [{ nombre: 'A', w: 60, rhoT: 1.5, rd }, { nombre: 'B', w: 40, rhoT: 1.6, rd }];
+    expect(N.tsMezclaBinaria(0.2, c).v).toBeCloseTo(10 * Math.exp(-6 * 0.2), 12);
+  });
+  it('Valekar y Buckner: DCPA, tres componentes y fuera de 0,09–0,39 quedan vacíos', () => {
+    const c = [{ nombre: 'A', w: 60, rhoT: 1.5, rd }, { nombre: 'B', w: 40, rhoT: 1.6, rd }];
+    expect(N.tsMezclaBinaria(0.45, c).v).toBeNull();
+    expect(N.tsMezclaBinaria(0.2, [c[0], { ...c[1], dcpa: true }]).v).toBeNull();
+    expect(N.tsMezclaBinaria(0.2, [...c, { nombre: 'C', w: 5, rhoT: 1.5, rd }]).v).toBeNull();
+  });
+});
+
+describe('biblioteca', () => {
+  it('contiene los 316 grados de la hoja de CMAs, cada uno con su fuente', () => {
+    expect(B.MATERIALES).toHaveLength(316);
+    expect(B.MATERIALES.every((m: any) => String(m.fuentes || '').trim().length > 0)).toBe(true);
+  });
+  it('Heckel de Schönfeld 2022 (tabla 3, ρpar) en los 9 grados verificados', () => {
+    const conH = B.MATERIALES.filter((m: any) => m.heckel.some((e: any) => e.ref === 'schonfeld2022'));
+    expect(conH).toHaveLength(9);
+    const ph101 = conH.find((m: any) => m.id === 'avicel-ph-101-fmc');
+    expect(ph101.heckel.map((e: any) => [e.Py, e.A])).toEqual([[65.0, 0.544], [69.3, 0.572]]);
+    expect(ph101.props.rhoT).toBe(1.558);
+  });
+  it('densidades de partícula de la tabla 1 de Schönfeld 2022', () => {
+    const esp: Record<string, number> = { 'avicel-ph-101-fmc': 1.558, 'flowlac-100-meggle': 1.546, 'pearlitol-100-sd-roquette': 1.466,
+      'di-cafos-a60-chemische-fabrik-budenheim': 2.819, 'tricaci-jungbunzlauer': 1.967, 'starch-1500-colorcon': 1.49,
+      'kollidon-va-64-basf': 1.207, 'aqoat-as-mmp-shin-etsu': 1.281, 'soluplus-basf': 1.176 };
+    for (const [id, r] of Object.entries(esp)) expect(B.MATERIALES.find((m: any) => m.id === id).props.rhoT).toBe(r);
+  });
+});
+
+describe('verificación de la hoja', () => {
+  it('60 grados verificados valor a valor; los valores excluidos no se usan', () => {
+    expect(B.MATERIALES.filter((m: any) => m.verificado && m.verificado.detalle).length).toBe(60);
+    const v = B.MATERIALES.find((m: any) => m.id === 'vivapur-102-jrs-pharma');
+    expect(v.props.py).toBeUndefined();
+    expect(v.propsExcluidas.py.motivo).toMatch(/media de dos ajustes/);
+  });
+  it('Wünsch 2019: intervalo publicado y sin A, que no predice SF', () => {
+    const e = B.MATERIALES.find((m: any) => m.id === 'lactose-anhydrous-nf-dt-sheffield-bio-science').heckel.find((x: any) => x.Pmax === 300);
+    expect([e.Py, e.Pmin, e.Pmax]).toEqual([145.6, 100, 300]);
+    expect(N.heckelSF(200, e).v).toBeNull();
+  });
+});
+
+describe('cinemática', () => {
+  const p = { pcd: 260, rpm: 40, estaciones: 36, salidas: 1, cab: { D: 25.4, plano: 9.525, radio: 15.875 }, rodSup: 250, rodInf: 250, desfase: 0, h0: 9, hmin: 3, zDet: 0.15 };
+  it('permanencia exacta = 2Rt·arcsen(Lp/2Rt)/v y ≈ Lp/v', () => {
+    const k = N.cinematica(p), v = Math.PI * 260 * 40 / 60;
+    expect(k.dwell.v).toBeCloseTo(260 * Math.asin(9.525 / 260) / v * 1000, 9);
+    expect(Math.abs(k.dwell.v - 9.525 / v * 1000) / k.dwell.v).toBeLessThan(1e-3);
+  });
+  it('consolidación: la separación de bordes en el primer contacto es h0', () => {
+    const k = N.cinematica(p);
+    const sep0 = k.perfil.reduce((a: any, q: any) => (Math.abs(q.t - k.marcas.tC) < Math.abs(a.t - k.marcas.tC) ? q : a));
+    expect(sep0.sep).toBeCloseTo(9, 1);
+    expect(k.contacto.v).toBeCloseTo(k.consolidacion.v + k.dwell.v + k.descompresion.v, 9);
+  });
+  it('sin radio de cabeza no inventa: tiempos vacíos', () => {
+    expect(N.cinematica({ ...p, cab: { D: 25.4, plano: 9.525 } }).consolidacion.v).toBeNull();
+  });
+});
+
+describe('geometría cápsula modificada', () => {
+  it('rechaza radios que no cierran un contorno tangente', () => {
+    expect(N.geometria({ forma: 'modcap', D: 8, L: 18, c: 0, rSide: 5, rEnd: 3 }).ok).toBe(false);
+  });
+  it('área entre la elipse inscrita y el rectángulo', () => {
+    const g = N.geometria({ forma: 'modcap', D: 8, L: 18, c: 0, rSide: 20, rEnd: 3 });
+    expect(g.A).toBeGreaterThan(Math.PI * 9 * 4);
+    expect(g.A).toBeLessThan(18 * 8);
+  });
+});
+
+describe('libro Excel', () => {
+  it('genera un ZIP válido con las hojas', () => {
+    const S = { tipo: 'mono', modo: 'fuerza', utillaje: { forma: 'round', D: 10, c: 0 }, F: 12, capas: [{ nombre: 'C1', masa: 300, comps: [{ nombre: 'x', w: 100, rhoT: 1.5 }], heckel: { Py: 80, A: 0.6, Pmin: 50, Pmax: 250, tipo: 'in-die' }, er: 5, rd: {} }] };
+    const b = (ctx as any).ExcelVivo.construir(S, N.comprimido(S), N, B, {});
+    expect(b[0]).toBe(0x50); expect(b[1]).toBe(0x4b);
+    expect(new TextDecoder().decode(b)).toContain('1-EXP(-(P_C1/Py_C1+AH_C1))');
+  });
+});
+
+describe('prensa', () => {
+  it('cinemática: v = π·PCD·n/60 y permanencia = plano de cabeza / v', () => {
+    const p = N.prensa({ pcd: 300, rpm: 30, cabeza: 9.6, estaciones: 36, salidas: 1 });
+    expect(p.vLin.v).toBeCloseTo(Math.PI * 300 * 30 / 60, 12);
+    expect(p.dwell.v).toBeCloseTo(9.6 / p.vLin.v * 1000, 12);
+    expect(p.produccion.v).toBe(36 * 30 * 60);
+  });
+});
+
+describe('riesgos de incidencias', () => {
+  it('presión de eyección = Fej / (π·D·h)', () => {
+    const g = N.geometria({ forma: 'round', D: 10, c: 0 });
+    expect(N.presionEyeccion(100, g, 3).v).toBeCloseTo(100 / (Math.PI * 10 * 3), 12);
+    expect(N.presionEyeccion(null, g, 3).v).toBeNull();
+  });
+  it('solo compara con criterios publicados', () => {
+    const L = N.riesgos({ sigma: 1.2, eyeccion: [{ P: 100, pej: 2 }, { P: 200, pej: 3.4 }, { P: 250, pej: 2.9 }], ci: 18, clase: 'Aceptable', srs: 40, multicapa: true });
+    const de = (t: string) => L.find((x: any) => x.incidencia.startsWith(t));
+    expect(de('Resistencia').estado).toBe('riesgo');
+    expect(de('Eyección').estado).toBe('riesgo');
+    expect(de('Laminación o grieta').estado).toBe('aviso');
+    expect(de('Capping').estado).toBe('sin criterio');
+    expect(de('Llenado').estado).toBe('sin criterio');
+    expect(de('Separación de capas').estado).toBe('sin criterio');
+  });
+  it('sin datos: falta, nunca un valor', () => {
+    const L = N.riesgos({});
+    expect(L.find((x: any) => x.incidencia.startsWith('Eyección')).estado).toBe('falta');
+    expect(L.some((x: any) => x.estado === 'ok' || x.estado === 'riesgo')).toBe(false);
+  });
+});
+
+describe('tiempos de prensa (Muñoz-Ruiz et al., 1992)', () => {
+  const base = { pcd: 228.6, rpm: 40, estaciones: 16, salidas: 1, rodSup: 177.8, rodInf: 177.8, r2: 7.9375, plano: 12.7, Hd: 12, Ht: 4 };
+  it('permanencia: ec. 3 con plano de 1/2 pulgada', () => {
+    expect(N.tiempos(base).dwell.v).toBeCloseTo(7.62e5 / (Math.PI * 40 * 228.6), 2);
+  });
+  it('consolidación: ec. 9 con rodillos iguales', () => {
+    const r12 = 88.9 + 7.9375, H = 4, x2 = 6.35, r3 = 114.3;
+    const tc = Math.asin((Math.sqrt(r12 ** 2 - (r12 - H) ** 2) + x2) / r3) / (1.047e-4 * 40);
+    expect(N.tiempos(base).consolidacion.v).toBeCloseTo(tc, 9);
+    expect(N.tiempos(base).A.v).toBe(1);
+  });
+  it('rodillos distintos: H1 + H2 = Hd − Ht (ec. 16–18)', () => {
+    const t = N.tiempos({ ...base, pcd: 100, rodSup: 120, rodInf: 140 });
+    expect(t.H1.v + t.H2.v).toBeCloseTo(8, 12);
+    expect(t.H2.v).toBeLessThan(t.H1.v);
+  });
+  it('sin alturas no hay consolidación', () => {
+    expect(N.tiempos({ ...base, Hd: null }).consolidacion.v).toBeNull();
+  });
+});
+
+describe('copa de doble radio', () => {
+  it('reduce al casquete esférico en un círculo', () => {
+    const e = N.geometria({ forma: 'ellipse', D: 10, L: 10, c: 1 });
+    expect(e.Vc).toBeCloseTo(Math.PI * (3 * 25 + 1) / 6, 3);
+  });
+  it('radios del eje menor y mayor distintos', () => {
+    const g = N.geometria({ forma: 'modcap', D: 8, L: 16, c: 1.2, rSide: 20, rEnd: 3.5 });
+    expect(g.RW).toBeCloseTo((16 + 1.44) / 2.4, 9);
+    expect(g.RL).toBeCloseTo((64 + 1.44) / 2.4, 9);
+  });
+});
+
+describe('propiedades exactas de la mezcla', () => {
+  it('densidad armónica y LOD por masa; falta un dato, vacío', () => {
+    const f = N.propsMezcla([{ nombre: 'a', w: 60, props: { rhoT: 1.5, lod: 4 } }, { nombre: 'b', w: 40, props: { rhoT: 1.6, lod: 2 } }]);
+    expect(f[0].r.v).toBeCloseTo(100 / (60 / 1.5 + 40 / 1.6), 12);
+    expect(f[1].r.v).toBeCloseTo(3.2, 12);
+    expect(f[2].r.v).toBeNull();
+  });
+});

@@ -1,50 +1,39 @@
-/* Puente asíncrono entre el simulador (ficheros de public/, sin modificar) y la base SQLite local.
-   - Siembra la base con la biblioteca del motor la primera vez y mantiene la caché que aplica escritorio-previo.js.
-   - Guarda los informes (Word, Excel) con el diálogo «Guardar como» del sistema.
-   - Añade a la cabecera el botón «Proyectos»: guardar y abrir formulaciones con nombre. */
+/* Puente entre la interfaz v2 (public/interfaz.js, sin dependencias) y la app de escritorio.
+   - Guarda informes y proyectos con el diálogo «Guardar como» del sistema.
+   - Añade a la cabecera el botón «Proyectos»: guardar y abrir proyectos con nombre en la base SQLite local.
+   No siembra ningún valor: la biblioteca es la hoja de CMAs con su fuente por fila (public/datos-excipientes.js). */
 import '@fontsource/figtree/400.css';
-import '@fontsource/figtree/500.css';
 import '@fontsource/figtree/600.css';
 import '@fontsource/figtree/700.css';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile } from '@tauri-apps/plugin-fs';
 import { abrirBaseLocal } from './db/ejecutorTauri';
 import { RepositorioLocal } from './db/repositorio';
-import { sembrar } from './db/semilla';
 
-const CLAVE_ESTADO = 'simcomp-v1';          // clave con la que ui.js guarda el estado de la interfaz
-const CLAVE_CACHE = 'simcomp-biblioteca-cache';
-const VERSION_MOTOR = '1797002544-aba1';
+const VERSION_MOTOR = 'v2';
 
 declare global {
   interface Window {
-    SimData: { LIB: Record<string, Record<string, unknown>> };
-    __LIB_ORIGINAL: Record<string, Record<string, unknown>> | null;
-    __escritorioResolver: (api: { guardar(nombre: string, datos: Blob): Promise<{ status: string }> }) => void;
+    guardarArchivoEscritorio?: (nombre: string, contenido: string) => Promise<void>;
+    guardarArchivoEscritorioBinario?: (nombre: string, datos: Uint8Array) => Promise<void>;
+    extrasCabecera?: (() => HTMLElement)[];
+    SimcompV2?: { exportar(): string; importar(txt: string): void; nombre(): string; render(): void };
   }
 }
 
-async function guardarArchivo(nombre: string, datos: Blob): Promise<{ status: string }> {
+window.guardarArchivoEscritorio = async (nombre, contenido) => {
   const ext = nombre.split('.').pop() ?? '';
   const ruta = await save({ defaultPath: nombre, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
-  if (!ruta) throw Object.assign(new Error('cancelada'), { code: 'declined' });
-  await writeFile(ruta, new Uint8Array(await datos.arrayBuffer()));
-  return { status: 'saved' };
-}
+  if (!ruta) return;
+  await writeFile(ruta, new TextEncoder().encode(contenido));
+};
 
-/* Mantiene la caché de la biblioteca. Si la base difiere de lo que el simulador cargó, actualiza la caché
-   y recarga una vez para que el simulador arranque con los valores de la base. */
-async function sincronizarBiblioteca(repo: RepositorioLocal): Promise<void> {
-  const lib = await repo.bibliotecaParaMotor();
-  const actual = window.SimData.LIB;
-  const distinto = Object.entries(lib).some(([nom, vals]) =>
-    !actual[nom] || Object.entries(vals).some(([k, v]) => actual[nom][k] !== v));
-  localStorage.setItem(CLAVE_CACHE, JSON.stringify(lib));
-  if (distinto && !sessionStorage.getItem('simcomp-recargado')) {
-    sessionStorage.setItem('simcomp-recargado', '1');
-    location.reload();
-  }
-}
+window.guardarArchivoEscritorioBinario = async (nombre, datos) => {
+  const ext = nombre.split('.').pop() ?? '';
+  const ruta = await save({ defaultPath: nombre, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+  if (!ruta) return;
+  await writeFile(ruta, datos);
+};
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...hijos: (Node | string)[]): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -53,74 +42,68 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string,
   return e;
 }
 
-function panelProyectos(repo: RepositorioLocal) {
-  const dlg = el('dialog', { className: 'proyectos' });
-  dlg.style.cssText = 'min-width:460px;max-width:640px;border:1px solid var(--line,#ccc);border-radius:10px;padding:16px 20px;font:inherit;color:inherit;background:var(--bg,#fff)';
+function panelProyectos(repo: RepositorioLocal): HTMLDialogElement {
+  const dlg = el('dialog', { className: 'tarjeta' });
+  dlg.style.cssText = 'min-width:min(36rem,90vw);max-width:48rem;padding:1.25rem 1.5rem';
   const lista = el('ul');
-  lista.style.cssText = 'list-style:none;padding:0;margin:8px 0 16px;max-height:50vh;overflow:auto';
+  lista.style.cssText = 'list-style:none;padding:0;margin:.5rem 0 1rem;max-height:50vh;overflow:auto';
   const nombre = el('input', { placeholder: 'Nombre del proyecto', required: true });
-  nombre.style.cssText = 'flex:1;padding:6px 8px;font:inherit';
-  const msg = el('p', { role: 'status' });
-  msg.style.cssText = 'margin:8px 0 0;font-size:12px;opacity:.75';
+  nombre.style.flex = '1';
+  const msg = el('p', { role: 'status', className: 'sub' });
 
   async function pintar() {
     lista.replaceChildren();
     const ps = await repo.listarProyectos();
     if (!ps.length) lista.append(el('li', {}, 'Todavía no hay proyectos guardados.'));
     for (const p of ps) {
-      const abrir = el('button', { className: 'btn', type: 'button' }, 'Abrir');
+      const abrir = el('button', { type: 'button', className: 'prim' }, 'Abrir');
       abrir.onclick = async () => {
         const pr = await repo.cargarProyecto(p.id); if (!pr) return;
-        localStorage.setItem(CLAVE_ESTADO, pr.estado);
-        location.reload();
+        window.SimcompV2?.importar(pr.estado); dlg.close();
       };
-      const borrar = el('button', { className: 'btn ghost', type: 'button' }, 'Borrar');
+      const borrar = el('button', { type: 'button' }, 'Borrar');
       borrar.onclick = async () => {
         if (borrar.dataset.confirmar !== '1') { borrar.dataset.confirmar = '1'; borrar.textContent = '¿Seguro?'; return; }
         await repo.borrarProyecto(p.id); await pintar();
       };
-      const fecha = new Date(p.actualizado_en).toLocaleString('es-ES');
-      const li = el('li', {}, el('strong', {}, p.nombre), el('span', {}, ` · ${fecha} `), abrir, borrar);
-      li.style.cssText = 'display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line,#eee)';
+      const li = el('li', {}, el('strong', {}, p.nombre), el('span', { className: 'sub' }, ` ${new Date(p.actualizado_en).toLocaleString('es-ES')} `), abrir, borrar);
+      li.style.cssText = 'display:flex;gap:.5rem;align-items:center;padding:.4rem 0;border-bottom:1px solid #ddd';
       lista.append(li);
     }
   }
 
-  const guardar = el('button', { className: 'btn', type: 'submit' }, 'Guardar el estado actual');
-  const form = el('form', {}, nombre, guardar);
-  form.style.cssText = 'display:flex;gap:8px';
+  const form = el('form', {}, nombre, el('button', { type: 'submit', className: 'prim' }, 'Guardar el proyecto actual'));
+  form.style.cssText = 'display:flex;gap:.5rem';
   form.onsubmit = async (e) => {
     e.preventDefault();
-    const estado = localStorage.getItem(CLAVE_ESTADO);
-    if (!estado) { msg.textContent = 'No hay estado que guardar: modifique algún dato primero.'; return; }
+    const estado = window.SimcompV2?.exportar();
+    if (!estado) { msg.textContent = 'La interfaz no está cargada.'; return; }
     await repo.guardarProyecto(nombre.value.trim(), estado, VERSION_MOTOR);
     msg.textContent = `Proyecto «${nombre.value.trim()}» guardado en la base local.`;
-    nombre.value = '';
     await pintar();
   };
-  const cerrar = el('button', { className: 'btn ghost', type: 'button' }, 'Cerrar');
+  const cerrar = el('button', { type: 'button' }, 'Cerrar');
   cerrar.onclick = () => dlg.close();
-  const cab = el('div', {}, el('h2', {}, 'Proyectos'), cerrar);
+  const cab = el('div', {}, el('h2', {}, 'Proyectos guardados'), cerrar);
   cab.style.cssText = 'display:flex;justify-content:space-between;align-items:center';
   dlg.append(cab, lista, form, msg);
   document.body.append(dlg);
-
-  const boton = el('button', { className: 'btn ghost', type: 'button' }, 'Proyectos');
-  boton.onclick = async () => { msg.textContent = ''; await pintar(); dlg.showModal(); };
-  document.querySelector('header .ctl')?.prepend(boton);
+  dlg.addEventListener('close', () => { msg.textContent = ''; });
+  (dlg as HTMLDialogElement & { pintar: () => Promise<void>; nombre: HTMLInputElement }).pintar = pintar;
+  (dlg as unknown as { nombre: HTMLInputElement }).nombre = nombre;
+  return dlg;
 }
 
 async function iniciar() {
-  window.__escritorioResolver({ guardar: guardarArchivo });
   const repo = new RepositorioLocal(await abrirBaseLocal());
   await repo.inicializar();
-  const ej = (repo as unknown as { db: { consultar(s: string): Promise<unknown[]>; ejecutar(s: string, p?: unknown[]): Promise<void> } }).db;
-  if (!(await ej.consultar("SELECT valor FROM ajuste WHERE clave = 'semilla'")).length && window.__LIB_ORIGINAL) {
-    await sembrar(repo, window.__LIB_ORIGINAL as never);
-    await ej.ejecutar("INSERT INTO ajuste (clave, valor) VALUES ('semilla', $1)", [new Date().toISOString()]);
-  }
-  panelProyectos(repo);
-  await sincronizarBiblioteca(repo);
+  const dlg = panelProyectos(repo) as HTMLDialogElement & { pintar: () => Promise<void>; nombre: HTMLInputElement };
+  window.extrasCabecera = [() => {
+    const b = el('button', { type: 'button' }, 'Proyectos');
+    b.onclick = async () => { dlg.nombre.value = window.SimcompV2?.nombre() ?? ''; await dlg.pintar(); dlg.showModal(); };
+    return b;
+  }];
+  window.SimcompV2?.render();
 }
 
 iniciar().catch((e) => console.error('Base local no disponible:', e));

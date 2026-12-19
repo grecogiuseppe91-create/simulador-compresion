@@ -1,0 +1,4636 @@
+{
+ "origen": "https://claude.ai/artifact/PLeQrri6RyUyTVTh3LJsmB",
+ "revision": 10,
+ "fecha": "2026-12-15",
+ "estados": {
+  "coincide": "Coincide con el valor publicado",
+  "calculado": "Calculado y reproducible a partir de valores publicados",
+  "media": "Media de valores publicados en varias fuentes (no impresa en ninguna)",
+  "media_calculada": "Media de valores calculados a partir de varias fuentes",
+  "fuera": "No verificado: no figura en los artículos; procede de la ficha del fabricante citada en la fila"
+ },
+ "avisos": {
+  "D1": "Py de Heckel = media de dos ajustes con intervalos de presión distintos (Lura 2020: ciclo a ≈100 MPa, intervalo no publicado; Wünsch 2019: 40–200 MPa). Sin sentido físico como valor único.",
+  "D2": "La fuente es incoherente: ρ del polvo (tabla 2) frente a ρ picnométrica de los comprimidos (tabla 4) del mismo artículo; la porosidad del lecho depende de ese valor.",
+  "D3": "Fila incoherente: Hausner y Carr de Lura 2020 junto a densidades del fabricante (0,62 y 0,77 g/mL dan Hausner 1,24 y Carr 19,5 %).",
+  "D4": "Valor calculado (ρa × Hausner) cuando la fuente publica la medida directa (Janssen 2021, tabla S1) y la diferencia supera el redondeo.",
+  "D4b": "Valor calculado (ρa × Hausner) con más decimales que la medida directa publicada (Janssen 2021, tabla S1); compatible por redondeo.",
+  "D5": "Precisión aparente: Hausner publicado con un decimal (Lura 2020: 1,3 ± 0,0 o 1,2 ± 0,0); el Carr derivado no tiene la precisión que muestra.",
+  "D6": "Valor agregado: media de varias fuentes o lotes, no declarada en la hoja. La dispersión entre fuentes se pierde.",
+  "D7": "Método: Wan 2021 mide 100 g por embudo de 10 mm (BT-100) sin citar la Ph. Eur. 2.9.16; la columna lo presenta como Ph. Eur.",
+  "D8": "Método: Dominik 2021 mide ff con la celda de cizalla del reómetro FT4, no con un RST-XS; la hoja no distingue el equipo.",
+  "D9": "Origen: la distribución de tamaños de Zarmpi 2020 (tabla II) son datos facilitados por AstraZeneca, no medidos por los autores.",
+  "D10": "Condición: viscosidad de dispersión al 3 % p/v a 25 °C leída a los 60 min; a los 10 min el valor difiere.",
+  "D11": "Cita secundaria: Köster 2021 reproduce el Mw de la web del fabricante (Nippon Soda, su ref. 21).",
+  "D12": "Método: densidades con GranuPack (500 golpes, 1 Hz) sobre polvo tamizado por 1 mm; Hausner y Carr calculados por la hoja."
+ },
+ "verificados": {
+  "emcompress-anhydrous-jrs-pharma": {
+   "grado": "Emcompress Anhydrous",
+   "fila": 2,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "rhoT",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Schomberg et al. 2020, Pharmaceutics 12(3):248, tabla 1: 38"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Schomberg et al. 2020, Pharmaceutics 12(3):248, tabla 1: 178"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Schomberg et al. 2020, Pharmaceutics 12(3):248, tabla 1: 322"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Schomberg et al. 2020, Pharmaceutics 12(3):248: (d90−d10)/d50 con tabla 1 = 1.596"
+    },
+    "rhoT": {
+     "estado": "coincide",
+     "fuente": "Schomberg et al. 2020, Pharmaceutics 12(3):248, tabla 1: 2.83"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Schomberg et al. 2020, Pharmaceutics 12(3):248, tabla 1: 0.703"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Schomberg et al. 2020, Pharmaceutics 12(3):248, tabla 1: 0.822"
+    },
+    "hr": {
+     "estado": "calculado",
+     "fuente": "Schomberg et al. 2020, Pharmaceutics 12(3):248: ρ compactada/ρ aparente con tabla 1 = 1.169"
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Schomberg et al. 2020, Pharmaceutics 12(3):248: 100·(ρc−ρa)/ρc con tabla 1 = 14.48"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [
+    "tamMedio"
+   ],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Schomberg et al. 2020, Pharmaceutics 12(3):248"
+   ]
+  },
+  "di-cafos-a150-chemische-fabrik-budenheim": {
+   "grado": "DI-CAFOS A150",
+   "fila": 3,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "rhoT",
+    "py"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121, tabla 1: 77"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121, tabla 1: 190"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121, tabla 1: 302"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121: (d90−d10)/d50 con tabla 1 = 1.184"
+    },
+    "rhoT": {
+     "estado": "coincide",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121, tabla 1: 2.7718"
+    },
+    "py": {
+     "estado": "coincide",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121, tabla 5: 765.4"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Wünsch et al. 2019, Pharmaceutics 11(3):121"
+   ]
+  },
+  "galeniq-721-beneo-palatinit": {
+   "grado": "galenIQ 721",
+   "fila": 10,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "lod",
+    "kf",
+    "hr",
+    "reposo",
+    "py",
+    "pyLento",
+    "pyRapido",
+    "srs"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "media",
+     "fuente": "Media de Lura et al. 2020, Int J Pharm X 2:100061 (publicado: 35.7; tabla 1); Mohylyuk et al. 2025, Pharmaceutics 17(12):1566 (publicado: 31.7; tabla 1) = 33.7",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d50": {
+     "estado": "media",
+     "fuente": "Media de Lura et al. 2020, Int J Pharm X 2:100061 (publicado: 175.4; tabla 1); Mohylyuk et al. 2025, Pharmaceutics 17(12):1566 (publicado: 186; tabla 1) = 180.7",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d90": {
+     "estado": "media",
+     "fuente": "Media de Lura et al. 2020, Int J Pharm X 2:100061 (publicado: 404.7; tabla 1); Mohylyuk et al. 2025, Pharmaceutics 17(12):1566 (publicado: 423; tabla 1) = 413.9",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061: (d90−d10)/d50 con tabla 1 = 2.104"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 3.44"
+    },
+    "kf": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 2.659"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 1 (1 decimal): 1.3",
+     "avisos": [
+      "D5"
+     ]
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061: 100·(1−1/Hausner) con tabla 1 (1 decimal) = 23.08",
+     "avisos": [
+      "D5"
+     ]
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 1: 30.4"
+    },
+    "py": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 2 (punzón plano 11,28 mm): 57.8"
+    },
+    "pyLento": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 4 (Py slow, 1 mm/s): 108.6"
+    },
+    "pyRapido": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 4 (Py fast, 90 mm/s): 123.0"
+    },
+    "srs": {
+     "estado": "calculado",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566: 100·(Py rápido−Py lento)/Py lento, ec. 2 de Mohylyuk et al. 2025, Pharmaceutics 17(12):1566; tabla 4 (Py fast, 90 mm/s) = 13.26"
+    }
+   },
+   "excluidas": {
+    "ci": "Precisión aparente: Hausner publicado con un decimal (Lura 2020: 1,3 ± 0,0 o 1,2 ± 0,0); el Carr derivado no tiene la precisión que muestra."
+   },
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Lura et al. 2020, Int J Pharm X 2:100061",
+    "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566"
+   ]
+  },
+  "galeniq-720-beneo-palatinit": {
+   "grado": "galenIQ 720",
+   "fila": 11,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "lod",
+    "kf",
+    "pyLento",
+    "pyRapido",
+    "srs"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 18.8"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 114"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 425"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566: (d90−d10)/d50 con tabla 1 = 3.563"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 5.78"
+    },
+    "kf": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 5.133"
+    },
+    "pyLento": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 4 (Py slow, 1 mm/s): 99.5"
+    },
+    "pyRapido": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 4 (Py fast, 90 mm/s): 119.6"
+    },
+    "srs": {
+     "estado": "calculado",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566: 100·(Py rápido−Py lento)/Py lento, ec. 2 de Mohylyuk et al. 2025, Pharmaceutics 17(12):1566; tabla 4 (Py fast, 90 mm/s) = 20.2"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566"
+   ]
+  },
+  "pharmatose-200m-dfe-pharma": {
+   "grado": "Pharmatose 200M",
+   "fila": 12,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "ssaLD",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc",
+    "phie",
+    "comportamiento"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 4.4; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 4.5; tabla 1) = 4.45",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d50": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 37.7; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 38; tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 38; tabla 2) = 37.9",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d90": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 111; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 103; tabla 1) = 107",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "span": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 2.83; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (calculado: 2.592; (d90−d10)/d50 con tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 2.8; tabla 2) = 2.741",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1 (BET Kr): 0.78",
+     "nota": "Otras fuentes de la fila publican: Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla S1 (suplemento): 0.8"
+    },
+    "ssaLD": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1 (Sm, calculada de la DTP): 0.3"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Tomahawk/fines»; Jaspers et al. 2022, Int J Pharm X 4:100111, tabla 2: «Tomahawk/ fines»"
+    },
+    "rhoB": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.62; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 0.58; tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 0.62; tabla 2) = 0.6067",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "rhoTap": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.97; tabla S1 (suplemento)); Janssen et al. 2022, Int J Pharm X 4:100117 (calculado y redondeado: 0.88; ρ aparente × Hausner con tabla 1 (redondeado a 2 decimales)); Jaspers et al. 2022, Int J Pharm X 4:100111 (calculado y redondeado: 0.98; ρ aparente × Hausner con tabla 2 (redondeado a 2 decimales)) = 0.9433",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "hr": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 1.58; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 1.51; tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 1.58; tabla 2) = 1.557",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ci": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (calculado: 36.71; 100·(1−1/Hausner) con tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (calculado y redondeado: 33.3; 100·(ρc−ρa)/ρc con tabla 1 (redondeado a 1 decimales)); Jaspers et al. 2022, Int J Pharm X 4:100111 (calculado: 36.71; 100·(1−1/Hausner) con tabla 2) = 35.57",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 3.7"
+    },
+    "phie": {
+     "estado": "coincide",
+     "fuente": "Jaspers et al. 2022, Int J Pharm X 4:100111, tabla 2: 42"
+    },
+    "comportamiento": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1: «Brittle fragmentation» (traducción)"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198",
+    "Janssen et al. 2022, Int J Pharm X 4:100117",
+    "Jaspers et al. 2022, Int J Pharm X 4:100111"
+   ]
+  },
+  "supertab-21an-dfe-pharma": {
+   "grado": "SuperTab 21AN",
+   "fila": 13,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "ssaLD",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc",
+    "phie",
+    "comportamiento"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 24.1; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 16; tabla 1) = 20.05",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d50": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 180; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 146; tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 180; tabla 2) = 168.7",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d90": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 387; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 356; tabla 1) = 371.5",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "span": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 2.02; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (calculado y redondeado: 2.33; (d90−d10)/d50 con tabla 1 (redondeado a 2 decimales)); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 2; tabla 2) = 2.117",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ssa": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.4; tabla S1 (suplemento)); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 0.41; tabla 1 (BET Kr)); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 0.41; tabla 2) = 0.4067",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ssaLD": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1 (Sm, calculada de la DTP): 0.08"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Shards»; Jaspers et al. 2022, Int J Pharm X 4:100111, tabla 2: «Shards»"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 0.72"
+    },
+    "rhoTap": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (calculado y redondeado: 0.914; ρ aparente × Hausner con tabla 2 (redondeado a 3 decimales)); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 0.88; tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (calculado y redondeado: 0.914; ρ aparente × Hausner con tabla 2 (redondeado a 3 decimales)) = 0.9027",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "hr": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 1.27; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 1.23; tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 1.27; tabla 2) = 1.257",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ci": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (calculado y redondeado: 21.3; 100·(1−1/Hausner) con tabla 2 (redondeado a 1 decimales)); Janssen et al. 2022, Int J Pharm X 4:100117 (calculado y redondeado: 18.2; 100·(ρc−ρa)/ρc con tabla 1 (redondeado a 1 decimales)); Jaspers et al. 2022, Int J Pharm X 4:100111 (calculado y redondeado: 21.3; 100·(1−1/Hausner) con tabla 2 (redondeado a 1 decimales)) = 20.27",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 7.7"
+    },
+    "phie": {
+     "estado": "coincide",
+     "fuente": "Jaspers et al. 2022, Int J Pharm X 4:100111, tabla 2: 39"
+    },
+    "comportamiento": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1: «Brittle with a high degree of fragmentation» (traducción)"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198",
+    "Janssen et al. 2022, Int J Pharm X 4:100117",
+    "Jaspers et al. 2022, Int J Pharm X 4:100111"
+   ]
+  },
+  "pharmatose-150m-dfe-pharma": {
+   "grado": "Pharmatose 150M",
+   "fila": 14,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "ssaLD",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc",
+    "comportamiento"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 7.4; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 5.8; tabla 1) = 6.6",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d50": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 68.4; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 51; tabla 1) = 59.7",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d90": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 189; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 149; tabla 1) = 169",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "span": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 2.66; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (calculado y redondeado: 2.81; (d90−d10)/d50 con tabla 1 (redondeado a 2 decimales)) = 2.735",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ssa": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.4; tabla S1 (suplemento)); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 0.39; tabla 1 (BET Kr)) = 0.395",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ssaLD": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1 (Sm, calculada de la DTP): 0.24"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Tomahawk/fines»"
+    },
+    "rhoB": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.72; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 0.65; tabla 1) = 0.685",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "rhoTap": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (calculado y redondeado: 0.979; ρ aparente × Hausner con tabla 2 (redondeado a 3 decimales)); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 0.92; tabla 1) = 0.9495",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "hr": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 1.36; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 1.42; tabla 1) = 1.39",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ci": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (calculado: 26.53; 100·(ρc−ρa)/ρc con tabla S1 (suplemento)); Janssen et al. 2022, Int J Pharm X 4:100117 (calculado: 29.35; 100·(ρc−ρa)/ρc con tabla 1) = 27.94",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 3.8"
+    },
+    "comportamiento": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1: «Brittle fragmentation» (traducción)"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198",
+    "Janssen et al. 2022, Int J Pharm X 4:100117"
+   ]
+  },
+  "supertab-22an-dfe-pharma": {
+   "grado": "SuperTab 22AN",
+   "fila": 15,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "ssaLD",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc",
+    "comportamiento"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 47; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 36; tabla 1); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (publicado: 47; tabla 3) = 43.33",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 203"
+    },
+    "d90": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 359; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 414; tabla 1); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (publicado: 359; tabla 3) = 377.3",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "span": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 1.54; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (calculado: 1.862; (d90−d10)/d50 con tabla 1); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (publicado: 1.54; tabla 3) = 1.647",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ssa": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.4; tabla S1 (suplemento)); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 0.3; tabla 1 (BET Kr)) = 0.35",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ssaLD": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1 (Sm, calculada de la DTP): 0.06"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Shards»"
+    },
+    "rhoB": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.68; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 0.66; tabla 1); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (publicado: 0.68; tabla 3) = 0.6733",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "rhoTap": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.8; tabla S1 (suplemento)); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 0.77; tabla 1); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (calculado y redondeado: 0.796; ρ aparente × Hausner con tabla 3 (redondeado a 3 decimales)) = 0.7887",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.17"
+    },
+    "ci": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (calculado: 15; 100·(ρc−ρa)/ρc con tabla S1 (suplemento)); Janssen et al. 2022, Int J Pharm X 4:100117 (calculado: 14.29; 100·(ρc−ρa)/ρc con tabla 1); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (calculado: 14.53; 100·(1−1/Hausner) con tabla 3) = 14.61",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ffc": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 15; tabla 2); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (publicado: 17; tabla 3) = 16",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "comportamiento": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1: «Brittle with a high degree of fragmentation» (traducción)"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Hebbink et al. 2023, Pharmaceutics 15(11):2575",
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198",
+    "Janssen et al. 2022, Int J Pharm X 4:100117"
+   ]
+  },
+  "supertab-11sd-dfe-pharma": {
+   "grado": "SuperTab 11SD",
+   "fila": 16,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc",
+    "phie"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 44.0"
+    },
+    "d50": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 119; tabla 2); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 115; tabla 2) = 117",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 223"
+    },
+    "span": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 1.51; tabla 2); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 1.5; tabla 2) = 1.505",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Jaspers et al. 2022, Int J Pharm X 4:100111, tabla 2: 0.14",
+     "nota": "Otras fuentes de la fila publican: Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla S1 (suplemento): 0.1"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Spherical»; Jaspers et al. 2022, Int J Pharm X 4:100111, tabla 2: «Spheres»"
+    },
+    "rhoB": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.63; tabla 2); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 0.62; tabla 2) = 0.625",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla S1 (suplemento): 0.75"
+    },
+    "hr": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 1.19; tabla 2); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 1.21; tabla 2) = 1.2",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ci": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (calculado: 16; 100·(ρc−ρa)/ρc con tabla S1 (suplemento)); Jaspers et al. 2022, Int J Pharm X 4:100111 (calculado: 17.36; 100·(1−1/Hausner) con tabla 2) = 16.68",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 17"
+    },
+    "phie": {
+     "estado": "coincide",
+     "fuente": "Jaspers et al. 2022, Int J Pharm X 4:100111, tabla 2: 35"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198",
+    "Jaspers et al. 2022, Int J Pharm X 4:100111"
+   ]
+  },
+  "supertab-30gr-dfe-pharma": {
+   "grado": "SuperTab 30GR",
+   "fila": 17,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc",
+    "phie"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 38.3; tabla 2); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (publicado: 38; tabla 3) = 38.15",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d50": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 126; tabla 2); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 106; tabla 2); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (publicado: 126; tabla 3) = 119.3",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 297"
+    },
+    "span": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 2.05; tabla 2); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 2.1; tabla 2); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (publicado: 2.05; tabla 3) = 2.067",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ssa": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.4; tabla S1 (suplemento)); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 0.39; tabla 2) = 0.395",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Granular»; Jaspers et al. 2022, Int J Pharm X 4:100111, tabla 2: «Granules»"
+    },
+    "rhoB": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.63; tabla 2); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 0.57; tabla 2); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (publicado: 0.55; tabla 3) = 0.5833",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "rhoTap": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.78; tabla S1 (suplemento)); Jaspers et al. 2022, Int J Pharm X 4:100111 (calculado y redondeado: 0.701; ρ aparente × Hausner con tabla 2 (redondeado a 3 decimales)); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (calculado: 0.671; ρ aparente × Hausner con tabla 3) = 0.7173",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "hr": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 1.24; tabla 2); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 1.23; tabla 2); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (publicado: 1.22; tabla 3) = 1.23",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ci": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (calculado y redondeado: 19.4; 100·(1−1/Hausner) con tabla 2 (redondeado a 1 decimales)); Jaspers et al. 2022, Int J Pharm X 4:100111 (calculado: 18.7; 100·(1−1/Hausner) con tabla 2); Hebbink et al. 2023, Pharmaceutics 15(11):2575 (calculado: 17.91; 100·(ρc−ρa)/ρc con tabla 3) = 18.67",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 17"
+    },
+    "phie": {
+     "estado": "coincide",
+     "fuente": "Jaspers et al. 2022, Int J Pharm X 4:100111, tabla 2: 41"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Hebbink et al. 2023, Pharmaceutics 15(11):2575",
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198",
+    "Jaspers et al. 2022, Int J Pharm X 4:100111"
+   ]
+  },
+  "pharmatose-350m-dfe-pharma": {
+   "grado": "Pharmatose 350M",
+   "fila": 18,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "ssaLD",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "comportamiento"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1: 4.2"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1: 31"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1: 85"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117: (d90−d10)/d50 con tabla 1 = 2.606"
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1 (BET Kr): 0.98"
+    },
+    "ssaLD": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1 (Sm, calculada de la DTP): 0.33"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1: 0.53"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1: 0.83"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1: 1.56"
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117: 100·(ρc−ρa)/ρc con tabla 1 = 36.14"
+    },
+    "comportamiento": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1: «Brittle fragmentation» (traducción)"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2022, Int J Pharm X 4:100117"
+   ]
+  },
+  "lactopress-anhydrous-dfe-pharma": {
+   "grado": "Lactopress anhydrous",
+   "fila": 19,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "morfologia",
+    "rhoB",
+    "hr",
+    "ci",
+    "ffc"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 16.5"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 133"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 323"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 2.3"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Shards»"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 0.69"
+    },
+    "rhoTap": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: ρ aparente × Hausner con tabla 2 = 0.8832",
+     "avisos": [
+      "D4"
+     ]
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.28"
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: 100·(1−1/Hausner) con tabla 2 = 21.88"
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 7.5"
+    }
+   },
+   "excluidas": {
+    "rhoTap": "Valor calculado (ρa × Hausner) cuando la fuente publica la medida directa (Janssen 2021, tabla S1) y la diferencia supera el redondeo."
+   },
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198"
+   ]
+  },
+  "pharmatose-450m-dfe-pharma": {
+   "grado": "Pharmatose 450M",
+   "fila": 20,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 3.0"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 18.3"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 49.4"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 2.54"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Fines»"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 0.5"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla S1 (suplemento): 0.79"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.6"
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: 100·(1−1/Hausner) con tabla 2 = 37.5"
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 2.4"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198"
+   ]
+  },
+  "pharmatose-80m-dfe-pharma": {
+   "grado": "Pharmatose 80M",
+   "fila": 21,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 76.6"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 242"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 406"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.36"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Tomahawk»"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 0.79"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla S1 (suplemento): 0.94"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.19"
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: 100·(ρc−ρa)/ρc con tabla S1 (suplemento) = 15.96"
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 13"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198"
+   ]
+  },
+  "supertab-14sd-dfe-pharma": {
+   "grado": "SuperTab 14SD",
+   "fila": 22,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "morfologia",
+    "rhoB",
+    "hr",
+    "ci",
+    "ffc"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 47.7"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 124"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 227"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.44"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Spherical»"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 0.62"
+    },
+    "rhoTap": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: ρ aparente × Hausner con tabla 2 = 0.713",
+     "avisos": [
+      "D4"
+     ]
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.15"
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: 100·(1−1/Hausner) con tabla 2 = 13.04"
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 14"
+    }
+   },
+   "excluidas": {
+    "rhoTap": "Valor calculado (ρa × Hausner) cuando la fuente publica la medida directa (Janssen 2021, tabla S1) y la diferencia supera el redondeo."
+   },
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198"
+   ]
+  },
+  "supertab-24an-dfe-pharma": {
+   "grado": "SuperTab 24AN",
+   "fila": 23,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 37.0"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 121"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 298"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 2.15"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Granular»"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 0.54"
+    },
+    "rhoTap": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: ρ aparente × Hausner con tabla 2 = 0.675",
+     "avisos": [
+      "D4b"
+     ]
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.25"
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: 100·(1−1/Hausner) con tabla 2 = 20"
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 13"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198"
+   ]
+  },
+  "supertab-50-odt-dfe-pharma": {
+   "grado": "SuperTab 50 ODT",
+   "fila": 24,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 30.9"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 106"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 199"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.58"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Spherical»"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 0.71"
+    },
+    "rhoTap": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: ρ aparente × Hausner con tabla 2 = 0.8307",
+     "avisos": [
+      "D4b"
+     ]
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.17"
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: 100·(ρc−ρa)/ρc con tabla S1 (suplemento) = 14.46"
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 13"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198"
+   ]
+  },
+  "tablettose-80-meggle": {
+   "grado": "Tablettose 80",
+   "fila": 25,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "hr",
+    "reposo",
+    "py"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 1: 31.8"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 1: 152.9"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 1: 463.3"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061: (d90−d10)/d50 con tabla 1 = 2.822"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 1 (1 decimal): 1.2",
+     "avisos": [
+      "D3"
+     ]
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061: 100·(1−1/Hausner) con tabla 1 (1 decimal) = 16.67",
+     "avisos": [
+      "D3"
+     ]
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 1: 27.5"
+    },
+    "py": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 2 (punzón plano 11,28 mm): 120.8"
+    }
+   },
+   "excluidas": {
+    "ci": "Fila incoherente: Hausner y Carr de Lura 2020 junto a densidades del fabricante (0,62 y 0,77 g/mL dan Hausner 1,24 y Carr 19,5 %)."
+   },
+   "noVerificadas": [
+    "rhoB",
+    "rhoTap"
+   ],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Lura et al. 2020, Int J Pharm X 2:100061"
+   ]
+  },
+  "lactose-anhydrous-nf-dt-sheffield-bio-science": {
+   "grado": "Lactose Anhydrous NF DT",
+   "fila": 27,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "rhoT",
+    "py",
+    "K"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121, tabla 1: 12"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121, tabla 1: 147"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121, tabla 1: 342"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121: (d90−d10)/d50 con tabla 1 = 2.245"
+    },
+    "rhoT": {
+     "estado": "coincide",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121, tabla 1: 1.5524"
+    },
+    "py": {
+     "estado": "coincide",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121, tabla 5: 145.6"
+    },
+    "K": {
+     "estado": "coincide",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121, tabla 2 y 4: 27.07"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Wünsch et al. 2019, Pharmaceutics 11(3):121"
+   ]
+  },
+  "pearlitol-200-sd-roquette": {
+   "grado": "Pearlitol 200 SD",
+   "fila": 43,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "lod",
+    "kf",
+    "pyLento",
+    "pyRapido",
+    "srs"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 26.3"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 135"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 242"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566: (d90−d10)/d50 con tabla 1 = 1.598"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 0.85"
+    },
+    "kf": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 0.028"
+    },
+    "pyLento": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 4 (Py slow, 1 mm/s): 160.8"
+    },
+    "pyRapido": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 4 (Py fast, 90 mm/s): 167.5"
+    },
+    "srs": {
+     "estado": "calculado",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566: 100·(Py rápido−Py lento)/Py lento, ec. 2 de Mohylyuk et al. 2025, Pharmaceutics 17(12):1566; tabla 4 (Py fast, 90 mm/s) = 4.167"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [
+    "ssa",
+    "rhoT",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "reposo",
+    "tFlujo"
+   ],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566"
+   ]
+  },
+  "pearlitol-160c-roquette": {
+   "grado": "Pearlitol 160C",
+   "fila": 45,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 37"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 127"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 271"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128: (d90−d10)/d50 con tabla 1 (polvo) = 1.843"
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 0.23"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 0.598",
+     "avisos": [
+      "D12"
+     ]
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 0.744",
+     "avisos": [
+      "D12"
+     ]
+    },
+    "hr": {
+     "estado": "calculado",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128: ρ compactada/ρ aparente con tabla 1 (polvo) = 1.244",
+     "avisos": [
+      "D12"
+     ]
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128: 100·(ρc−ρa)/ρc con tabla 1 (polvo) = 19.62",
+     "avisos": [
+      "D12"
+     ]
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 8.4"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [
+    "tamMedio",
+    "lod",
+    "rhoT",
+    "reposo"
+   ],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Mareczek et al. 2022, Pharmaceutics 14(10):2128"
+   ]
+  },
+  "parteck-delta-m-merck-kgaa": {
+   "grado": "Parteck Delta M",
+   "fila": 50,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 22"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 57"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 171"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128: (d90−d10)/d50 con tabla 1 (polvo) = 2.614"
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 0.44"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 0.493",
+     "avisos": [
+      "D12"
+     ]
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 0.658",
+     "avisos": [
+      "D12"
+     ]
+    },
+    "hr": {
+     "estado": "calculado",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128: ρ compactada/ρ aparente con tabla 1 (polvo) = 1.335",
+     "avisos": [
+      "D12"
+     ]
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128: 100·(ρc−ρa)/ρc con tabla 1 (polvo) = 25.08",
+     "avisos": [
+      "D12"
+     ]
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 6.21"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Mareczek et al. 2022, Pharmaceutics 14(10):2128"
+   ]
+  },
+  "parteck-m200-merck-kgaa": {
+   "grado": "Parteck M200",
+   "fila": 51,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 73"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 149"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 233"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128: (d90−d10)/d50 con tabla 1 (polvo) = 1.074"
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 2.8"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 0.542",
+     "avisos": [
+      "D12"
+     ]
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 0.608",
+     "avisos": [
+      "D12"
+     ]
+    },
+    "hr": {
+     "estado": "calculado",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128: ρ compactada/ρ aparente con tabla 1 (polvo) = 1.122",
+     "avisos": [
+      "D12"
+     ]
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128: 100·(ρc−ρa)/ρc con tabla 1 (polvo) = 10.86",
+     "avisos": [
+      "D12"
+     ]
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Mareczek et al. 2022, Pharmaceutics 14(10):2128, tabla 1 (polvo): 37.33"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Mareczek et al. 2022, Pharmaceutics 14(10):2128"
+   ]
+  },
+  "mannogem-xl-opal-sd-spi-pharma": {
+   "grado": "Mannogem XL Opal SD",
+   "fila": 55,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "lod",
+    "kf",
+    "pyLento",
+    "pyRapido",
+    "srs"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 78.0"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 157"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 285"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566: (d90−d10)/d50 con tabla 1 = 1.318"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 0.8"
+    },
+    "kf": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 1: 0.028"
+    },
+    "pyLento": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 4 (Py slow, 1 mm/s): 147.3"
+    },
+    "pyRapido": {
+     "estado": "coincide",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566, tabla 4 (Py fast, 90 mm/s): 156.3"
+    },
+    "srs": {
+     "estado": "calculado",
+     "fuente": "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566: 100·(Py rápido−Py lento)/Py lento, ec. 2 de Mohylyuk et al. 2025, Pharmaceutics 17(12):1566; tabla 4 (Py fast, 90 mm/s) = 6.11"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Mohylyuk et al. 2025, Pharmaceutics 17(12):1566"
+   ]
+  },
+  "pharmacel-101-dfe-pharma": {
+   "grado": "Pharmacel 101",
+   "fila": 69,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "ssaLD",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc",
+    "phie",
+    "comportamiento"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 20; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 25; tabla 1) = 22.5",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d50": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 62.2; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 59; tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 60; tabla 2) = 60.4",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d90": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 137; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 125; tabla 1) = 131",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "span": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 1.89; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (calculado: 1.695; (d90−d10)/d50 con tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 1.7; tabla 2) = 1.762",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ssa": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 1.03; tabla 1 (BET Kr)); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 1.2; tabla 2) = 1.115",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ssaLD": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1 (Sm, calculada de la DTP): 0.08"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Spherical/Fibers»; Jaspers et al. 2022, Int J Pharm X 4:100111, tabla 2: «Fibers»"
+    },
+    "rhoB": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.34; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 0.33; tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 0.35; tabla 2) = 0.34",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "rhoTap": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.5; tabla S1 (suplemento)); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 0.45; tabla 1) = 0.475",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "hr": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 1.45; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 1.37; tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 1.42; tabla 2) = 1.413",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ci": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (calculado: 31.03; 100·(1−1/Hausner) con tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (calculado: 26.67; 100·(ρc−ρa)/ρc con tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (calculado: 29.58; 100·(1−1/Hausner) con tabla 2) = 29.09",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 5.9"
+    },
+    "phie": {
+     "estado": "coincide",
+     "fuente": "Jaspers et al. 2022, Int J Pharm X 4:100111, tabla 2: 44"
+    },
+    "comportamiento": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1: «Plastic deformation» (traducción)"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198",
+    "Janssen et al. 2022, Int J Pharm X 4:100117",
+    "Jaspers et al. 2022, Int J Pharm X 4:100111"
+   ]
+  },
+  "pharmacel-102-dfe-pharma": {
+   "grado": "Pharmacel 102",
+   "fila": 70,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "ssaLD",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc",
+    "phie",
+    "comportamiento"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 29.9; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 36; tabla 1) = 32.95",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d50": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 86.9; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 101; tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 91; tabla 2) = 92.97",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d90": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 200; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 233; tabla 1) = 216.5",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "span": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 1.95; tabla 2); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 1.8; tabla 2) = 1.875",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1 (BET Kr): 1.16",
+     "nota": "Otras fuentes de la fila publican: Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla S1 (suplemento): 1.2"
+    },
+    "ssaLD": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1 (Sm, calculada de la DTP): 0.06"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Spherical/Fibers»; Jaspers et al. 2022, Int J Pharm X 4:100111, tabla 2: «Fibers»"
+    },
+    "rhoB": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 0.33; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 0.36; tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 0.36; tabla 2) = 0.35",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "rhoTap": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (calculado: 0.4587; ρ aparente × Hausner con tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (calculado: 0.4608; ρ aparente × Hausner con tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (calculado: 0.4716; ρ aparente × Hausner con tabla 2) = 0.4637",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "hr": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 1.39; tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (publicado: 1.28; tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 1.31; tabla 2) = 1.327",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ci": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (calculado: 28.06; 100·(1−1/Hausner) con tabla 2); Janssen et al. 2022, Int J Pharm X 4:100117 (calculado: 21.74; 100·(ρc−ρa)/ρc con tabla 1); Jaspers et al. 2022, Int J Pharm X 4:100111 (calculado: 23.66; 100·(1−1/Hausner) con tabla 2) = 24.49",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ffc": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 7; tabla 2); Jaspers et al. 2022, Int J Pharm X 4:100111 (publicado: 7.5; tabla 2) = 7.25",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "phie": {
+     "estado": "coincide",
+     "fuente": "Jaspers et al. 2022, Int J Pharm X 4:100111, tabla 2: 40"
+    },
+    "comportamiento": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2022, Int J Pharm X 4:100117, tabla 1: «Plastic deformation» (traducción)"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198",
+    "Janssen et al. 2022, Int J Pharm X 4:100117",
+    "Jaspers et al. 2022, Int J Pharm X 4:100111"
+   ]
+  },
+  "vivapur-102-jrs-pharma": {
+   "grado": "Vivapur 102",
+   "fila": 71,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "rhoT",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "reposo",
+    "K"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "media",
+     "fuente": "Media de Lura et al. 2020, Int J Pharm X 2:100061 (publicado: 32.2; tabla 1); Wünsch et al. 2019, Pharmaceutics 11(3):121 (publicado: 36; tabla 1); Schomberg et al. 2020, Pharmaceutics 12(3):248 (publicado: 28; tabla 1) = 32.07",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d50": {
+     "estado": "media",
+     "fuente": "Media de Lura et al. 2020, Int J Pharm X 2:100061 (publicado: 125.6; tabla 1); Wünsch et al. 2019, Pharmaceutics 11(3):121 (publicado: 125; tabla 1); Schomberg et al. 2020, Pharmaceutics 12(3):248 (publicado: 110; tabla 1) = 120.2",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "d90": {
+     "estado": "media",
+     "fuente": "Media de Lura et al. 2020, Int J Pharm X 2:100061 (publicado: 263.6; tabla 1); Wünsch et al. 2019, Pharmaceutics 11(3):121 (publicado: 261; tabla 1); Schomberg et al. 2020, Pharmaceutics 12(3):248 (publicado: 243; tabla 1) = 255.9",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "span": {
+     "estado": "media_calculada",
+     "fuente": "Media de Lura et al. 2020, Int J Pharm X 2:100061 (calculado y redondeado: 1.84; (d90−d10)/d50 con tabla 1 (redondeado a 2 decimales)); Wünsch et al. 2019, Pharmaceutics 11(3):121 (calculado: 1.8; (d90−d10)/d50 con tabla 1); Schomberg et al. 2020, Pharmaceutics 12(3):248 (calculado y redondeado: 1.95; (d90−d10)/d50 con tabla 1 (redondeado a 2 decimales)) = 1.863",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "rhoT": {
+     "estado": "media",
+     "fuente": "Media de Wünsch et al. 2019, Pharmaceutics 11(3):121 (publicado: 1.554; tabla 1); Schomberg et al. 2020, Pharmaceutics 12(3):248 (publicado: 1.56; tabla 1) = 1.557",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Schomberg et al. 2020, Pharmaceutics 12(3):248, tabla 1: 0.327"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Schomberg et al. 2020, Pharmaceutics 12(3):248, tabla 1: 0.449"
+    },
+    "hr": {
+     "estado": "media_calculada",
+     "fuente": "Media de Lura et al. 2020, Int J Pharm X 2:100061 (publicado: 1.3; tabla 1 (1 decimal)); Schomberg et al. 2020, Pharmaceutics 12(3):248 (calculado: 1.373; ρ compactada/ρ aparente con tabla 1) = 1.337",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "ci": {
+     "estado": "media_calculada",
+     "fuente": "Media de Lura et al. 2020, Int J Pharm X 2:100061 (calculado y redondeado: 23.1; 100·(1−1/Hausner) con tabla 1 (1 decimal) (redondeado a 1 decimales)); Schomberg et al. 2020, Pharmaceutics 12(3):248 (calculado y redondeado: 27.2; 100·(ρc−ρa)/ρc con tabla 1 (redondeado a 1 decimales)) = 25.15",
+     "avisos": [
+      "D6"
+     ]
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 1: 37.0"
+    },
+    "py": {
+     "estado": "media",
+     "fuente": "Media de Lura et al. 2020, Int J Pharm X 2:100061 (publicado: 52.2; tabla 2 (punzón plano 11,28 mm)); Wünsch et al. 2019, Pharmaceutics 11(3):121 (publicado: 72.6; tabla 5) = 62.4",
+     "avisos": [
+      "D1",
+      "D6"
+     ]
+    },
+    "K": {
+     "estado": "coincide",
+     "fuente": "Wünsch et al. 2019, Pharmaceutics 11(3):121, tabla 2 y 4: 10.22"
+    }
+   },
+   "excluidas": {
+    "py": "Py de Heckel = media de dos ajustes con intervalos de presión distintos (Lura 2020: ciclo a ≈100 MPa, intervalo no publicado; Wünsch 2019: 40–200 MPa). Sin sentido físico como valor único."
+   },
+   "noVerificadas": [
+    "tamMedio"
+   ],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Lura et al. 2020, Int J Pharm X 2:100061",
+    "Schomberg et al. 2020, Pharmaceutics 12(3):248",
+    "Wünsch et al. 2019, Pharmaceutics 11(3):121"
+   ]
+  },
+  "cellactose-80-meggle": {
+   "grado": "Cellactose 80",
+   "fila": 110,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "lod",
+    "rhoT",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "porLecho",
+    "ffc",
+    "reposo",
+    "flujoOrif",
+    "plast130"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 51.39"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 183.41"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 309.2"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486: (d90−d10)/d50 con tabla 2 = 1.406"
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 0.9"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (M, contenido de humedad): 1.44"
+    },
+    "rhoT": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (DP): 1.568"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 0.39"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 0.46"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 1.17"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 14.83"
+    },
+    "porLecho": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (P): 75.2"
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (ff, celda de cizalla FT4): 20",
+     "avisos": [
+      "D8"
+     ]
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (θr): 32.68"
+    },
+    "flujoOrif": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (Fw): 11.41"
+    },
+    "plast130": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 3 (Pl a 130 MPa): 87.57"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Dominik et al. 2021, Pharmaceutics 13(9):1486"
+   ]
+  },
+  "combilac-meggle": {
+   "grado": "CombiLac",
+   "fila": 111,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "lod",
+    "rhoT",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "porLecho",
+    "ffc",
+    "reposo",
+    "flujoOrif",
+    "plast130"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 47.37"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 156.09"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 263.17"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486: (d90−d10)/d50 con tabla 2 = 1.383"
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 1.0"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (M, contenido de humedad): 1.76"
+    },
+    "rhoT": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (DP): 1.558"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 0.47"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 0.52"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 1.1"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 9.08"
+    },
+    "porLecho": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (P): 69.56"
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (ff, celda de cizalla FT4): 47",
+     "avisos": [
+      "D8"
+     ]
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (θr): 33.85"
+    },
+    "flujoOrif": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (Fw): 16.49"
+    },
+    "plast130": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 3 (Pl a 130 MPa): 87.39"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Dominik et al. 2021, Pharmaceutics 13(9):1486"
+   ]
+  },
+  "microcelac-100-meggle": {
+   "grado": "MicroceLac 100",
+   "fila": 112,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "lod",
+    "rhoT",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "porLecho",
+    "ffc",
+    "reposo",
+    "flujoOrif",
+    "plast130"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 42.46"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 153.39"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 269.86"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486: (d90−d10)/d50 con tabla 2 = 1.482"
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 1.0"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (M, contenido de humedad): 1.14"
+    },
+    "rhoT": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (DP): 1.567"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 0.49"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 0.56"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 1.15"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 13.23"
+    },
+    "porLecho": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (P): 68.91"
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (ff, celda de cizalla FT4): 62",
+     "avisos": [
+      "D8"
+     ]
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (θr): 24.66"
+    },
+    "flujoOrif": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (Fw): 7.4"
+    },
+    "plast130": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 3 (Pl a 130 MPa): 87.01"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Dominik et al. 2021, Pharmaceutics 13(9):1486"
+   ]
+  },
+  "starlac-meggle": {
+   "grado": "StarLac",
+   "fila": 113,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "lod",
+    "rhoT",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "porLecho",
+    "ffc",
+    "reposo",
+    "flujoOrif",
+    "plast130"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 26.8"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 146.21"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 266.7"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486: (d90−d10)/d50 con tabla 2 = 1.641"
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 0.7"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (M, contenido de humedad): 1.27"
+    },
+    "rhoT": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (DP): 1.543"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 0.58"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 0.65"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 1.12"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2: 10.41"
+    },
+    "porLecho": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (P): 62.42"
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (ff, celda de cizalla FT4): 27",
+     "avisos": [
+      "D8"
+     ]
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (θr): 26.28"
+    },
+    "flujoOrif": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 2 (Fw): 18.02"
+    },
+    "plast130": {
+     "estado": "coincide",
+     "fuente": "Dominik et al. 2021, Pharmaceutics 13(9):1486, tabla 3 (Pl a 130 MPa): 83.37"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Dominik et al. 2021, Pharmaceutics 13(9):1486"
+   ]
+  },
+  "avicel-hfe-102-fmc": {
+   "grado": "Avicel HFE-102",
+   "fila": 114,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "lod",
+    "rhoT",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "porLecho",
+    "reposo",
+    "flujoOrif",
+    "plast130"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 41.93"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 132.16"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 267.37"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428: (d90−d10)/d50 con tabla 2 = 1.706"
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 0.6"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2 (M, contenido de humedad): 3.28"
+    },
+    "rhoT": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2 (DP): 1.58"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 0.41"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 0.51"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 1.24"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 19.19"
+    },
+    "porLecho": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2 (P): 74.1"
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2 (θr): 30.67"
+    },
+    "flujoOrif": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2 (Fw): 11.2"
+    },
+    "plast130": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 3 (Pl a 130 MPa): 89.68"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Vodáčková et al. 2018, BioMed Res Int 2018:2739428"
+   ]
+  },
+  "avicel-ce-15-fmc": {
+   "grado": "Avicel CE-15",
+   "fila": 116,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "lod",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "plast130"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 21.55"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 99.73"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 221.06"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428: (d90−d10)/d50 con tabla 2 = 2.001"
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 0.5"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2 (M, contenido de humedad): 4.66"
+    },
+    "rhoT": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2 (DP): 1.4",
+     "avisos": [
+      "D2"
+     ]
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 0.5"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 0.62"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 1.24"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 19.46"
+    },
+    "porLecho": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2 (P): 64.3",
+     "avisos": [
+      "D2"
+     ]
+    },
+    "plast130": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 3 (Pl a 130 MPa): 89.67"
+    }
+   },
+   "excluidas": {
+    "rhoT": "La fuente es incoherente: ρ del polvo (tabla 2) frente a ρ picnométrica de los comprimidos (tabla 4) del mismo artículo; la porosidad del lecho depende de ese valor.",
+    "porLecho": "La fuente es incoherente: ρ del polvo (tabla 2) frente a ρ picnométrica de los comprimidos (tabla 4) del mismo artículo; la porosidad del lecho depende de ese valor."
+   },
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Vodáčková et al. 2018, BioMed Res Int 2018:2739428"
+   ]
+  },
+  "avicel-dg-fmc": {
+   "grado": "Avicel DG",
+   "fila": 117,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "ssa",
+    "lod",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "plast130"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 22.55"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 74.38"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 276.8"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428: (d90−d10)/d50 con tabla 2 = 3.418"
+    },
+    "ssa": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 1.2"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2 (M, contenido de humedad): 3.35"
+    },
+    "rhoT": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2 (DP): 2.86",
+     "avisos": [
+      "D2"
+     ]
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 0.38"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 0.5"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 1.33"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2: 24.98"
+    },
+    "porLecho": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 2 (P): 86.7",
+     "avisos": [
+      "D2"
+     ]
+    },
+    "plast130": {
+     "estado": "coincide",
+     "fuente": "Vodáčková et al. 2018, BioMed Res Int 2018:2739428, tabla 3 (Pl a 130 MPa): 89.18"
+    }
+   },
+   "excluidas": {
+    "rhoT": "La fuente es incoherente: ρ del polvo (tabla 2) frente a ρ picnométrica de los comprimidos (tabla 4) del mismo artículo; la porosidad del lecho depende de ese valor.",
+    "porLecho": "La fuente es incoherente: ρ del polvo (tabla 2) frente a ρ picnométrica de los comprimidos (tabla 4) del mismo artículo; la porosidad del lecho depende de ese valor."
+   },
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Vodáčková et al. 2018, BioMed Res Int 2018:2739428"
+   ]
+  },
+  "ludiflash-basf": {
+   "grado": "Ludiflash",
+   "fila": 118,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "hr",
+    "reposo",
+    "py"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 1: 29.0"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 1: 84.4"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 1: 251.5"
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061: (d90−d10)/d50 con tabla 1 = 2.636"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 1 (1 decimal): 1.2",
+     "avisos": [
+      "D5"
+     ]
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061: 100·(1−1/Hausner) con tabla 1 (1 decimal) = 16.67",
+     "avisos": [
+      "D5"
+     ]
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 1: 31.2"
+    },
+    "py": {
+     "estado": "coincide",
+     "fuente": "Lura et al. 2020, Int J Pharm X 2:100061, tabla 2 (punzón plano 11,28 mm): 56.5"
+    }
+   },
+   "excluidas": {
+    "ci": "Precisión aparente: Hausner publicado con un decimal (Lura 2020: 1,3 ± 0,0 o 1,2 ± 0,0); el Carr derivado no tiene la precisión que muestra."
+   },
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Lura et al. 2020, Int J Pharm X 2:100061"
+   ]
+  },
+  "pharmacel-smcc90-dfe-pharma": {
+   "grado": "Pharmacel sMCC90",
+   "fila": 123,
+   "claves": [
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc"
+   ],
+   "detalle": {
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 29.4"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 102"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 233"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.99"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Spherical/Fibers»"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 0.38"
+    },
+    "rhoTap": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: ρ aparente × Hausner con tabla 2 = 0.5016",
+     "avisos": [
+      "D4b"
+     ]
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.32"
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: 100·(1−1/Hausner) con tabla 2 = 24.24"
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 9.0"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198"
+   ]
+  },
+  "nisso-hpc-sl-fp-nippon-soda": {
+   "grado": "NISSO HPC SL-FP",
+   "fila": 146,
+   "claves": [
+    "mw"
+   ],
+   "detalle": {
+    "mw": {
+     "estado": "coincide",
+     "fuente": "Köster et al. 2021, Pharmaceutics 13(2):241, tabla 2 (dato del fabricante, ref. 21): 100000",
+     "avisos": [
+      "D11"
+     ]
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Köster et al. 2021, Pharmaceutics 13(2):241"
+   ]
+  },
+  "nisso-hpc-ssl-nippon-soda": {
+   "grado": "NISSO HPC SSL",
+   "fila": 147,
+   "claves": [
+    "mw"
+   ],
+   "detalle": {
+    "mw": {
+     "estado": "coincide",
+     "fuente": "Köster et al. 2021, Pharmaceutics 13(2):241, tabla 2 (dato del fabricante, ref. 21): 40000",
+     "avisos": [
+      "D11"
+     ]
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Köster et al. 2021, Pharmaceutics 13(2):241"
+   ]
+  },
+  "nisso-hpc-ssl-sfp-nippon-soda": {
+   "grado": "NISSO HPC SSL-SFP",
+   "fila": 148,
+   "claves": [
+    "mw"
+   ],
+   "detalle": {
+    "mw": {
+     "estado": "coincide",
+     "fuente": "Köster et al. 2021, Pharmaceutics 13(2):241, tabla 2 (dato del fabricante, ref. 21): 40000",
+     "avisos": [
+      "D11"
+     ]
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Köster et al. 2021, Pharmaceutics 13(2):241"
+   ]
+  },
+  "primellose-dfe-pharma": {
+   "grado": "Primellose",
+   "fila": 185,
+   "claves": [
+    "uso",
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc",
+    "visc3"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Zarmpi 2020, introducción (rango de uso citado de sus refs. 5–8): 0,5–5 % p/p"
+    },
+    "d10": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 24.4; tabla 2); Zarmpi et al. 2020, AAPS J 22:46 (publicado: 21.8; tabla II, parte II (DTP; datos facilitados por AstraZeneca)) = 23.1",
+     "avisos": [
+      "D6",
+      "D9"
+     ]
+    },
+    "d50": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 54.4; tabla 2); Zarmpi et al. 2020, AAPS J 22:46 (publicado: 52.2; tabla II, parte II (DTP; datos facilitados por AstraZeneca)) = 53.3",
+     "avisos": [
+      "D6",
+      "D9"
+     ]
+    },
+    "d90": {
+     "estado": "media",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 114; tabla 2); Zarmpi et al. 2020, AAPS J 22:46 (publicado: 109.8; tabla II, parte II (DTP; datos facilitados por AstraZeneca)) = 111.9",
+     "avisos": [
+      "D6",
+      "D9"
+     ]
+    },
+    "span": {
+     "estado": "media_calculada",
+     "fuente": "Media de Janssen et al. 2021, Pharmaceutics 13(8):1198 (publicado: 1.65; tabla 2); Zarmpi et al. 2020, AAPS J 22:46 (calculado: 1.686; (d90−d10)/d50 con tabla II, parte II (DTP; datos facilitados por AstraZeneca)) = 1.668",
+     "avisos": [
+      "D6",
+      "D9"
+     ]
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Fibers»"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 0.55"
+    },
+    "rhoTap": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: ρ aparente × Hausner con tabla 2 (redondeado a 3 decimales) = 0.743",
+     "avisos": [
+      "D4b"
+     ]
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.35"
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: 100·(1−1/Hausner) con tabla 2 = 25.93"
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 7.4"
+    },
+    "visc3": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte I (dispersión 3 % p/v, 25 °C, valor a 60 min), CCS(H): 7.6",
+     "avisos": [
+      "D10"
+     ]
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198",
+    "Zarmpi et al. 2020, AAPS J 22:46"
+   ]
+  },
+  "ac-di-sol-fmc": {
+   "grado": "Ac-Di-Sol",
+   "fila": 186,
+   "claves": [
+    "uso",
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "visc3"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Zarmpi 2020, introducción (rango de uso citado de sus refs. 5–8): 0,5–5 % p/p"
+    },
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte II (DTP; datos facilitados por AstraZeneca): 12.8",
+     "avisos": [
+      "D9"
+     ]
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte II (DTP; datos facilitados por AstraZeneca): 31.9",
+     "avisos": [
+      "D9"
+     ]
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte II (DTP; datos facilitados por AstraZeneca): 74.2",
+     "avisos": [
+      "D9"
+     ]
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46: (d90−d10)/d50 con tabla II, parte II (DTP; datos facilitados por AstraZeneca) = 1.925",
+     "avisos": [
+      "D9"
+     ]
+    },
+    "visc3": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte I (dispersión 3 % p/v, 25 °C, valor a 60 min), CCS(L): 7.5",
+     "avisos": [
+      "D10"
+     ]
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Zarmpi et al. 2020, AAPS J 22:46"
+   ]
+  },
+  "primojel-dfe-pharma": {
+   "grado": "Primojel",
+   "fila": 192,
+   "claves": [
+    "uso",
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "morfologia",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "ffc"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, introducción: «typically 2–8% for SSG» (cita sus refs. 5–8)",
+     "nota": "Cita secundaria"
+    },
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 21.1"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 42.3"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 72.6"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.22"
+    },
+    "morfologia": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: «Spherical»"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 0.79"
+    },
+    "rhoTap": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: ρ aparente × Hausner con tabla 2 = 0.9559",
+     "avisos": [
+      "D4b"
+     ]
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 1.21"
+    },
+    "ci": {
+     "estado": "calculado",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198: 100·(1−1/Hausner) con tabla 2 = 17.36"
+    },
+    "ffc": {
+     "estado": "coincide",
+     "fuente": "Janssen et al. 2021, Pharmaceutics 13(8):1198, tabla 2: 12"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Janssen et al. 2021, Pharmaceutics 13(8):1198",
+    "Zarmpi et al. 2020, AAPS J 22:46"
+   ]
+  },
+  "glycolys-roquette": {
+   "grado": "Glycolys",
+   "fila": 193,
+   "claves": [
+    "visc3"
+   ],
+   "detalle": {
+    "visc3": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte I (dispersión 3 % p/v, 25 °C, valor a 60 min): 20.6",
+     "avisos": [
+      "D10"
+     ]
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [
+    "uso",
+    "tamMedio",
+    "lod",
+    "otros"
+   ],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Zarmpi et al. 2020, AAPS J 22:46"
+   ]
+  },
+  "glycolys-lv-roquette": {
+   "grado": "Glycolys LV",
+   "fila": 194,
+   "claves": [
+    "visc3"
+   ],
+   "detalle": {
+    "visc3": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte I (dispersión 3 % p/v, 25 °C, valor a 60 min): 10.6",
+     "avisos": [
+      "D10"
+     ]
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [
+    "uso",
+    "tamMedio",
+    "lod",
+    "otros"
+   ],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Zarmpi et al. 2020, AAPS J 22:46"
+   ]
+  },
+  "explotab-clv-jrs-pharma": {
+   "grado": "Explotab CLV",
+   "fila": 196,
+   "claves": [
+    "uso",
+    "visc3"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Zarmpi 2020, introducción (rango de uso citado de sus refs. 5–8): 2–8 % p/p"
+    },
+    "visc3": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte I (dispersión 3 % p/v, 25 °C, valor a 60 min): 12.7",
+     "avisos": [
+      "D10"
+     ]
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [
+    "otros"
+   ],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Zarmpi et al. 2020, AAPS J 22:46"
+   ]
+  },
+  "kollidon-cl-basf": {
+   "grado": "Kollidon CL",
+   "fila": 208,
+   "claves": [
+    "uso",
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "visc3"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Zarmpi 2020, introducción (rango de uso citado de sus refs. 5–8): 2–5 % p/p"
+    },
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte II (DTP; datos facilitados por AstraZeneca): 15.9",
+     "avisos": [
+      "D9"
+     ]
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte II (DTP; datos facilitados por AstraZeneca): 77.6",
+     "avisos": [
+      "D9"
+     ]
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte II (DTP; datos facilitados por AstraZeneca): 234.3",
+     "avisos": [
+      "D9"
+     ]
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46: (d90−d10)/d50 con tabla II, parte II (DTP; datos facilitados por AstraZeneca) = 2.814",
+     "avisos": [
+      "D9"
+     ]
+    },
+    "visc3": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte I (dispersión 3 % p/v, 25 °C, valor a 60 min), CPV(H): 1.6",
+     "avisos": [
+      "D10"
+     ]
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Zarmpi et al. 2020, AAPS J 22:46"
+   ]
+  },
+  "kollidon-cl-f-basf": {
+   "grado": "Kollidon CL-F",
+   "fila": 209,
+   "claves": [
+    "uso",
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "visc3"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Zarmpi 2020, introducción (rango de uso citado de sus refs. 5–8): 2–5 % p/p"
+    },
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte II (DTP; datos facilitados por AstraZeneca): 12.1",
+     "avisos": [
+      "D9"
+     ]
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte II (DTP; datos facilitados por AstraZeneca): 36.3",
+     "avisos": [
+      "D9"
+     ]
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte II (DTP; datos facilitados por AstraZeneca): 117.4",
+     "avisos": [
+      "D9"
+     ]
+    },
+    "span": {
+     "estado": "calculado",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46: (d90−d10)/d50 con tabla II, parte II (DTP; datos facilitados por AstraZeneca) = 2.901",
+     "avisos": [
+      "D9"
+     ]
+    },
+    "visc3": {
+     "estado": "coincide",
+     "fuente": "Zarmpi et al. 2020, AAPS J 22:46, tabla II, parte I (dispersión 3 % p/v, 25 °C, valor a 60 min), CPV(L): 1.5",
+     "avisos": [
+      "D10"
+     ]
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Zarmpi et al. 2020, AAPS J 22:46"
+   ]
+  },
+  "lubritab-jrs-pharma": {
+   "grado": "Lubritab",
+   "fila": 232,
+   "claves": [
+    "uso",
+    "d50",
+    "ssaLD"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Li y Wu 2014, Lubricants 2:21–43, tabla 4: Sterotex 0,25–1 % (rango recomendado; revisión)",
+     "nota": "Cita secundaria (revisión)"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Puckhaber et al. 2023, Pharm Res 40:2479, tabla I: 92.3"
+    },
+    "ssaLD": {
+     "estado": "coincide",
+     "fuente": "Puckhaber et al. 2023, Pharm Res 40:2479, tabla I (SLD): 0.095"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Li y Wu 2014",
+    "Puckhaber et al. 2023, Pharm Res 40:2479"
+   ]
+  },
+  "ligamed-mf-2-v-peter-greven": {
+   "grado": "Ligamed MF-2-V",
+   "fila": 233,
+   "claves": [
+    "uso",
+    "d50",
+    "ssaLD"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Li y Wu 2014, Lubricants 2:21–43, tabla 4: Metal (Mg, Ca, Na) stearate 0,25–2 % (rango recomendado; revisión)",
+     "nota": "Cita secundaria (revisión)"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Puckhaber et al. 2023, Pharm Res 40:2479, tabla I: 10.2"
+    },
+    "ssaLD": {
+     "estado": "coincide",
+     "fuente": "Puckhaber et al. 2023, Pharm Res 40:2479, tabla I (SLD): 1.092"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Li y Wu 2014",
+    "Puckhaber et al. 2023, Pharm Res 40:2479"
+   ]
+  },
+  "pruv-jrs-pharma": {
+   "grado": "PRUV",
+   "fila": 236,
+   "claves": [
+    "d50",
+    "ssaLD"
+   ],
+   "detalle": {
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Puckhaber et al. 2023, Pharm Res 40:2479, tabla I: 10.9"
+    },
+    "ssaLD": {
+     "estado": "coincide",
+     "fuente": "Puckhaber et al. 2023, Pharm Res 40:2479, tabla I (SLD): 1.151"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [
+    "ssa",
+    "lod",
+    "otros"
+   ],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Puckhaber et al. 2023, Pharm Res 40:2479"
+   ]
+  },
+  "compritol-888-ato-gattefosse": {
+   "grado": "Compritol 888 ATO",
+   "fila": 238,
+   "claves": [
+    "uso",
+    "d50",
+    "ssaLD"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Li y Wu 2014, Lubricants 2:21–43, tabla 4: Glyceryl behenate (Compritol 888) 0,5–3 % (rango recomendado; revisión)",
+     "nota": "Cita secundaria (revisión)"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Puckhaber et al. 2023, Pharm Res 40:2479, tabla I: 55.1"
+    },
+    "ssaLD": {
+     "estado": "coincide",
+     "fuente": "Puckhaber et al. 2023, Pharm Res 40:2479, tabla I (SLD): 0.168"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [
+    "otros"
+   ],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Li y Wu 2014",
+    "Puckhaber et al. 2023, Pharm Res 40:2479"
+   ]
+  },
+  "ligamed-sa-1-v-peter-greven": {
+   "grado": "Ligamed SA-1-V",
+   "fila": 239,
+   "claves": [
+    "uso",
+    "d50",
+    "ssaLD"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Li y Wu 2014, Lubricants 2:21–43, tabla 4: Stearic acid 0,25–2 % (rango recomendado; revisión)",
+     "nota": "Cita secundaria (revisión)"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Puckhaber et al. 2023, Pharm Res 40:2479, tabla I: 53.3"
+    },
+    "ssaLD": {
+     "estado": "coincide",
+     "fuente": "Puckhaber et al. 2023, Pharm Res 40:2479, tabla I (SLD): 0.319"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Li y Wu 2014",
+    "Puckhaber et al. 2023, Pharm Res 40:2479"
+   ]
+  },
+  "hpmc-k100m-anhui-shanhe-anhui-shanhe": {
+   "grado": "HPMC K100M (Anhui Shanhe)",
+   "fila": 257,
+   "claves": [
+    "uso",
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "d32",
+    "finos50",
+    "ssaLD",
+    "lod",
+    "higro",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "reposo",
+    "tFlujo",
+    "visc"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Goldoozian et al. 2021, Pharm Res 38:1297, tabla I: contenido de HPMC 40, >70, 20, 37 y 25 % p/p en 5 comprimidos matriciales comerciales",
+     "nota": "Rango de la clase HPMC (K100M, K15M, K4M y no declarado), no específico del grado ni del fabricante"
+    },
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 42.6"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 99.85"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 186.0"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 1.436"
+    },
+    "d32": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 65.0"
+    },
+    "finos50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%Pf): 15.15"
+    },
+    "ssaLD": {
+     "estado": "calculado",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598: m²/kg ÷ 1000; tabla 1 («BET», m²/kg, derivada de la DTP por difracción láser) = 0.06651"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%HR, pérdida por desecación): 2.99"
+    },
+    "higro": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%H): 10.34"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Da): 0.425"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Dc): 0.617"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IH): 1.452"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IC): 31.1"
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (α): 39.65"
+    },
+    "tFlujo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (t″): 7.08",
+     "avisos": [
+      "D7"
+     ]
+    },
+    "visc": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, nota al pie de la tabla 1 (viscosidad nominal): 100000"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Goldoozian et al. 2021",
+    "Wan et al. 2021, ACS Omega 6(43):28598"
+   ]
+  },
+  "hpmc-k100m-cr-dow-dow-chemical": {
+   "grado": "HPMC K100M CR (Dow)",
+   "fila": 258,
+   "claves": [
+    "uso",
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "d32",
+    "finos50",
+    "ssaLD",
+    "lod",
+    "higro",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "reposo",
+    "tFlujo",
+    "visc"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Goldoozian et al. 2021, Pharm Res 38:1297, tabla I: contenido de HPMC 40, >70, 20, 37 y 25 % p/p en 5 comprimidos matriciales comerciales",
+     "nota": "Rango de la clase HPMC (K100M, K15M, K4M y no declarado), no específico del grado ni del fabricante"
+    },
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 27.0"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 77.6"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 188.0"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 2.075"
+    },
+    "d32": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 44.8"
+    },
+    "finos50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%Pf): 29.95"
+    },
+    "ssaLD": {
+     "estado": "calculado",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598: m²/kg ÷ 1000; tabla 1 («BET», m²/kg, derivada de la DTP por difracción láser) = 0.0964"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%HR, pérdida por desecación): 4.06"
+    },
+    "higro": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%H): 8.52"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Da): 0.279"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Dc): 0.459"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IH): 1.644"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IC): 39.1"
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (α): 46.85"
+    },
+    "tFlujo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (t″): 25.7",
+     "avisos": [
+      "D7"
+     ]
+    },
+    "visc": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, nota al pie de la tabla 1 (viscosidad nominal): 100000"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Goldoozian et al. 2021",
+    "Wan et al. 2021, ACS Omega 6(43):28598"
+   ]
+  },
+  "hpmc-k15m-anhui-shanhe-anhui-shanhe": {
+   "grado": "HPMC K15M (Anhui Shanhe)",
+   "fila": 259,
+   "claves": [
+    "uso",
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "d32",
+    "finos50",
+    "ssaLD",
+    "lod",
+    "higro",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "reposo",
+    "tFlujo",
+    "visc"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Goldoozian et al. 2021, Pharm Res 38:1297, tabla I: contenido de HPMC 40, >70, 20, 37 y 25 % p/p en 5 comprimidos matriciales comerciales",
+     "nota": "Rango de la clase HPMC (K100M, K15M, K4M y no declarado), no específico del grado ni del fabricante"
+    },
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 36.4"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 97.1"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 187.0"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 1.551"
+    },
+    "d32": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 60.7"
+    },
+    "finos50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%Pf): 18.9"
+    },
+    "ssaLD": {
+     "estado": "calculado",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598: m²/kg ÷ 1000; tabla 1 («BET», m²/kg, derivada de la DTP por difracción láser) = 0.0712"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%HR, pérdida por desecación): 3.2"
+    },
+    "higro": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%H): 10.72"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Da): 0.421"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Dc): 0.597"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IH): 1.418"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IC): 29.45"
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (α): 40.0"
+    },
+    "tFlujo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (t″): 7.94",
+     "avisos": [
+      "D7"
+     ]
+    },
+    "visc": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, nota al pie de la tabla 1 (viscosidad nominal): 15000"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Goldoozian et al. 2021",
+    "Wan et al. 2021, ACS Omega 6(43):28598"
+   ]
+  },
+  "hpmc-k15m-dow-dow-chemical": {
+   "grado": "HPMC K15M (Dow)",
+   "fila": 260,
+   "claves": [
+    "uso",
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "d32",
+    "finos50",
+    "ssaLD",
+    "lod",
+    "higro",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "reposo",
+    "tFlujo",
+    "visc"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Goldoozian et al. 2021, Pharm Res 38:1297, tabla I: contenido de HPMC 40, >70, 20, 37 y 25 % p/p en 5 comprimidos matriciales comerciales",
+     "nota": "Rango de la clase HPMC (K100M, K15M, K4M y no declarado), no específico del grado ni del fabricante"
+    },
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 32.35"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 104.5"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 209.0"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 1.686"
+    },
+    "d32": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 59.2"
+    },
+    "finos50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%Pf): 21.45"
+    },
+    "ssaLD": {
+     "estado": "calculado",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598: m²/kg ÷ 1000; tabla 1 («BET», m²/kg, derivada de la DTP por difracción láser) = 0.07295"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%HR, pérdida por desecación): 3.3"
+    },
+    "higro": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%H): 9.76"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Da): 0.301"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Dc): 0.5"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IH): 1.66"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IC): 39.8"
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (α): 46.0"
+    },
+    "tFlujo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (t″): 40.3",
+     "avisos": [
+      "D7"
+     ]
+    },
+    "visc": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, nota al pie de la tabla 1 (viscosidad nominal): 15000"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Goldoozian et al. 2021",
+    "Wan et al. 2021, ACS Omega 6(43):28598"
+   ]
+  },
+  "hpmc-k15m-cr-dow-dow-chemical": {
+   "grado": "HPMC K15M CR (Dow)",
+   "fila": 261,
+   "claves": [
+    "uso",
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "d32",
+    "finos50",
+    "ssaLD",
+    "lod",
+    "higro",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "reposo",
+    "tFlujo",
+    "visc"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Goldoozian et al. 2021, Pharm Res 38:1297, tabla I: contenido de HPMC 40, >70, 20, 37 y 25 % p/p en 5 comprimidos matriciales comerciales",
+     "nota": "Rango de la clase HPMC (K100M, K15M, K4M y no declarado), no específico del grado ni del fabricante"
+    },
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 29.65"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 84.55"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 203.0"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 2.05"
+    },
+    "d32": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 51.3"
+    },
+    "finos50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%Pf): 26.2"
+    },
+    "ssaLD": {
+     "estado": "calculado",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598: m²/kg ÷ 1000; tabla 1 («BET», m²/kg, derivada de la DTP por difracción láser) = 0.08415"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%HR, pérdida por desecación): 4.49"
+    },
+    "higro": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%H): 9.08"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Da): 0.301"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Dc): 0.472"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IH): 1.568"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IC): 36.2"
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (α): 46.65"
+    },
+    "tFlujo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (t″): 21.74",
+     "avisos": [
+      "D7"
+     ]
+    },
+    "visc": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, nota al pie de la tabla 1 (viscosidad nominal): 15000"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Goldoozian et al. 2021",
+    "Wan et al. 2021, ACS Omega 6(43):28598"
+   ]
+  },
+  "hpmc-k4m-anhui-shanhe-anhui-shanhe": {
+   "grado": "HPMC K4M (Anhui Shanhe)",
+   "fila": 262,
+   "claves": [
+    "uso",
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "d32",
+    "finos50",
+    "ssaLD",
+    "lod",
+    "higro",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "reposo",
+    "tFlujo",
+    "visc"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Goldoozian et al. 2021, Pharm Res 38:1297, tabla I: contenido de HPMC 40, >70, 20, 37 y 25 % p/p en 5 comprimidos matriciales comerciales",
+     "nota": "Rango de la clase HPMC (K100M, K15M, K4M y no declarado), no específico del grado ni del fabricante"
+    },
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 43.55"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 93.15"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 179.0"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 1.454"
+    },
+    "d32": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 67.55"
+    },
+    "finos50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%Pf): 14.65"
+    },
+    "ssaLD": {
+     "estado": "calculado",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598: m²/kg ÷ 1000; tabla 1 («BET», m²/kg, derivada de la DTP por difracción láser) = 0.06509"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%HR, pérdida por desecación): 2.78"
+    },
+    "higro": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%H): 12.4"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Da): 0.411"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Dc): 0.589"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IH): 1.434"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IC): 30.25"
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (α): 38.5"
+    },
+    "tFlujo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (t″): 10.14",
+     "avisos": [
+      "D7"
+     ]
+    },
+    "visc": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, nota al pie de la tabla 1 (viscosidad nominal): 4000"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Goldoozian et al. 2021",
+    "Wan et al. 2021, ACS Omega 6(43):28598"
+   ]
+  },
+  "hpmc-k4m-dow-dow-chemical": {
+   "grado": "HPMC K4M (Dow)",
+   "fila": 263,
+   "claves": [
+    "uso",
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "d32",
+    "finos50",
+    "ssaLD",
+    "lod",
+    "higro",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "reposo",
+    "tFlujo",
+    "visc"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Goldoozian et al. 2021, Pharm Res 38:1297, tabla I: contenido de HPMC 40, >70, 20, 37 y 25 % p/p en 5 comprimidos matriciales comerciales",
+     "nota": "Rango de la clase HPMC (K100M, K15M, K4M y no declarado), no específico del grado ni del fabricante"
+    },
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 29.55"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 83.85"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 182.0"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 1.818"
+    },
+    "d32": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 49.65"
+    },
+    "finos50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%Pf): 25.65"
+    },
+    "ssaLD": {
+     "estado": "calculado",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598: m²/kg ÷ 1000; tabla 1 («BET», m²/kg, derivada de la DTP por difracción láser) = 0.08691"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%HR, pérdida por desecación): 4.09"
+    },
+    "higro": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%H): 10.54"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Da): 0.293"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Dc): 0.479"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IH): 1.634"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IC): 38.8"
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (α): 46.65"
+    },
+    "tFlujo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (t″): 45.0",
+     "avisos": [
+      "D7"
+     ]
+    },
+    "visc": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, nota al pie de la tabla 1 (viscosidad nominal): 4000"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Goldoozian et al. 2021",
+    "Wan et al. 2021, ACS Omega 6(43):28598"
+   ]
+  },
+  "hpmc-k4m-cr-dow-dow-chemical": {
+   "grado": "HPMC K4M CR (Dow)",
+   "fila": 264,
+   "claves": [
+    "uso",
+    "d10",
+    "d50",
+    "d90",
+    "span",
+    "d32",
+    "finos50",
+    "ssaLD",
+    "lod",
+    "higro",
+    "rhoB",
+    "rhoTap",
+    "hr",
+    "ci",
+    "reposo",
+    "tFlujo",
+    "visc"
+   ],
+   "detalle": {
+    "uso": {
+     "estado": "coincide",
+     "fuente": "Goldoozian et al. 2021, Pharm Res 38:1297, tabla I: contenido de HPMC 40, >70, 20, 37 y 25 % p/p en 5 comprimidos matriciales comerciales",
+     "nota": "Rango de la clase HPMC (K100M, K15M, K4M y no declarado), no específico del grado ni del fabricante"
+    },
+    "d10": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 27.15"
+    },
+    "d50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 82.75"
+    },
+    "d90": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 179.0"
+    },
+    "span": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 1.829"
+    },
+    "d32": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1: 45.35"
+    },
+    "finos50": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%Pf): 27.15"
+    },
+    "ssaLD": {
+     "estado": "calculado",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598: m²/kg ÷ 1000; tabla 1 («BET», m²/kg, derivada de la DTP por difracción láser) = 0.09521"
+    },
+    "lod": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%HR, pérdida por desecación): 3.76"
+    },
+    "higro": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (%H): 10.12"
+    },
+    "rhoB": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Da): 0.306"
+    },
+    "rhoTap": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (Dc): 0.487"
+    },
+    "hr": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IH): 1.594"
+    },
+    "ci": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (IC): 37.25"
+    },
+    "reposo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (α): 43.65"
+    },
+    "tFlujo": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, tabla 1 (t″): 15.06",
+     "avisos": [
+      "D7"
+     ]
+    },
+    "visc": {
+     "estado": "coincide",
+     "fuente": "Wan et al. 2021, ACS Omega 6(43):28598, nota al pie de la tabla 1 (viscosidad nominal): 4000"
+    }
+   },
+   "excluidas": {},
+   "noVerificadas": [],
+   "fecha": "2026-12-15",
+   "contra": [
+    "Goldoozian et al. 2021",
+    "Wan et al. 2021, ACS Omega 6(43):28598"
+   ]
+  }
+ },
+ "heckelIntervalos": {
+  "di-cafos-a150-chemische-fabrik-budenheim": [
+   {
+    "clave": "py",
+    "Py": 765.4,
+    "sdPy": 1.5,
+    "Pmin": 152,
+    "Pmax": 352,
+    "intervalo": "38–88 % de σmax = 400 MPa",
+    "tipo": "in-die aparente",
+    "ref": "wunsch2019",
+    "fuente": "Tabla 5",
+    "condiciones": "Styl’One Evolution; punzones planos 11,28 mm; σmax 400 MPa; perfil de leva, v máx ≈20 mm/s; matriz prelubricada con MgSt; porosidad in-die aparente con ρ He; n = 6."
+   }
+  ],
+  "lactose-anhydrous-nf-dt-sheffield-bio-science": [
+   {
+    "clave": "py",
+    "Py": 145.6,
+    "sdPy": 0.5,
+    "Pmin": 100,
+    "Pmax": 300,
+    "intervalo": "25–75 % de σmax = 400 MPa",
+    "tipo": "in-die aparente",
+    "ref": "wunsch2019",
+    "fuente": "Tabla 5",
+    "condiciones": "Styl’One Evolution; punzones planos 11,28 mm; σmax 400 MPa; perfil de leva, v máx ≈20 mm/s; matriz prelubricada con MgSt; porosidad in-die aparente con ρ He; n = 6."
+   }
+  ],
+  "vivapur-102-jrs-pharma": [
+   {
+    "clave": "py (componente)",
+    "Py": 72.6,
+    "sdPy": 1.0,
+    "Pmin": 40,
+    "Pmax": 200,
+    "intervalo": "10–50 % de σmax = 400 MPa",
+    "tipo": "in-die aparente",
+    "ref": "wunsch2019",
+    "fuente": "Tabla 5",
+    "condiciones": "Styl’One Evolution; punzones planos 11,28 mm; σmax 400 MPa; perfil de leva, v máx ≈20 mm/s; matriz prelubricada con MgSt; porosidad in-die aparente con ρ He; n = 6."
+   },
+   {
+    "clave": "py (componente)",
+    "Py": 52.2,
+    "sdPy": 4.2,
+    "Pmin": null,
+    "Pmax": null,
+    "intervalo": "parte lineal (R² ≥ 0,99) de un ciclo a ≈100 MPa; no publicado",
+    "tipo": "in-die",
+    "ref": "lura2020",
+    "fuente": "Tabla 2, 11,28 mm",
+    "condiciones": "Styl’One Evolution; punzones planos 11,28 mm; velocidad de máquina 20 %; lubricación externa con MgSt; ciclo a ≈100 MPa; R² ≥ 0,99; n = 6."
+   }
+  ],
+  "galeniq-721-beneo-palatinit": [
+   {
+    "clave": "py",
+    "Py": 57.8,
+    "sdPy": 2.1,
+    "Pmin": null,
+    "Pmax": null,
+    "intervalo": "no publicado (ciclo a ≈100 MPa)",
+    "tipo": "in-die",
+    "ref": "lura2020",
+    "fuente": "Tabla 2, 11,28 mm",
+    "condiciones": "Styl’One Evolution; punzones planos 11,28 mm; velocidad de máquina 20 %; lubricación externa con MgSt; ciclo a ≈100 MPa; R² ≥ 0,99; n = 6."
+   },
+   {
+    "clave": "pyLento",
+    "Py": 108.6,
+    "Pmin": 100,
+    "Pmax": 350,
+    "aproximado": true,
+    "v": "1 mm/s",
+    "tipo": "in-die",
+    "ref": "mohylyuk2025",
+    "fuente": "Tabla 4",
+    "condiciones": "STYL’One Nano; punzones planos Euro B 7 mm; perfil en V (USP <1062>) a 1 y 90 mm/s; ≈200 mg; polvo sin lubricar, matriz lubricada con SSF; parte lineal ≈100–350 MPa; n = 10."
+   },
+   {
+    "clave": "pyRapido",
+    "Py": 123.0,
+    "Pmin": 100,
+    "Pmax": 350,
+    "aproximado": true,
+    "v": "90 mm/s",
+    "tipo": "in-die",
+    "ref": "mohylyuk2025",
+    "fuente": "Tabla 4",
+    "condiciones": "STYL’One Nano; punzones planos Euro B 7 mm; perfil en V (USP <1062>) a 1 y 90 mm/s; ≈200 mg; polvo sin lubricar, matriz lubricada con SSF; parte lineal ≈100–350 MPa; n = 10."
+   }
+  ],
+  "galeniq-720-beneo-palatinit": [
+   {
+    "clave": "pyLento",
+    "Py": 99.5,
+    "Pmin": 100,
+    "Pmax": 350,
+    "aproximado": true,
+    "v": "1 mm/s",
+    "ref": "mohylyuk2025",
+    "fuente": "Tabla 4",
+    "condiciones": "STYL’One Nano; punzones planos Euro B 7 mm; perfil en V (USP <1062>) a 1 y 90 mm/s; ≈200 mg; polvo sin lubricar, matriz lubricada con SSF; parte lineal ≈100–350 MPa; n = 10."
+   },
+   {
+    "clave": "pyRapido",
+    "Py": 119.6,
+    "Pmin": 100,
+    "Pmax": 350,
+    "aproximado": true,
+    "v": "90 mm/s",
+    "ref": "mohylyuk2025",
+    "fuente": "Tabla 4",
+    "condiciones": "STYL’One Nano; punzones planos Euro B 7 mm; perfil en V (USP <1062>) a 1 y 90 mm/s; ≈200 mg; polvo sin lubricar, matriz lubricada con SSF; parte lineal ≈100–350 MPa; n = 10."
+   }
+  ],
+  "pearlitol-200-sd-roquette": [
+   {
+    "clave": "pyLento",
+    "Py": 160.8,
+    "Pmin": 100,
+    "Pmax": 350,
+    "aproximado": true,
+    "v": "1 mm/s",
+    "ref": "mohylyuk2025",
+    "fuente": "Tabla 4",
+    "condiciones": "STYL’One Nano; punzones planos Euro B 7 mm; perfil en V (USP <1062>) a 1 y 90 mm/s; ≈200 mg; polvo sin lubricar, matriz lubricada con SSF; parte lineal ≈100–350 MPa; n = 10."
+   },
+   {
+    "clave": "pyRapido",
+    "Py": 167.5,
+    "Pmin": 100,
+    "Pmax": 350,
+    "aproximado": true,
+    "v": "90 mm/s",
+    "ref": "mohylyuk2025",
+    "fuente": "Tabla 4",
+    "condiciones": "STYL’One Nano; punzones planos Euro B 7 mm; perfil en V (USP <1062>) a 1 y 90 mm/s; ≈200 mg; polvo sin lubricar, matriz lubricada con SSF; parte lineal ≈100–350 MPa; n = 10."
+   }
+  ],
+  "mannogem-xl-opal-sd-spi-pharma": [
+   {
+    "clave": "pyLento",
+    "Py": 147.3,
+    "Pmin": 100,
+    "Pmax": 350,
+    "aproximado": true,
+    "v": "1 mm/s",
+    "ref": "mohylyuk2025",
+    "fuente": "Tabla 4",
+    "condiciones": "STYL’One Nano; punzones planos Euro B 7 mm; perfil en V (USP <1062>) a 1 y 90 mm/s; ≈200 mg; polvo sin lubricar, matriz lubricada con SSF; parte lineal ≈100–350 MPa; n = 10."
+   },
+   {
+    "clave": "pyRapido",
+    "Py": 156.3,
+    "Pmin": 100,
+    "Pmax": 350,
+    "aproximado": true,
+    "v": "90 mm/s",
+    "ref": "mohylyuk2025",
+    "fuente": "Tabla 4",
+    "condiciones": "STYL’One Nano; punzones planos Euro B 7 mm; perfil en V (USP <1062>) a 1 y 90 mm/s; ≈200 mg; polvo sin lubricar, matriz lubricada con SSF; parte lineal ≈100–350 MPa; n = 10."
+   }
+  ],
+  "tablettose-80-meggle": [
+   {
+    "clave": "py",
+    "Py": 120.8,
+    "sdPy": 1.5,
+    "Pmin": null,
+    "Pmax": null,
+    "intervalo": "no publicado (ciclo a ≈100 MPa)",
+    "ref": "lura2020",
+    "fuente": "Tabla 2, 11,28 mm",
+    "condiciones": "Styl’One Evolution; punzones planos 11,28 mm; velocidad de máquina 20 %; lubricación externa con MgSt; ciclo a ≈100 MPa; R² ≥ 0,99; n = 6."
+   }
+  ],
+  "ludiflash-basf": [
+   {
+    "clave": "py",
+    "Py": 56.5,
+    "sdPy": 2.3,
+    "Pmin": null,
+    "Pmax": null,
+    "intervalo": "no publicado (ciclo a ≈100 MPa)",
+    "ref": "lura2020",
+    "fuente": "Tabla 2, 11,28 mm",
+    "condiciones": "Styl’One Evolution; punzones planos 11,28 mm; velocidad de máquina 20 %; lubricación externa con MgSt; ciclo a ≈100 MPa; R² ≥ 0,99; n = 6."
+   }
+  ]
+ }
+}
