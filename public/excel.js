@@ -90,13 +90,13 @@
 
     // Utillaje
     const g = R.g || N.geometria(S.utillaje || {});
-    D.fila([{ t: 'Utillaje', b: true }]);
+    D.fila([{ t: 'Tooling', b: true }]);
     if (g.ok) {
       dato('Forma de la punta', null, g.forma, 'usuario');
-      dato(g.redonda ? 'Diámetro' : 'Eje menor', g.W, 'mm', 'usuario', 'plano del utillaje', 'Ancho_mm');
-      if (!g.redonda) dato('Eje mayor', g.L, 'mm', 'usuario', 'plano del utillaje', 'Largo_mm');
-      dato('Profundidad de copa', g.c, 'mm', 'usuario', 'plano del utillaje', 'Copa_mm');
-      C.fila([{ t: 'Utillaje', b: true }]);
+      dato(g.redonda ? 'Diámetro' : 'Eje menor', g.W, 'mm', 'usuario', 'plano del tooling', 'Ancho_mm');
+      if (!g.redonda) dato('Eje mayor', g.L, 'mm', 'usuario', 'plano del tooling', 'Largo_mm');
+      dato('Profundidad de copa', g.c, 'mm', 'usuario', 'plano del tooling', 'Copa_mm');
+      C.fila([{ t: 'Tooling', b: true }]);
       if (g.forma === 'round') {
         calc('Área de la cara', 'PI()*Ancho_mm^2/4', g.A, 'mm²', 'A = π·D²/4', '', 'Area_mm2');
         calc('Volumen de una copa', 'PI()*Copa_mm*(3*(Ancho_mm/2)^2+Copa_mm^2)/6', g.Vc, 'mm³', 'casquete esférico π·c·(3a²+c²)/6', '', 'Vcopa_mm3');

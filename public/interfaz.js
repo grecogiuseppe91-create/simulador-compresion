@@ -135,7 +135,7 @@
   }
 
   /* ====================== PASOS ====================== */
-  const PASOS = ['Producto', 'Composición', 'CQA de la mezcla', 'Utillaje', 'Proceso y prensa', 'Resultados', 'Riesgos de proceso', 'Informe y referencias'];
+  const PASOS = ['Producto', 'Composición', 'CQA de la mezcla', 'Tooling', 'Proceso y prensa', 'Resultados', 'Riesgos de proceso', 'Informe y referencias'];
 
   function paso1() {
     const op = (val, tit, txt, prop) => h('button', { class: 'opcion' + (S[prop] === val ? ' sel' : ''), onclick: () => { S[prop] = val; if (prop === 'tipo') ajustarCapas(); guardar(); render(); } }, h('b', null, tit), h('span', { class: 'sub' }, txt));
@@ -292,7 +292,7 @@
     let ensayo = null;
     const filasE = tablaNum(c.ensayo).filter(r => r.length >= 4);
     if (filasE.length) {
-      if (!g.ok) ensayo = h('div', { class: 'aviso' }, 'Para analizar los comprimidos defina antes el utillaje en el paso 4.');
+      if (!g.ok) ensayo = h('div', { class: 'aviso' }, 'Para analizar los comprimidos defina antes el tooling en el paso 4.');
       else if (!rhoT) ensayo = h('div', { class: 'aviso' }, 'Falta la densidad verdadera de la mezcla (calculada o medida).');
       else {
         const res = filasE.map(([P, m, t, F, Fej]) => {
@@ -376,7 +376,7 @@
         h('h3', null, 'Recuperación elástica tras la expulsión'),
         campo('ER medida a la presión de trabajo', c.er, '%', v => { c.er = v; }, 'ER = (h fuera − h dentro)/h dentro × 100. Necesaria solo con Heckel en matriz, para pasar al comprimido expulsado.')),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Ensayo de comprimidos (USP <1062>)'),
-        h('p', { class: 'sub' }, 'Datos que se miden directamente. Pegue cuatro columnas por comprimido: presión de compactación (MPa), masa (mg), espesor total (mm) y fuerza de rotura diametral (N). Una quinta columna opcional, la fuerza de eyección registrada por la prensa o el simulador de compactación (N), activa el perfil de eyección y el riesgo de eyección. Con el utillaje del paso 4, el simulador calcula fracción sólida, porosidad y resistencia a la tracción, dibuja los perfiles de USP <1062> y ajusta Heckel fuera de matriz y Ryshkewitch–Duckworth.'),
+        h('p', { class: 'sub' }, 'Datos que se miden directamente. Pegue cuatro columnas por comprimido: presión de compactación (MPa), masa (mg), espesor total (mm) y fuerza de rotura diametral (N). Una quinta columna opcional, la fuerza de eyección registrada por la prensa o el simulador de compactación (N), activa el perfil de eyección y el riesgo de eyección. Con el tooling del paso 4, el simulador calcula fracción sólida, porosidad y resistencia a la tracción, dibuja los perfiles de USP <1062> y ajusta Heckel fuera de matriz y Ryshkewitch–Duckworth.'),
         h('textarea', { placeholder: 'P (MPa)   m (mg)   espesor total (mm)   F rotura (N)   [F eyección (N), opcional] — una fila por comprimido', onchange: e => { c.ensayo = e.target.value; guardar(); render(); } }, c.ensayo || ''),
         ensayo,
         h('details', null, h('summary', null, 'Ya tengo un ajuste de Ryshkewitch–Duckworth propio'),
@@ -422,8 +422,8 @@
         h('p', { class: 'sub' }, 'Se usa en el paso 6 cuando la capa no tiene Heckel propio. Validación publicada: RMSE de porosidad 0,016–0,019 (Corrigan et al., 2024) y de resistencia ≤ 0,29 MPa en mezclas binarias (Valekar y Buckner, 2025). Solo dentro de la presión ensayada en todos los componentes.')];
     }
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Predicción desde los componentes'),
-      h('p', { class: 'sub' }, 'Ensaye cada componente puro con el mismo utillaje (paso 4) a varias presiones y pegue sus datos: presión, masa, espesor y fuerza de rotura. Son medidas directas. El simulador ajusta cada componente y predice la mezcla con reglas publicadas, sin que tenga que ensayar la mezcla.'),
-      !g.ok ? h('div', { class: 'aviso' }, 'Defina antes el utillaje en el paso 4.') : null,
+      h('p', { class: 'sub' }, 'Ensaye cada componente puro con el mismo tooling (paso 4) a varias presiones y pegue sus datos: presión, masa, espesor y fuerza de rotura. Son medidas directas. El simulador ajusta cada componente y predice la mezcla con reglas publicadas, sin que tenga que ensayar la mezcla.'),
+      !g.ok ? h('div', { class: 'aviso' }, 'Defina antes el tooling en el paso 4.') : null,
       bloques, res);
   }
 
@@ -500,10 +500,10 @@
         : h('p', { class: 'vacio-txt' }, 'Falta: ' + g.falta.join(', ') + '.'));
   }
   function paso4() {
-    if (!S.tipo) return [h('h2', null, 'Utillaje'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
-    return [h('h2', null, 'Utillaje'), h('p', { class: 'sub' }, 'Dimensiones nominales de la punta del punzón, tal como figuran en el plano del utillaje.'),
-      editorUtillaje(S.utillaje, S.tipo === 'tit' ? 'Utillaje del comprimido final' : 'Punzón'),
-      S.tipo === 'tit' ? editorUtillaje(S.utillajeNucleo, 'Utillaje del núcleo') : null];
+    if (!S.tipo) return [h('h2', null, 'Tooling'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
+    return [h('h2', null, 'Tooling'), h('p', { class: 'sub' }, 'Dimensiones nominales de la punta del punzón, tal como figuran en el plano del tooling.'),
+      editorUtillaje(S.utillaje, S.tipo === 'tit' ? 'Tooling del comprimido final' : 'Punzón'),
+      S.tipo === 'tit' ? editorUtillaje(S.utillajeNucleo, 'Tooling del núcleo') : null];
   }
 
   function paso5() {
@@ -706,7 +706,7 @@
         const rhoT = x.c.rhoTmedida || N.mezcla(x.ci.comps).rhoT.v;
         const res = ensayoDe(x.c, x.g, rhoT), curv = curvasPrevistas(x.ci, x.g, x.copas) || [];
         const sP = curv.filter(q => q.s != null), dP = curv.filter(q => (q.SFout ?? q.SFin) != null);
-        const sinEns = !x.g.ok ? 'Falta el utillaje (paso 4).' : !pos(rhoT) ? 'Falta la densidad verdadera de la mezcla.' : 'Pegue el ensayo de comprimidos de esta mezcla en el paso 3 (o los ensayos de los componentes puros).';
+        const sinEns = !x.g.ok ? 'Falta el tooling (paso 4).' : !pos(rhoT) ? 'Falta la densidad verdadera de la mezcla.' : 'Pegue el ensayo de comprimidos de esta mezcla en el paso 3 (o los ensayos de los componentes puros).';
         const motivo = res.length ? null : sinEns;
         const sinSigma = res.length && !res.some(r => r.st != null) ? (N.tensionDesdeFuerza(1, x.g, 3, 2).motivo || 'Sin resistencia a la tracción calculable para esta geometría.') : motivo;
         return [partes.length > 1 ? h('h4', null, x.nombre) : null, h('div', { class: 'graficos' },

@@ -16,7 +16,7 @@
   const R = (v, origen, eq, ref) => ({ v, origen, eq: eq || '', ref: ref || [] });
   const VACIO = motivo => ({ v: null, origen: 'vacio', motivo });
 
-  /* ---------------- Geometría del utillaje (relaciones geométricas exactas) ----------------
+  /* ---------------- Geometría del tooling (relaciones geométricas exactas) ----------------
      Formas: round, capsule, oblong, ellipse. La copa es un perfil de arco de círculo de profundidad c.
      Redonda: casquete esférico. Cápsula: casquete + segmento cilíndrico. Óvalo y elipse: integración numérica
      del mismo perfil en función de la distancia al borde. */
@@ -228,7 +228,7 @@
   }
   function fuerzaRotura(sig, g, t, W) {
     if (!pos(sig)) return VACIO('Falta la resistencia a la tracción.');
-    if (!g || !g.ok) return VACIO('Falta la geometría del utillaje.');
+    if (!g || !g.ok) return VACIO('Falta la geometría del tooling.');
     if (g.forma === 'capsule' || g.forma === 'oblong') {
       const k = 2.84 * t / g.W - 0.126 * t / W + 3.15 * W / g.W + 0.01;
       return R(sig * Math.PI * g.W * g.W * k / 10 * 1.5, 'calculado', 'F = σt · π · d² · k / (10 · 2/3), d = anchura (Pitt y Heasley, 2013)', ['pittheasley2013']);
@@ -355,7 +355,7 @@
     const cab = p.cab || {};
     const off = esNum(p.desfase) ? p.desfase : 0;
     if (!v) { o.dwell = VACIO(o.v.motivo); return o; }
-    if (!pos(cab.plano)) { o.dwell = VACIO('Falta el diámetro del plano de la cabeza del punzón (plano del utillaje).'); return o; }
+    if (!pos(cab.plano)) { o.dwell = VACIO('Falta el diámetro del plano de la cabeza del punzón (plano del tooling).'); return o; }
     const arcoPlano = 2 * Rt * Math.asin(Math.min(1, cab.plano / (2 * Rt)));
     const dw = arcoPlano - Math.abs(off);
     o.dwell = dw > 0 ? R(dw / v * 1000, 'calculado', 't = (2·Rt·arcsen[Lp/(2·Rt)] − |δ|) / v', ['neuhaus2007', 'tye2005'])
@@ -415,7 +415,7 @@
     // o: {g, masa, rhoT, modo:'fuerza'|'sf', F (kN), SF, heckel, er, rd, copas (0,1,2), etiqueta}
     const r = { avisos: [] };
     const g = o.g;
-    if (!g || !g.ok) { r.P = VACIO('Falta la geometría del utillaje.'); return r; }
+    if (!g || !g.ok) { r.P = VACIO('Falta la geometría del tooling.'); return r; }
     if (o.modo === 'sf') {
       r.SFin = pos(o.SF) && o.SF < 1 ? R(o.SF, 'usuario', 'Fracción sólida objetivo (dato de diseño)') : VACIO('Falta la fracción sólida objetivo.');
       r.P = r.SFin.v ? heckelP(o.SF, o.heckel) : VACIO('Falta la fracción sólida objetivo.');
@@ -516,8 +516,8 @@
     const rN = pos(cn.rhoTmedida) ? cn.rhoTmedida : mzN.rhoT.v, rC = pos(cc.rhoTmedida) ? cc.rhoTmedida : mzC.rhoT.v;
     const r = {};
     r.mezclaNucleo = mzN; r.mezclaCubierta = mzC;
-    if (!g.ok || !gn.ok) { r.vTotal = VACIO('Falta la geometría del utillaje exterior o del núcleo.'); out.tit = r; return out; }
-    if (gn.W >= g.W || gn.L >= g.L) out.avisos.push('El núcleo debe ser menor que el utillaje exterior en planta.');
+    if (!g.ok || !gn.ok) { r.vTotal = VACIO('Falta la geometría del tooling exterior o del núcleo.'); out.tit = r; return out; }
+    if (gn.W >= g.W || gn.L >= g.L) out.avisos.push('El núcleo debe ser menor que el tooling exterior en planta.');
     // núcleo: volumen a partir de su masa y su fracción sólida (objetivo o de Heckel a su fuerza)
     const capN = capa({ g: gn, masa: cn.masa, rhoT: rN, modo: S.modo, F: S.Fnucleo, SF: cn.SF, heckel: cn.heckel, er: cn.er, rd: cn.rd, copas: 2, pred: cn.pred });
     r.nucleo = capN;
