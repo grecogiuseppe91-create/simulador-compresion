@@ -148,9 +148,9 @@
         op('tri', 'Tricapa', 'Tres mezclas superpuestas.', 'tipo'), op('tit', 'Tablet in tablet', 'Núcleo y cubierta.', 'tipo')),
       h('h3', null, 'Planteamiento del cálculo'),
       h('div', { class: 'opciones' },
-        op('fuerza', 'Conozco la fuerza', 'Introduzco la fuerza de compresión y obtengo fracción sólida, espesor y resistencia.', 'modo'),
-        op('sf', 'Busco una fracción sólida', 'Introduzco la fracción sólida objetivo y obtengo la presión y la fuerza necesarias.', 'modo')),
-      S.tipo === 'tit' ? h('div', { class: 'info' }, 'En el comprimido con núcleo no existe un modelo publicado validado del reparto de presión entre núcleo y cubierta. El simulador calcula el núcleo como un comprimido propio y, para la cubierta, solo el balance de volumen y masa.') : null
+        op('fuerza', 'Fuerza de compresión definida', 'Entrada: fuerza de compresión. Resultado: fracción sólida, espesor y resistencia a la tracción.', 'modo'),
+        op('sf', 'Fracción sólida objetivo', 'Entrada: fracción sólida objetivo. Resultado: presión y fuerza de compresión necesarias.', 'modo')),
+      S.tipo === 'tit' ? h('div', { class: 'info' }, 'En el tablet in tablet no existe un modelo publicado validado del reparto de presión entre núcleo y cubierta. El simulador calcula el núcleo como un comprimido propio y, para la cubierta, solo el balance de volumen y masa.') : null
     ];
   }
 
