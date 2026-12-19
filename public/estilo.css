@@ -189,3 +189,20 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 @media print { .cab { display: none !important; } }
 .cab .marca { padding: 0 1rem 0 1.25rem; }
 .cab h1 { font-size: 1.05rem; }
+
+/* ---------- Ajuste 2026-12-19 22:40: fondo gris luna, cabecera clara, selección fluorescente con volumen ---------- */
+:root { --fondo: #eceef1; --hl-grad: linear-gradient(135deg, #f0ff7a 0%, #dcff3d 45%, #c4f000 100%);
+  --sombra-hl: 0 0 0 1px rgba(142, 166, 0, .35), 0 6px 18px rgba(196, 240, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .7); }
+body { background: var(--fondo); }
+.cab { background: #ffffff; color: var(--texto); border-bottom: 1px solid var(--borde); box-shadow: 0 1px 6px rgba(21, 23, 26, .05); }
+.cab .marca { border-right: 1px solid var(--borde); }
+.cab h1 { color: var(--texto); }
+.cab .proy input { color: var(--texto); }
+.cab .marca::before { box-shadow: 0 0 0 1px rgba(142, 166, 0, .5), 0 0 10px rgba(196, 240, 0, .9); }
+.zoom { border-color: var(--borde-fuerte); color: var(--suave); }
+.zoom button.peq { color: var(--texto); }
+.zoom button.peq:hover { background: rgba(21, 23, 26, .06); }
+.cuerpo { background: linear-gradient(to right, #f7f8f9 calc(17rem - 1px), var(--borde) calc(17rem - 1px), var(--borde) 17rem, transparent 17rem); }
+.pasos li button.act, .opcion.sel, button.prim, .pestanas button.act { background: var(--hl-grad); color: var(--hl-ink); border-color: transparent; box-shadow: var(--sombra-hl); }
+button.prim:hover, .opcion.sel:hover { filter: brightness(1.04) saturate(1.1); box-shadow: 0 0 0 1px rgba(142, 166, 0, .45), 0 8px 24px rgba(196, 240, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .8); }
+.selmat-op:hover, .selmat-op:focus { background: var(--hl-grad); }
