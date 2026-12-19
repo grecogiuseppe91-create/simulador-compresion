@@ -219,3 +219,19 @@ table.analisis td:first-child, table.analisis th:first-child { text-align: left;
 .selmat .selmat-op { display: block; width: 100%; box-shadow: none; border: 0; border-radius: 0; padding: .4rem .75rem; text-align: left; background: transparent; }
 .selmat-nada { padding: .6rem .75rem; color: var(--suave); }
 .selmat-nuevo { white-space: nowrap; }
+
+/* ---------- Acento 2026-12-19 22:42: degradado «aurora» (violeta eléctrico → cian), un único acento saturado sobre neutros ---------- */
+:root {
+  --hl: #6e56ff; --hl-ink: #ffffff; --hl-line: #5b45f0; --hl-suave: #efecff;
+  --hl-grad: linear-gradient(120deg, #7b5cff 0%, #5a6bff 45%, #22c3ff 100%);
+  --sombra-hl: 0 6px 20px rgba(110, 86, 255, .35), 0 2px 6px rgba(34, 195, 255, .25), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+.pasos li button.act .n, .pasos li button.act.hecho .n { background: rgba(255, 255, 255, .95); color: #5b45f0; }
+.opcion.sel::after { background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%235b45f0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat; }
+button.prim:hover, .opcion.sel:hover { filter: brightness(1.06) saturate(1.1); box-shadow: 0 10px 28px rgba(110, 86, 255, .45), 0 3px 8px rgba(34, 195, 255, .3), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.opcion:hover { border-color: rgba(110, 86, 255, .45); }
+button:hover { border-color: rgba(110, 86, 255, .45); }
+.cab .marca::before { background: var(--hl-grad); box-shadow: 0 0 10px rgba(110, 86, 255, .6); }
+.cab .proy input:hover, .cab .proy input:focus { border-bottom-color: #6e56ff; }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid #6e56ff; box-shadow: 0 0 0 4px rgba(110, 86, 255, .18); }
+.selmat-op:hover, .selmat-op:focus { background: var(--hl-suave); color: var(--texto); }
