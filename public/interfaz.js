@@ -154,6 +154,21 @@
   }
 
   let nuevoDesde = null; // callback al guardar un material propio abierto desde la composición
+  /* Denominación del excipiente según la nomenclatura de las farmacopeas: nombre completo, sin siglas mezcladas
+     y sin aclaraciones entre paréntesis (2026-12-19). La hoja de CMA original no se modifica: solo cambia lo que se muestra. */
+  const NOMBRE_OFICIAL = {
+    'MCC silicificada (coprocesada con SiO2 coloidal)': 'Celulosa microcristalina silicificada',
+    'Acetato succinato de hipromelosa (HPMCAS)': 'Acetato succinato de hipromelosa',
+    'Fosfato dicálcico anhidro (CaHPO4)': 'Hidrogenofosfato de calcio anhidro',
+    'Fosfato dicálcico dihidrato (CaHPO4·2H2O)': 'Hidrogenofosfato de calcio dihidrato',
+    'Hipromelosa tipo 2208 (serie K)': 'Hipromelosa 2208',
+    'Lactosa monohidrato modificada (tipo según fuente)': 'Lactosa monohidrato',
+    'Copolímero de injerto PVA-PEG': 'Copolímero de injerto de macrogol y alcohol polivinílico',
+    'Copolímero de injerto PVCap–PVAc–PEG': 'Copolímero de injerto de polivinilcaprolactama, poliacetato de vinilo y macrogol',
+    '80 % poli(acetato de vinilo) + 19 % povidona + 0,8 % SLS + 0,2 % sílice': 'Coprocesado: 80 % poliacetato de vinilo + 19 % povidona + 0,8 % laurilsulfato sódico + 0,2 % sílice coloidal anhidra'
+  };
+  const SIGLAS = [[/\bMCC\b/g, 'celulosa microcristalina'], [/SiO2 coloidal/g, 'sílice coloidal anhidra'], [/HPMC K4M/g, 'hipromelosa 2208'], [/\bSLS\b/g, 'laurilsulfato sódico'], [/copolímero PVA-PEG/g, 'copolímero de injerto de macrogol y alcohol polivinílico'], [/poli\(acetato de vinilo\)/g, 'poliacetato de vinilo'], [/fosfato dicálcico anhidro/g, 'hidrogenofosfato de calcio anhidro']];
+  const nombreOficial = t => { if (!t) return ''; if (NOMBRE_OFICIAL[t]) return NOMBRE_OFICIAL[t]; let r = t; for (const [re, x] of SIGLAS) r = r.replace(re, x); return r.replace(/\s*\([^)]*\)/g, '').trim(); };
   function selectorMaterial(alElegir) {
     /* Desplegable con búsqueda (no usa <datalist>, que algunos navegadores integrados no muestran). */
     const lista = h('div', { class: 'selmat-lista', role: 'listbox', hidden: true });
@@ -255,13 +270,13 @@
     const fl = N.flujo(c.rhoB, c.rhoTap);
     // [nombre, unidad, decimales, predicho, get real, set real]
     const filas = [
-      ['Densidad verdadera', 'g/cm³', 3, pred('rhoT'), () => c.rhoTmedida, v => { c.rhoTmedida = v; }, 'rhoT'],
-      ['Pérdida por desecación (LOD)', '%', 2, pred('lod'), () => c.real.lod, v => { c.real.lod = v; }, 'lod'],
-      ['Agua (Karl Fischer)', '%', 2, pred('kf'), () => c.real.kf, v => { c.real.kf = v; }, 'kf'],
-      ['Superficie específica (BET)', 'm²/g', 3, pred('ssa'), () => c.real.ssa, v => { c.real.ssa = v; }, 'ssa'],
-      ['Superficie específica (difracción láser)', 'm²/g', 3, pred('ssaLD'), () => c.real.ssaLD, v => { c.real.ssaLD = v; }, 'ssaLD'],
-      ['Densidad aparente', 'g/mL', 3, sinRegla, () => c.rhoB, v => { c.rhoB = v; }, 'rhoB'],
-      ['Densidad compactada', 'g/mL', 3, sinRegla, () => c.rhoTap, v => { c.rhoTap = v; }, 'rhoTap']
+      ['Densidad verdadera (g/cm³)', 'g/cm³', 3, pred('rhoT'), () => c.rhoTmedida, v => { c.rhoTmedida = v; }, 'rhoT'],
+      ['Pérdida por desecación (%)', '%', 2, pred('lod'), () => c.real.lod, v => { c.real.lod = v; }, 'lod'],
+      ['Agua por Karl Fischer (%)', '%', 2, pred('kf'), () => c.real.kf, v => { c.real.kf = v; }, 'kf'],
+      ['Superficie específica BET (m²/g)', 'm²/g', 3, pred('ssa'), () => c.real.ssa, v => { c.real.ssa = v; }, 'ssa'],
+      ['Superficie específica por difracción láser (m²/g)', 'm²/g', 3, pred('ssaLD'), () => c.real.ssaLD, v => { c.real.ssaLD = v; }, 'ssaLD'],
+      ['Densidad aparente (g/mL)', 'g/mL', 3, sinRegla, () => c.rhoB, v => { c.rhoB = v; }, 'rhoB'],
+      ['Densidad compactada (g/mL)', 'g/mL', 3, sinRegla, () => c.rhoTap, v => { c.rhoTap = v; }, 'rhoTap']
     ];
     const celdaPred = (r, dec) => r && r.v != null ? h('td', { class: 'v' }, nf(r.v, dec)) : h('td', { class: 'nd', title: r && r.motivo || null }, '—');
     const usado = (r, real, dec) => pos(real) || real === 0 ? h('td', { class: 'v' }, nf(real, dec), ' ', h('span', { class: 'og medido' }, 'Real'))
@@ -269,11 +284,11 @@
     const derivada = (nombre, r, dec, k) => h('tr', null, h('td', { class: 'cma-n', title: k ? DEF_CMA[k] : null }, nombre), h('td', { class: 'nd', title: sinRegla.motivo }, '—'), r && r.v != null ? h('td', { class: 'c-real v-calc' }, typeof r.v === 'string' ? r.v : nf(r.v, dec)) : h('td', { class: 'c-real nd', title: 'Se calcula con las densidades aparente y compactada reales.' }, '—'));
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA de la mezcla'),
       h('table', { class: 'tcqa' },
-        h('colgroup', null, h('col'), h('col', { style: 'width:9rem' }), h('col', { style: 'width:calc(var(--num-w) + 4rem)' })),
+        h('colgroup', null, h('col', { class: 'k-mat' }), h('col', { class: 'k-num' }), h('col', { class: 'k-num' })),
         h('thead', null, h('tr', null, h('th', null, 'CQA'), h('th', { class: 'v', title: 'Calculado a partir de la composición y de los CMA de la base de datos' }, 'Predicho'),
           h('th', { class: 'c-real', title: 'Valor medido en la mezcla. Tiene prioridad sobre el predicho en todos los cálculos.' }, 'Real'))),
         h('tbody', null, filas.map(([n, u, dec, r, get, set, k]) => h('tr', null, h('td', { class: 'cma-n', title: DEF_CMA[k] || null }, n), celdaPred(r, dec),
-          h('td', { class: 'c-real' }, h('input', { class: 'num', inputmode: 'decimal', 'aria-label': n + ' real', value: get() == null ? '' : String(get()).replace('.', ','), onchange: e => { set(lee(e.target.value)); guardar(); render(); } }), h('span', { class: 'u' }, u)),
+          h('td', { class: 'c-real' }, h('input', { class: 'num', inputmode: 'decimal', 'aria-label': n + ' real', value: get() == null ? '' : String(get()).replace('.', ','), onchange: e => { set(lee(e.target.value)); guardar(); render(); } })),
           )),
           derivada('Razón de Hausner (–)', fl.hr, 3, 'hr'), derivada('Índice de Carr (%)', fl.ci, 1, 'ci'), fl.clase ? derivada('Clase de flujo', fl.clase, 0) : null)));
   }
@@ -291,7 +306,7 @@
     const filas = c.comps.map((x, i) => {
       const m = mat(x.id), rt = rhoTde(m);
       return h('tr', null,
-        h('td', { class: 'c-mat' }, m ? [h('b', null, m.grado || m.nombre), h('span', { class: 'c-tipo' }, m.excipiente || '')] : x.id),
+        h('td', { class: 'c-mat' }, m ? [h('b', null, m.grado || m.nombre), h('span', { class: 'c-tipo' }, nombreOficial(m.excipiente))] : x.id),
         h('td', { class: 'c-w' }, h('span', { class: 'c-in' }, h('input', { class: 'num', 'aria-label': 'Fracción en peso', value: x.w == null ? '' : String(x.w).replace('.', ','), onchange: e => { x.w = lee(e.target.value); guardar(); render(); } }))),
         h('td', { class: 'c-mg' }, mgDe(x) == null ? '—' : nf(mgDe(x), 2)),
         multi ? h('td', { class: 'c-mg' }, pctTot(x) == null ? '—' : nf(pctTot(x), 2) + ' %') : null,
@@ -302,7 +317,7 @@
       h('h2', null, 'Composición'),
       h('p', { class: 'sub' }, 'Defina la fórmula de cada capa en % p/p. Hasta que la composición sume 100 % no se calcula ninguna propiedad de la mezcla.'),
       pestanasCapas(),
-      h('div', { class: 'tarjeta comp' },
+      h('div', { class: 'tarjeta comp' }, h('div', { class: 'comp-bloque' },
         selectorMaterial(m => { c.comps.push({ id: m.id, w: null }); guardar(); render(); }),
         c.comps.length ? h('table', { class: 'tcomp' + (multi ? '' : ' mono') },
           h('colgroup', null, h('col', { class: 'k-mat' }), h('col', { class: 'k-num' }), h('col', { class: 'k-num' }), multi ? h('col', { class: 'k-num' }) : null, h('col', { class: 'k-acc' })),
@@ -318,7 +333,7 @@
             multi ? h('td', { class: 'c-mg' }, masaTot && Number.isFinite(c.masa) ? nf(suma * c.masa / masaTot, 2) + ' %' : '—') : null,
             h('td', null))))
           : h('p', { class: 'vacio-txt', style: 'margin:1rem 0 0' }, 'Sin materias primas en esta capa.'),
-        null),
+        null)),
       tarjetaCMA(c)
     ];
   }
@@ -960,7 +975,7 @@
     const filas = [];
     for (const m of lista.slice(0, 400)) {
       filas.push(h('tr', { class: 'mat', onclick: () => { abierto = abierto === m.id ? null : m.id; render(); } },
-        h('td', null, h('b', null, m.grado || m.nombre), h('div', { class: 'sub' }, [m.excipiente || m.clase || '', m.fabricante, m.funcion].filter(Boolean).join(' · '))),
+        h('td', null, h('b', null, m.grado || m.nombre), h('div', { class: 'sub' }, [nombreOficial(m.excipiente) || m.clase || '', m.fabricante, m.funcion].filter(Boolean).join(' · '))),
         COLS_BIB.map(k => h('td', { class: 'v' }, fmt(m.props[k]))),
         h('td', null, m.propio ? badge('medido') : m.verificado ? h('span', { class: 'og calculado' }, 'verificado') : h('span', { class: 'og pendiente' }, 'por verificar'))));
       if (abierto === m.id) {
@@ -1057,7 +1072,7 @@
       (window.extrasCabecera || []).map(f => f())));
     const pasos = h('nav', { class: 'pasos' }, h('ol', null, PASOS.map((t, i) => h('li', null, h('button', { class: (vista === 'pasos' && paso === i + 1 ? 'act' : '') + (hecho(i + 1) ? ' hecho' : ''), onclick: () => { vista = 'pasos'; paso = i + 1; render(); } }, h('span', { class: 'n' }, i + 1), t)))),
       h('div', { class: 'extra' }, h('button', { class: vista === 'analisis' ? 'prim' : '', title: 'Análisis de datos de compresión medidos', onclick: () => { vista = 'analisis'; render(); } }, 'Análisis de datos'),
-        h('button', { class: vista === 'bib' || vista === 'nuevo' ? 'prim' : '', onclick: () => { vista = 'bib'; render(); } }, 'Base de datos de materias primas')));
+        h('button', { class: vista === 'bib' || vista === 'nuevo' ? 'prim' : '', onclick: () => { vista = 'bib'; render(); } , title: 'Base de datos de materias primas' }, 'Base de datos')));
     let cont;
     if (vista === 'analisis') cont = vistaAnalisis();
     else if (vista === 'bib') cont = vistaBiblioteca();
