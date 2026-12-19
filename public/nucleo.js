@@ -439,7 +439,21 @@
       if (r.sigma.aviso) r.avisos.push(r.sigma.aviso);
       return r;
     }
-    if (!o.heckel && o.pred && o.modo === 'sf') r.avisos.push('La predicción desde los componentes solo se aplica con la fuerza conocida.');
+    /* Fracción sólida objetivo con predicción por componentes: se invierte ε_mix(P) por bisección dentro del intervalo
+       de presión ensayado en todos los componentes (sin extrapolar). La fracción sólida objetivo es la del comprimido expulsado. */
+    if (!o.heckel && o.pred && o.modo === 'sf') {
+      const vC = (o.copas || 0) * g.Vc;
+      r.SFin = VACIO('La regla de mezcla se basa en comprimidos expulsados: no da la fracción sólida bajo carga.');
+      r.bandaIn = VACIO(r.SFin.motivo);
+      const inv = presionMezclaParaSF(o.SF, o.pred);
+      r.P = inv.P; r.F = r.P.v ? R(r.P.v * g.A / 1000, 'calculado', 'F = P · A') : VACIO(r.P.motivo);
+      r.SFout = r.P.v ? R(o.SF, 'usuario', 'Fracción sólida objetivo del comprimido expulsado (dato de diseño)') : VACIO(r.P.motivo);
+      if (r.SFout.v && pos(o.masa) && pos(o.rhoT)) { const b = (o.masa / o.rhoT / r.SFout.v - vC) / g.A; r.bandaOut = b > 0 ? R(b, 'calculado', 'h = (m/(ρt·D) − Vcopas)/A') : VACIO('El volumen de la capa no llena las copas.'); }
+      else r.bandaOut = VACIO(r.SFout.motivo || 'Faltan masa o densidad verdadera.');
+      r.sigma = r.P.v ? tsMezclaBinaria(1 - o.SF, o.pred) : VACIO(r.P.motivo);
+      if (r.sigma.aviso) r.avisos.push(r.sigma.aviso);
+      return r;
+    }
     /* Heckel en matriz da la fracción sólida bajo carga; el comprimido expulsado necesita la recuperación elástica medida,
        ER = (h_fuera − h_dentro)/h_dentro × 100 (Zakowiecki et al., 2025). Heckel fuera de matriz (comprimidos expulsados,
        USP <1062>) da directamente la fracción sólida del comprimido. */
@@ -652,6 +666,91 @@
     const eps = vi.reduce((a, v, i) => a + v / sv * ei[i], 0);
     return R(eps, 'calculado', 'ε_mix = Σ δi·εi(P); εi = −ln(P/P0,i)/Ki', ['reynolds2017', 'corrigan2024']);
   }
+  function presionMezclaParaSF(SF, comps) {
+    if (!(pos(SF) && SF < 1)) return { P: VACIO('Falta la fracción sólida objetivo.') };
+    const cs = (comps || []).filter(c => pos(c.w));
+    if (cs.length < 2) return { P: VACIO('La regla de mezcla necesita al menos dos componentes.') };
+    const falta = cs.filter(c => !c.gur || !pos(c.gur.K) || !pos(c.gur.P0) || !pos(c.rhoT)).map(c => c.nombre);
+    if (falta.length) return { P: VACIO('Faltan los ensayos de comprimidos del componente puro (y su densidad verdadera) de: ' + falta.join(', ') + '.') };
+    const a = Math.max(...cs.map(c => c.gur.Pmin)), b = Math.min(...cs.map(c => c.gur.Pmax));
+    if (!(a < b)) return { P: VACIO('Los intervalos de presión ensayados de los componentes no se solapan.') };
+    const eps = P => porosidadMezcla(P, cs).v;
+    const ea = eps(a), eb = eps(b), objetivo = 1 - SF;
+    if (ea == null || eb == null) return { P: VACIO('Con esos ajustes la porosidad de algún componente sale de 0–1 dentro del intervalo común.') };
+    const f = x => x.toFixed(3).replace('.', ',');
+    if (objetivo > ea || objetivo < eb) return { P: VACIO(`La fracción sólida ${f(SF)} no se alcanza dentro de la presión ensayada en todos los componentes (${a.toFixed(0)}–${b.toFixed(0)} MPa: D de ${f(1 - ea)} a ${f(1 - eb)}).`) };
+    const P = bisect(x => eps(x) - objetivo, a, b);
+    return { P: R(P, 'calculado', 'P tal que 1 − ε_mix(P) = D objetivo (bisección; ε_mix de Reynolds et al., 2017)', ['reynolds2017', 'corrigan2024']) };
+  }
+  /* ---------------- Análisis de datos de compresión (modo manual) ----------------
+     Cada fila es un comprimido monocapa hecho con el tooling indicado (dos copas). Entradas medibles:
+     v ('lenta'|'rapida'), F (kN, fuerza máxima), tIn (mm, espesor mínimo en matriz = separación mínima entre las puntas
+     de los punzones), m (mg), tOut (mm, espesor tras la expulsión), Frot (N), Fej (N). Nada se rellena por defecto. */
+  function analisisCompresion(o) {
+    const g = o.g, rhoT = o.rhoT, out = { filas: [], avisos: [] };
+    if (!g || !g.ok) { out.motivo = 'Falta la geometría del tooling.'; return out; }
+    if (!pos(rhoT)) { out.motivo = 'Falta la densidad verdadera.'; return out; }
+    const vol = t => { const W = t - 2 * g.c; return W > 0 ? { W, V: g.A * W + 2 * g.Vc } : null; };
+    (o.filas || []).forEach(f => {
+      const r = { v: f.v };
+      r.P = pos(f.F) ? R(f.F * 1000 / g.A, 'calculado', 'P = F / A') : VACIO('Falta la fuerza.');
+      const vi = pos(f.tIn) ? vol(f.tIn) : null, vo = pos(f.tOut) ? vol(f.tOut) : null;
+      r.SFin = vi && pos(f.m) ? R(f.m / rhoT / vi.V, 'calculado', 'D = m/(ρt·(A·h + 2·Vcopa)), h = t − 2c') : VACIO(!pos(f.m) ? 'Falta la masa.' : 'Falta el espesor mínimo en matriz.');
+      r.SFout = vo && pos(f.m) ? R(f.m / rhoT / vo.V, 'calculado', 'D = m/(ρt·(A·h + 2·Vcopa)), h = t − 2c') : VACIO(!pos(f.m) ? 'Falta la masa.' : 'Falta el espesor del comprimido expulsado.');
+      r.eps = r.SFout.v != null ? R(1 - r.SFout.v, 'calculado', 'ε = 1 − D') : VACIO(r.SFout.motivo);
+      r.ER = pos(f.tIn) && pos(f.tOut) ? R((f.tOut - f.tIn) / f.tIn * 100, 'calculado', 'ER = (t_fuera − t_dentro)/t_dentro × 100', ['zakowiecki2025']) : VACIO('Faltan los espesores en matriz y fuera de matriz.');
+      r.sigma = vo && pos(f.Frot) ? tensionDesdeFuerza(f.Frot, g, f.tOut, vo.W) : VACIO(!pos(f.Frot) ? 'Falta la fuerza de rotura.' : 'Falta el espesor del comprimido expulsado.');
+      r.Pej = vo ? presionEyeccion(f.Fej, g, vo.W) : VACIO('Falta el espesor del comprimido expulsado.');
+      out.filas.push(r);
+    });
+    const heck = v => {
+      const fs = out.filas.filter(r => r.v === v && r.P.v);
+      const enM = fs.filter(r => r.SFin.v != null), fuera = fs.filter(r => r.SFout.v != null);
+      const usa = enM.length >= 3 ? { tipo: 'en matriz', fs: enM, D: r => r.SFin.v } : { tipo: 'fuera de matriz', fs: fuera, D: r => r.SFout.v };
+      const a = ajusteHeckel(usa.fs.map(r => r.P.v), usa.fs.map(usa.D));
+      return a ? Object.assign(a, { tipo: usa.tipo }) : null;
+    };
+    out.heckelLenta = heck('lenta'); out.heckelRapida = heck('rapida');
+    if (out.heckelLenta && out.heckelRapida && out.heckelLenta.tipo !== out.heckelRapida.tipo) out.avisos.push('Los Heckel lento y rápido no son del mismo tipo (en matriz y fuera de matriz): el SRS no es comparable.');
+    out.SRS = out.heckelLenta && out.heckelRapida && out.heckelLenta.tipo === out.heckelRapida.tipo ? srs(out.heckelLenta.Py, out.heckelRapida.Py) : VACIO('Se necesitan al menos 3 comprimidos a velocidad lenta y 3 a velocidad rápida.');
+    const ok = out.filas.filter(r => r.eps.v != null && r.sigma.v != null);
+    out.rd = ajusteRD(ok.map(r => r.eps.v), ok.map(r => r.sigma.v));
+    return out;
+  }
+
+  /* Tiempos a partir de un perfil registrado: columnas t (ms), F (kN) y, opcional, separación entre punzones (mm).
+     Contacto: primer y último registro con F > umbral (umbral = 0 si no se indica; la línea base debe estar a cero).
+     Consolidación: del inicio del contacto a Fmax. Descompresión: de Fmax al fin del contacto.
+     Permanencia (dwell): intervalo en que la separación registrada es la mínima (tolerancia: media resolución del propio
+     registro, menor diferencia no nula entre valores distintos). Definiciones de Muñoz-Ruiz et al. (1992) aplicadas a datos medidos. */
+  function perfilCompresion(filas, umbral) {
+    const d = (filas || []).filter(f => f.length >= 2 && esNum(f[0]) && esNum(f[1])).sort((a, b) => a[0] - b[0]);
+    if (d.length < 5) return { motivo: 'Se necesitan al menos 5 registros (t, F).' };
+    const u = esNum(umbral) ? umbral : 0;
+    const iC = d.findIndex(f => f[1] > u), jC = d.length - 1 - [...d].reverse().findIndex(f => f[1] > u);
+    if (iC < 0) return { motivo: 'Ningún registro supera el umbral de fuerza.' };
+    let iM = iC; for (let i = iC; i <= jC; i++) if (d[i][1] > d[iM][1]) iM = i;
+    const out = {
+      Fmax: R(d[iM][1], 'medido', 'Fuerza máxima registrada'), tFmax: d[iM][0],
+      contacto: R(d[jC][0] - d[iC][0], 'calculado', 'último − primer registro con F > umbral'),
+      consolidacion: R(d[iM][0] - d[iC][0], 'calculado', 't(Fmax) − inicio del contacto', ['munozruiz1992']),
+      descompresion: R(d[jC][0] - d[iM][0], 'calculado', 'fin del contacto − t(Fmax)'),
+      umbral: u, n: d.length, t0: d[iC][0], t1: d[jC][0]
+    };
+    const conS = d.filter(f => f.length >= 3 && esNum(f[2]));
+    if (conS.length >= 5) {
+      const sMin = Math.min(...conS.map(f => f[2]));
+      const vals = [...new Set(conS.map(f => f[2]))].sort((a, b) => a - b);
+      let res = Infinity; for (let i = 1; i < vals.length; i++) res = Math.min(res, vals[i] - vals[i - 1]);
+      if (!Number.isFinite(res)) res = 0;
+      const en = conS.filter(f => f[2] <= sMin + res * 0.5);
+      out.sMin = R(sMin, 'medido', 'Separación mínima registrada entre punzones (espesor mínimo en matriz)');
+      out.dwell = R(en[en.length - 1][0] - en[0][0], 'calculado', `intervalo en que la separación registrada es la mínima (resolución del registro ${res > 0 ? res.toPrecision(3).replace('.', ',') : '—'} mm)`, ['munozruiz1992']);
+      out.tDwell = [en[0][0], en[en.length - 1][0]];
+    } else out.dwell = VACIO('Sin columna de separación entre punzones: el tiempo de permanencia necesita la posición.');
+    out.d = d;
+    return out;
+  }
   function tsMezclaBinaria(eps, comps) {
     // comps: 2 × {nombre, w, rhoT, rd:{s0, b, epsMin, epsMax}, dcpa:bool, d50}
     const cs = (comps || []).filter(c => pos(c.w));
@@ -671,6 +770,6 @@
 
   return {
     geometria, mezcla, flujo, CLASES_FLUJO, heckelSF, heckelP, kawakitaSF, rdSigma, fuerzaRotura, tensionDesdeFuerza,
-    prensa, cinematica, capa, comprimido, regresion, ajusteHeckel, ajusteKawakita, ajusteRD, srs, bisect, ajusteGurnham, porosidadMezcla, tsMezclaBinaria, presionEyeccion, riesgos, tiempos, propsMezcla
+    prensa, cinematica, capa, comprimido, regresion, ajusteHeckel, ajusteKawakita, ajusteRD, srs, bisect, ajusteGurnham, porosidadMezcla, presionMezclaParaSF, analisisCompresion, perfilCompresion, tsMezclaBinaria, presionEyeccion, riesgos, tiempos, propsMezcla
   };
 }));

@@ -206,3 +206,16 @@ body { background: var(--fondo); }
 .pasos li button.act, .opcion.sel, button.prim, .pestanas button.act { background: var(--hl-grad); color: var(--hl-ink); border-color: transparent; box-shadow: var(--sombra-hl); }
 button.prim:hover, .opcion.sel:hover { filter: brightness(1.04) saturate(1.1); box-shadow: 0 0 0 1px rgba(142, 166, 0, .45), 0 8px 24px rgba(196, 240, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .8); }
 .selmat-op:hover, .selmat-op:focus { background: var(--hl-grad); }
+.etq { font-weight: 600; margin: .9rem 0 .35rem; }
+table.analisis td, table.analisis th { text-align: right; font-variant-numeric: tabular-nums; }
+table.analisis td:first-child, table.analisis th:first-child { text-align: left; }
+
+/* Desplegable de materias primas */
+.selmat { display: flex; gap: .75rem; align-items: center; margin: 0 0 .5rem; }
+.selmat-caja { position: relative; flex: 1; max-width: 34rem; }
+.selmat-in { width: 100%; box-sizing: border-box; }
+.selmat .selmat-lista { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; margin: 0; display: block; max-height: 16rem; overflow-y: auto; font-size: .9rem; border-radius: 10px; box-shadow: var(--sombra-2); }
+.selmat .selmat-lista[hidden] { display: none; }
+.selmat .selmat-op { display: block; width: 100%; box-shadow: none; border: 0; border-radius: 0; padding: .4rem .75rem; text-align: left; background: transparent; }
+.selmat-nada { padding: .6rem .75rem; color: var(--suave); }
+.selmat-nuevo { white-space: nowrap; }

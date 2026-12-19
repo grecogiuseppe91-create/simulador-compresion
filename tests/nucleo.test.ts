@@ -129,6 +129,14 @@ describe('predicción de la mezcla desde los componentes puros', () => {
     c[1].gur = gur;
     expect(N.porosidadMezcla(300, c).v).toBeNull();
   });
+  it('fracción sólida objetivo: invierte la regla de mezcla dentro del intervalo ensayado', () => {
+    const gB = { K: 4, P0: 2000, Pmin: 60, Pmax: 250 };
+    const c = [{ nombre: 'A', w: 60, rhoT: 1.5, gur }, { nombre: 'B', w: 40, rhoT: 1.6, gur: gB }];
+    const P = N.presionMezclaParaSF(0.45, c).P;
+    expect(P.v).toBeGreaterThan(60);
+    expect(1 - N.porosidadMezcla(P.v, c).v).toBeCloseTo(0.45, 8);
+    expect(N.presionMezclaParaSF(0.999, c).P.v).toBeNull();
+  });
   const rd = { s0: 10, b: 6, epsMin: 0.05, epsMax: 0.45 };
   it('Valekar y Buckner: σ iguales devuelven σ', () => {
     const c = [{ nombre: 'A', w: 60, rhoT: 1.5, rd }, { nombre: 'B', w: 40, rhoT: 1.6, rd }];
@@ -285,5 +293,33 @@ describe('propiedades exactas de la mezcla', () => {
     expect(f[0].r.v).toBeCloseTo(100 / (60 / 1.5 + 40 / 1.6), 12);
     expect(f[1].r.v).toBeCloseTo(3.2, 12);
     expect(f[2].r.v).toBeNull();
+  });
+});
+
+describe('análisis de datos de compresión (modo manual)', () => {
+  const g = N.geometria({ forma: 'round', D: 10, c: 0 });
+  it('calcula P, D en matriz y fuera, ER, σt y SRS desde datos medidos', () => {
+    const rhoT = 1.5, A = Math.PI * 25;
+    const fila = (v: string, F: number, Py: number) => {
+      const P = F * 1000 / A, D = 1 - Math.exp(-(P / Py + 0.3));
+      const tIn = 300 / rhoT / D / A;
+      return { v, F, tIn, m: 300, tOut: tIn * 1.05, Frot: 100, Fej: 200 };
+    };
+    const filas = [5, 10, 15].map(F => fila('lenta', F, 80)).concat([5, 10, 15].map(F => fila('rapida', F, 100)));
+    const r = N.analisisCompresion({ g, rhoT, filas });
+    expect(r.heckelLenta.Py).toBeCloseTo(80, 6);
+    expect(r.heckelRapida.Py).toBeCloseTo(100, 6);
+    expect(r.SRS.v).toBeCloseTo(25, 6);
+    expect(r.filas[0].ER.v).toBeCloseTo(5, 9);
+    expect(r.filas[0].sigma.v).toBeCloseTo(2 * 100 / (Math.PI * 10 * r.filas[0].P.v ** 0 * (filas[0].tOut)), 9);
+  });
+  it('perfil: contacto, consolidación, descompresión y permanencia', () => {
+    const d = [[0, 0, 5], [1, 0, 4], [2, 1, 3.2], [3, 5, 3.0], [4, 8, 3.0], [5, 7, 3.0], [6, 2, 3.1], [7, 0, 3.5]];
+    const p = N.perfilCompresion(d);
+    expect(p.contacto.v).toBe(4);
+    expect(p.consolidacion.v).toBe(2);
+    expect(p.descompresion.v).toBe(2);
+    expect(p.dwell.v).toBe(2);
+    expect(p.sMin.v).toBe(3);
   });
 });
