@@ -459,3 +459,6 @@ table.tcqa col:nth-child(2), table.tcqa col:nth-child(3) { width: 30% !important
 table.tcqa th.v, table.tcqa td.v, table.tcqa td.nd, table.tcqa th.c-real, table.tcqa td.c-real, table.tcqa td.c-real.v-calc, table.tcqa td.c-real.nd { text-align: center !important; padding-left: .75rem !important; }
 table.tcqa td.c-real input { margin-right: .5rem; }
 table.tcqa td.c-real .u { display: inline-block; width: 3.2rem; text-align: left; }
+/* Campos numéricos más compactos (8 rem): proporción con el texto y las tablas */
+:root { --num-w: 8rem; }
+main select { width: auto !important; min-width: var(--num-w); max-width: 100%; }
