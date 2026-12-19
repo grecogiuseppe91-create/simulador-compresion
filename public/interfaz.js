@@ -140,7 +140,7 @@
     const op = (val, tit, txt, prop) => h('button', { class: 'opcion' + (S[prop] === val ? ' sel' : ''), onclick: () => { S[prop] = val; if (prop === 'tipo') ajustarCapas(); guardar(); render(); } }, h('b', null, tit), h('span', { class: 'sub' }, txt));
     return [
       h('h2', null, 'Producto'),
-      h('p', { class: 'sub' }, 'Elija el tipo de comprimido y cómo quiere plantear el cálculo.'),
+      h('p', { class: 'sub' }, 'Tipo de comprimido y planteamiento del cálculo.'),
       h('h3', null, 'Tipo de comprimido'),
       h('div', { class: 'opciones' },
         op('mono', 'Monocapa', 'Una sola mezcla.', 'tipo'), op('bi', 'Bicapa', 'Dos mezclas superpuestas.', 'tipo'),
@@ -197,7 +197,7 @@
     lod: 'Pérdida de peso al secar en condiciones definidas: agua y otros volátiles (Ph. Eur. 2.2.32 / USP <731>). La humedad actúa como plastificante y modifica flujo, compactabilidad y estabilidad.',
     kf: 'Contenido de agua por valoración de Karl Fischer (Ph. Eur. 2.5.12 / USP <921>). Mide solo agua, a diferencia de la LOD.',
     higro: 'Ganancia de peso por absorción de agua en atmósfera húmeda definida (clasificación de la Ph. Eur. 5.11: 24 h a 25 °C y 80 % HR). Indica sensibilidad a la humedad ambiental durante el proceso.',
-    rhoT: 'Densidad del sólido sin poros, por picnometría de gas (Ph. Eur. 2.2.42 / USP <699>). Imprescindible para calcular fracción sólida y porosidad del comprimido.',
+    rhoT: 'Densidad del sólido sin poros, por picnometría de gas (Ph. Eur. 2.2.42 / USP <699>). Necesaria para calcular fracción sólida y porosidad del comprimido.',
     rhoB: 'Peso por unidad de volumen del polvo vertido sin asentar (Ph. Eur. 2.9.34 / USP <616>). Determina el volumen de llenado de la matriz.',
     rhoTap: 'Peso por unidad de volumen del polvo tras un número normalizado de golpes (Ph. Eur. 2.9.34 / USP <616>). Con la aparente da Hausner y Carr.',
     porLecho: 'Fracción del volumen del lecho de polvo ocupada por aire. Relacionada con el aire que debe expulsarse durante la compresión.',
@@ -278,7 +278,7 @@
           derivada('Razón de Hausner (–)', fl.hr, 3, 'hr'), derivada('Índice de Carr (%)', fl.ci, 1, 'ci'), fl.clase ? derivada('Clase de flujo', fl.clase, 0) : null)));
   }
   function paso2() {
-    if (!S.tipo) return [h('h2', null, 'Composición'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
+    if (!S.tipo) return [h('h2', null, 'Composición'), h('div', { class: 'aviso' }, 'Falta el tipo de comprimido (paso 1).')];
     const c = S.capas[capaAct];
     const mz = N.mezcla(entrada().capas[capaAct].comps);
     const suma = c.comps.reduce((s, x) => s + (x.w || 0), 0);
@@ -292,7 +292,7 @@
       const m = mat(x.id), rt = rhoTde(m);
       return h('tr', null,
         h('td', { class: 'c-mat' }, m ? [h('b', null, m.grado || m.nombre), h('span', { class: 'c-tipo' }, m.excipiente || '')] : x.id),
-        h('td', { class: 'c-w' }, h('span', { class: 'c-in' }, h('input', { class: 'num', 'aria-label': 'Fracción en peso', value: x.w == null ? '' : String(x.w).replace('.', ','), onchange: e => { x.w = lee(e.target.value); guardar(); render(); } }), h('span', { class: 'c-u' }, '%'))),
+        h('td', { class: 'c-w' }, h('span', { class: 'c-in' }, h('input', { class: 'num', 'aria-label': 'Fracción en peso', value: x.w == null ? '' : String(x.w).replace('.', ','), onchange: e => { x.w = lee(e.target.value); guardar(); render(); } }))),
         h('td', { class: 'c-mg' }, mgDe(x) == null ? '—' : nf(mgDe(x), 2)),
         multi ? h('td', { class: 'c-mg' }, pctTot(x) == null ? '—' : nf(pctTot(x), 2) + ' %') : null,
         h('td', { class: 'c-acc' }, h('button', { class: 'quitar', title: 'Quitar de la capa', 'aria-label': 'Quitar', onclick: () => { c.comps.splice(i, 1); guardar(); render(); } }, '×')));
@@ -313,11 +313,12 @@
             h('th', null, ''))),
           h('tbody', null, filas),
           h('tfoot', null, h('tr', null, h('td', null, 'Total'), h('td', { class: 'c-w' }, h('span', { class: 'c-suma' + (okSuma ? ' ok' : ' pend'), title: okSuma ? null : 'La composición debe sumar 100 %' }, nf(suma, 2) + ' %')),
-            h('td', { class: 'c-mg' }, Number.isFinite(c.masa) && c.masa > 0 ? nf(suma * c.masa / 100, 2) : '—'),
+            // El total de mg/dosis es el peso nominal de la capa: se introduce aquí, en su columna.
+            h('td', { class: 'c-mg' }, h('input', { class: 'num', inputmode: 'decimal', placeholder: 'Peso nominal', 'aria-label': S.tipo === 'mono' ? 'Peso nominal del comprimido (mg)' : 'Peso nominal de ' + c.nombre.toLowerCase() + ' (mg)', title: S.tipo === 'mono' ? 'Peso nominal del comprimido (mg)' : 'Peso nominal de ' + c.nombre.toLowerCase() + ' (mg)', value: c.masa == null ? '' : String(c.masa).replace('.', ','), onchange: e => { c.masa = lee(e.target.value); guardar(); render(); } })),
             multi ? h('td', { class: 'c-mg' }, masaTot && Number.isFinite(c.masa) ? nf(suma * c.masa / masaTot, 2) + ' %' : '—') : null,
             h('td', null))))
           : h('p', { class: 'vacio-txt', style: 'margin:1rem 0 0' }, 'Sin materias primas en esta capa.'),
-        h('div', { class: 'comp-masa' }, campo(S.tipo === 'mono' ? 'Peso nominal del comprimido' : 'Peso nominal de ' + c.nombre.toLowerCase(), c.masa, 'mg', v => { c.masa = v; }))),
+        null),
       tarjetaCMA(c)
     ];
   }
@@ -389,7 +390,7 @@
   const tablaNum = txt => String(txt || '').split(/\n/).map(l => l.trim()).filter(Boolean).map(l => l.split(/[\t;]+|\s{1,}/).map(lee)).filter(r => r.every(v => v != null));
 
   function paso3() {
-    if (!S.tipo) return [h('h2', null, 'CQA Mezcla final'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
+    if (!S.tipo) return [h('h2', null, 'CQA Mezcla final'), h('div', { class: 'aviso' }, 'Falta el tipo de comprimido (paso 1).')];
     const c = S.capas[capaAct];
     const unico = c.comps.length === 1 && Math.abs((c.comps[0].w || 0) - 100) < 1e-6 ? mat(c.comps[0].id) : null;
     const libH = unico && unico.heckel && unico.heckel.length ? unico.heckel : null;
@@ -456,36 +457,36 @@
     const hm = c.heckelMed || {};
     return [
       h('h2', null, 'CQA Mezcla final'),
-      h('p', { class: 'sub' }, 'Introduzca solo lo que ha medido. Lo que falte quedará vacío en los resultados, con el motivo.'),
+      h('p', { class: 'sub' }, 'Solo valores medidos.\nLo que falta queda vacío en los resultados, con el motivo.'),
       pestanasCapas(),
       tarjetaCQAMezcla(c),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Compresibilidad (Heckel)'),
         h('div', { class: 'fila' },
           h('label', null, h('input', { type: 'radio', name: 'hf', checked: c.heckelFuente === 'biblioteca', disabled: !libH, onchange: () => { c.heckelFuente = 'biblioteca'; guardar(); render(); } }), ' De la biblioteca'),
-          h('label', null, h('input', { type: 'radio', name: 'hf', checked: c.heckelFuente === 'medido', onchange: () => { c.heckelFuente = 'medido'; guardar(); render(); } }), ' Medido por mí')),
+          h('label', null, h('input', { type: 'radio', name: 'hf', checked: c.heckelFuente === 'medido', onchange: () => { c.heckelFuente = 'medido'; guardar(); render(); } }), ' Medido')),
         !libH ? h('p', { class: 'sub' }, unico ? 'Este material no tiene parámetros de Heckel completos (Py y A) publicados en la biblioteca.' : 'Solo se ofrecen datos de biblioteca cuando la capa es un único material al 100 %. Para una mezcla, los parámetros deben medirse.') : null,
         c.heckelFuente === 'biblioteca' && libH ? [
           h('select', { onchange: e => { c.heckelLib = Number(e.target.value); guardar(); render(); } }, libH.map((e, i) => h('option', { value: i, selected: i === (c.heckelLib || 0) }, `Py = ${nf(e.Py, 1)} MPa, A = ${nf(e.A, 3)} — ${e.fuente}`))),
           h('p', { class: 'sub' }, libH[c.heckelLib || 0].cond, ' ', B.REF[libH[c.heckelLib || 0].ref] ? B.REF[libH[c.heckelLib || 0].ref].cita : (libH[c.heckelLib || 0].refTexto || '')),
-          libH[c.heckelLib || 0].nota ? h('p', { class: 'aviso' }, 'Solo para caracterizar y comparar el material: ', libH[c.heckelLib || 0].nota, ' Sin el intervalo exacto del ajuste, el simulador no predice con estos valores la fracción sólida a otra presión. Para predecir, use un Heckel medido con su intervalo.') : null] : null,
+          libH[c.heckelLib || 0].nota ? h('p', { class: 'aviso' }, 'Solo para caracterizar y comparar el material: ', libH[c.heckelLib || 0].nota, ' Sin el intervalo del ajuste no se predice la fracción sólida a otra presión.\nLa predicción requiere un Heckel medido con su intervalo.') : null] : null,
         c.heckelFuente === 'medido' ? [
           h('label', { class: 'campo' }, h('span', null, 'Tipo de análisis'), h('select', { onchange: e => { hm.tipo = e.target.value; c.heckelMed = hm; guardar(); render(); } },
             h('option', { value: 'in-die', selected: hm.tipo !== 'out-of-die' }, 'En matriz (bajo carga)'), h('option', { value: 'out-of-die', selected: hm.tipo === 'out-of-die' }, 'Fuera de matriz (comprimidos expulsados)')), h('span')),
           campo('Py', hm.Py, 'MPa', v => { hm.Py = v; c.heckelMed = hm; }), campo('A (ordenada)', hm.A, '—', v => { hm.A = v; c.heckelMed = hm; }),
           campo('Presión mínima del ajuste', hm.Pmin, 'MPa', v => { hm.Pmin = v; c.heckelMed = hm; }), campo('Presión máxima del ajuste', hm.Pmax, 'MPa', v => { hm.Pmax = v; c.heckelMed = hm; }, 'Fuera de este intervalo el simulador no calcula.'),
-          h('details', null, h('summary', null, 'Calcular Py y A con mis datos en matriz (P y D)'),
-            h('p', { class: 'sub' }, 'Pegue dos columnas: presión (MPa) y fracción sólida en matriz D. Separadas por tabulador, punto y coma o espacio; coma o punto decimal.'),
+          h('details', null, h('summary', null, 'Cálculo de Py y A con datos en matriz (P y D)'),
+            h('p', { class: 'sub' }, 'Dos columnas: presión (MPa) y fracción sólida en matriz D.\nSeparador: tabulador, punto y coma o espacio.\nDecimal: coma o punto.'),
             h('textarea', { placeholder: 'P (MPa)   D en matriz — una fila por punto', onchange: e => { c.ensayoP = e.target.value; guardar(); render(); } }, c.ensayoP || ''),
             h('div', { class: 'fila' }, 'Intervalo lineal:', h('input', { class: 'num', placeholder: 'P mín', value: c.inPmin || '', onchange: e => { c.inPmin = e.target.value; guardar(); render(); } }), h('input', { class: 'num', placeholder: 'P máx', value: c.inPmax || '', onchange: e => { c.inPmax = e.target.value; guardar(); render(); } }), 'MPa'),
             ajIn)] : null,
         h('h3', null, 'Recuperación elástica tras la expulsión'),
         campo('ER medida a la presión de trabajo', c.er, '%', v => { c.er = v; }, 'ER = (h fuera − h dentro)/h dentro × 100. Necesaria solo con Heckel en matriz, para pasar al comprimido expulsado.')),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Ensayo de comprimidos (USP <1062>)'),
-        h('p', { class: 'sub' }, 'Datos que se miden directamente. Pegue cuatro columnas por comprimido: presión de compactación (MPa), peso individual (mg), espesor total (mm) y fuerza de rotura diametral (N). Una quinta columna opcional, la fuerza de eyección registrada por la comprimidora o el simulador de compactación (N), activa el perfil de eyección y el riesgo de eyección. Con el tooling del paso 4, el simulador calcula fracción sólida, porosidad y resistencia a la tracción, dibuja los perfiles de USP <1062> y ajusta Heckel fuera de matriz y Ryshkewitch–Duckworth.'),
+        h('p', { class: 'sub' }, 'Medidas directas, cuatro columnas por comprimido: presión de compactación (MPa), peso individual (mg), espesor total (mm) y fuerza de rotura diametral (N). Una quinta columna opcional, la fuerza de eyección registrada por la comprimidora o el simulador de compactación (N), activa el perfil de eyección y el riesgo de eyección. Con el tooling del paso 4, el simulador calcula fracción sólida, porosidad y resistencia a la tracción, dibuja los perfiles de USP <1062> y ajusta Heckel fuera de matriz y Ryshkewitch–Duckworth.'),
         h('textarea', { placeholder: 'P (MPa)   m (mg)   espesor total (mm)   F rotura (N)   [F eyección (N), opcional] — una fila por comprimido', onchange: e => { c.ensayo = e.target.value; guardar(); render(); } }, c.ensayo || ''),
         ensayo,
-        h('details', null, h('summary', null, 'Ya tengo un ajuste de Ryshkewitch–Duckworth propio'),
-          h('p', { class: 'sub' }, 'σ0 y b no se miden: salen de ajustar comprimidos medidos. Use esta opción solo si ya tiene ese ajuste, con su intervalo de porosidad.'),
+        h('details', null, h('summary', null, 'Ajuste de Ryshkewitch–Duckworth existente'),
+          h('p', { class: 'sub' }, 'σ0 y b proceden del ajuste de comprimidos medidos.\nSolo con un ajuste existente y su intervalo de porosidad.'),
           campo('σ0', c.rd && c.rd.s0, 'MPa', v => { c.rd = Object.assign({}, c.rd, { s0: v }); }),
           campo('b', c.rd && c.rd.b, '—', v => { c.rd = Object.assign({}, c.rd, { b: v }); }),
           campo('Porosidad mínima del ajuste', c.rd && c.rd.epsMin, '—', v => { c.rd = Object.assign({}, c.rd, { epsMin: v }); }),
@@ -524,10 +525,10 @@
           pts.length ? grafico([{ pts: pts.map(q => [q.P, 1 - q.eps]), tipo: 'linea', nombre: 'Prevista (Reynolds et al., 2017)' }].concat(c.comps.map((x, i) => ({ pts: pts.map(q => [q.P, 1 + Math.log(q.P / pred[i].gur.P0) / pred[i].gur.K]), tipo: 'linea', nombre: pred[i].nombre + ' puro' }))), 'Presión (MPa)', 'Fracción sólida', { titulo: 'Compresibilidad prevista de la mezcla' }) : null,
           sP.length ? grafico([{ pts: sP.map(q => [q.P, q.s]), tipo: 'linea', nombre: 'Prevista (Valekar y Buckner, 2025)' }], 'Presión (MPa)', 'σt (MPa)', { titulo: 'Tabletabilidad prevista de la mezcla', refY: [{ v: B.CRITERIOS.sigmaMin.v, nombre: '1,7 MPa' }] }) : null),
         !sP.length ? h('p', { class: 'vacio-txt' }, s0 && s0.motivo ? s0.motivo : 'La resistencia de la mezcla necesita el ajuste de Ryshkewitch–Duckworth de los dos componentes.') : null,
-        h('p', { class: 'sub' }, 'Se usa en el paso 6 cuando la capa no tiene Heckel propio. Validación publicada: RMSE de porosidad 0,016–0,019 (Corrigan et al., 2024) y de resistencia ≤ 0,29 MPa en mezclas binarias (Valekar y Buckner, 2025). Solo dentro de la presión ensayada en todos los componentes.')];
+        h('p', { class: 'sub' }, 'Aplicada en el paso 6 cuando la capa no tiene Heckel propio. Validación publicada: RMSE de porosidad 0,016–0,019 (Corrigan et al., 2024) y de resistencia ≤ 0,29 MPa en mezclas binarias (Valekar y Buckner, 2025). Solo dentro de la presión ensayada en todos los componentes.')];
     }
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Predicción desde los componentes'),
-      h('p', { class: 'sub' }, 'Ensaye cada componente puro con el mismo tooling (paso 4) a varias presiones y pegue sus datos: presión, peso individual, espesor y fuerza de rotura. Son medidas directas. El simulador ajusta cada componente y predice la mezcla con reglas publicadas, sin que tenga que ensayar la mezcla.'),
+      h('p', { class: 'sub' }, 'Ensayo de cada componente puro con el mismo tooling (paso 4) a varias presiones.\nDatos: presión, peso individual, espesor y fuerza de rotura.\nCada componente se ajusta y la mezcla se predice con reglas publicadas, sin ensayar la mezcla.'),
       !g.ok ? h('div', { class: 'aviso' }, 'Defina antes el tooling en el paso 4.') : null,
       bloques, res);
   }
@@ -605,7 +606,7 @@
         : h('p', { class: 'vacio-txt' }, 'Falta: ' + g.falta.join(', ') + '.'));
   }
   function paso4() {
-    if (!S.tipo) return [h('h2', null, 'Tooling'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
+    if (!S.tipo) return [h('h2', null, 'Tooling'), h('div', { class: 'aviso' }, 'Falta el tipo de comprimido (paso 1).')];
     return [h('h2', null, 'Tooling'), h('p', { class: 'sub' }, 'Dimensiones nominales de la punta del punzón, tal como figuran en el plano del tooling.'),
       editorUtillaje(S.utillaje, S.tipo === 'tit' ? 'Tooling del comprimido final' : 'Punzón'),
       S.tipo === 'tit' ? editorUtillaje(S.utillajeNucleo, 'Tooling del núcleo') : null];
@@ -642,7 +643,7 @@
       if (!out.Hd) out.motivoHd = !pos(c0.rhoB) ? 'Falta la densidad aparente medida de la mezcla (paso 3).' : 'Falta el peso nominal de la capa (paso 2).';
       if (!out.Ht) out.motivoHt = (cap.bandaIn && cap.bandaIn.motivo) || 'Falta la altura del comprimido (paso 6).';
     } else if (S.tipo === 'bi' || S.tipo === 'tri') {
-      out.motivoHd = out.motivoHt = 'En la compresión final de un multicapa la columna de polvo incluye capas ya precomprimidas: use los ajustes de la comprimidora.';
+      out.motivoHd = out.motivoHt = 'En la compresión final de un multicapa la columna de polvo incluye capas ya precomprimidas: se aplican los ajustes de la comprimidora.';
     }
     if (pos(p.HdAjuste)) { out.Hd = p.HdAjuste; out.eqHd = 'ajuste de dosificación de la comprimidora'; }
     if (pos(p.HtAjuste)) { out.Ht = p.HtAjuste; out.eqHt = 'ajuste de espesor de la comprimidora'; }
@@ -811,7 +812,7 @@
         const rhoT = x.c.rhoTmedida || N.mezcla(x.ci.comps).rhoT.v;
         const res = ensayoDe(x.c, x.g, rhoT), curv = curvasPrevistas(x.ci, x.g, x.copas) || [];
         const sP = curv.filter(q => q.s != null), dP = curv.filter(q => (q.SFout ?? q.SFin) != null);
-        const sinEns = !x.g.ok ? 'Falta el tooling (paso 4).' : !pos(rhoT) ? 'Falta la densidad verdadera de la mezcla.' : 'Pegue el ensayo de comprimidos de esta mezcla en el paso 3 (o los ensayos de los componentes puros).';
+        const sinEns = !x.g.ok ? 'Falta el tooling (paso 4).' : !pos(rhoT) ? 'Falta la densidad verdadera de la mezcla.' : 'Falta el ensayo de comprimidos de esta mezcla (paso 3) o de sus componentes puros.';
         const motivo = res.length ? null : sinEns;
         const sinSigma = res.length && !res.some(r => r.st != null) ? (N.tensionDesdeFuerza(1, x.g, 3, 2).motivo || 'Sin resistencia a la tracción calculable para esta geometría.') : motivo;
         return [partes.length > 1 ? h('h4', null, x.nombre) : null, h('div', { class: 'graficos' },
@@ -862,7 +863,7 @@
     if (window.guardarArchivoEscritorioBinario) { window.guardarArchivoEscritorioBinario(nombre, bytes); return; }
     const a = h('a', { href: URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), download: nombre });
     document.body.append(a); a.click(); a.remove();
-    const caja = h('div', { class: 'info' }, 'Libro Excel generado. Si la descarga no empezó (la versión web puede bloquearla), use la app de escritorio.', ' ', h('button', { onclick: () => caja.remove() }, 'Cerrar'));
+    const caja = h('div', { class: 'info' }, 'Libro Excel generado. Si la descarga no empieza (la versión web puede bloquearla): app de escritorio.', ' ', h('button', { onclick: () => caja.remove() }, 'Cerrar'));
     document.querySelector('.principal').prepend(caja);
   }
 
@@ -884,7 +885,7 @@
     };
     return [h('h2', null, 'Informe y referencias'),
       h('div', { class: 'tarjeta fila' },
-        window.guardarArchivoEscritorio || window.top === window ? h('button', { class: 'prim', onclick: () => window.print() }, 'Imprimir o guardar en PDF') : h('p', { class: 'sub' }, 'Para imprimir o guardar en PDF, abra la app de escritorio o use la impresión del navegador.'),
+        window.guardarArchivoEscritorio || window.top === window ? h('button', { class: 'prim', onclick: () => window.print() }, 'Imprimir o guardar en PDF') : h('p', { class: 'sub' }, 'Impresión o PDF: app de escritorio o impresión del navegador.'),
         h('button', { class: 'prim', onclick: () => descargarExcel() }, 'Libro Excel con fórmulas vivas'),
         h('button', { onclick: () => descargar((S.nombre || 'proyecto') + '.simcomp.json', 'application/json', JSON.stringify({ proyecto: S, propios }, null, 2)) }, 'Guardar proyecto (JSON)'),
         h('label', { class: 'btn' }, 'Abrir proyecto…', h('input', { type: 'file', accept: '.json', style: 'display:none', onchange: e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { const d = JSON.parse(t); S = d.proyecto || d; if (d.propios) { propios = d.propios; guardarPropios(); } guardar(); paso = 1; render(); }); } })),
@@ -934,10 +935,10 @@
         grafico([{ nombre: 'F', tipo: 'linea', pts: pf.d.map(f => [f[0], f[1]]) }], 't (ms)', 'F (kN)', { titulo: 'Fuerza frente al tiempo', refX: [{ v: pf.t0, nombre: 'inicio' }, { v: pf.tFmax, nombre: 'Fmax' }, { v: pf.t1, nombre: 'fin' }] }),
         pf.sMin ? grafico([{ nombre: 'Separación', tipo: 'linea', pts: pf.d.filter(f => f.length >= 3 && f[2] != null).map(f => [f[0], f[2]]) }], 't (ms)', 'Separación entre punzones (mm)', { titulo: 'Separación frente al tiempo', refX: pf.tDwell ? [{ v: pf.tDwell[0], nombre: '' }, { v: pf.tDwell[1], nombre: 'dwell' }] : [] }) : null)]) : null;
     return [h('h2', null, 'Análisis de datos de compresión'),
-      h('p', { class: 'sub' }, 'Introduzca solo lo que se mide en la comprimidora o el simulador de compactación. El resto se calcula con el tooling del paso Tooling y la densidad verdadera.'),
+      h('p', { class: 'sub' }, 'Solo valores medidos en la comprimidora o el simulador de compactación.\nEl resto se calcula con el tooling y la densidad verdadera.'),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Referencias del cálculo'),
         tablaR([filaR('Tooling', g.ok ? { v: (g.forma || '') + ' · A = ' + nf(g.A, 2) + ' mm² · copa ' + nf(g.c, 3) + ' mm', origen: 'calculado', eq: 'Geometría del paso Tooling' } : { v: null, origen: 'vacio', motivo: 'Defina el tooling en el paso Tooling.' }),
-          filaR('Densidad verdadera de la mezcla', rhoMz ? { v: rhoMz, origen: 'calculado', eq: '1/ρ = Σ wi/ρi (composición de la capa 1)' } : { v: null, origen: 'vacio', motivo: 'Sin composición completa: introduzca la densidad verdadera medida.' }, 'g/cm³', 4)]),
+          filaR('Densidad verdadera de la mezcla', rhoMz ? { v: rhoMz, origen: 'calculado', eq: '1/ρ = Σ wi/ρi (composición de la capa 1)' } : { v: null, origen: 'vacio', motivo: 'Sin composición completa: falta la densidad verdadera medida.' }, 'g/cm³', 4)]),
         campo('Densidad verdadera medida (opcional)', A.rhoT, 'g/cm³', v => { A.rhoT = v; }, 'Si se indica, sustituye a la calculada por la composición.')),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Comprimidos'),
         h('div', { class: 'etq' }, 'Velocidad lenta'), area(A.lenta, 'lenta', ph),
@@ -948,7 +949,7 @@
         (R.avisos || []).map(t => h('div', { class: 'aviso' }, t)), graf),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Perfil de compresión registrado'),
         area(A.perfil, 'perfil', 't (ms)   F (kN)   [separación entre punzones (mm)] — una fila por registro'),
-        campo('Umbral de fuerza para el contacto (opcional)', A.umbral, 'kN', v => { A.umbral = v; }, 'Sin valor se usa F > 0: la línea base del registro debe estar a cero.'),
+        campo('Umbral de fuerza para el contacto (opcional)', A.umbral, 'kN', v => { A.umbral = v; }, 'Sin valor: umbral F > 0.\nLa línea base del registro debe estar a cero.'),
         perf)];
   }
 
@@ -976,7 +977,7 @@
       }
     }
     return [h('h2', null, 'Biblioteca de materiales'),
-      h('p', { class: 'sub' }, `${B.MATERIALES.length} grados de excipientes de su hoja de CMAs (${B.ORIGEN}), más ${propios.length} materiales propios. Pulse una fila para ver todas sus propiedades y fuentes.`),
+      h('p', { class: 'sub' }, `${B.MATERIALES.length} grados de excipientes de su hoja de CMAs (${B.ORIGEN}), más ${propios.length} materiales propios. Al pulsar una fila se muestran todas sus propiedades y fuentes.`),
       h('div', { class: 'bib-filtros' }, h('input', { placeholder: 'Buscar por grado, excipiente, función o fabricante…', value: filtroBib, oninput: e => { filtroBib = e.target.value; render(); setTimeout(() => { const i = $('.bib-filtros input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); } }),
         h('button', { class: 'prim', onclick: () => { vista = 'nuevo'; render(); } }, 'Añadir material propio (excipiente o API)')),
       lista.length > 400 ? h('p', { class: 'sub' }, `Se muestran 400 de ${lista.length}; afine la búsqueda.`) : null,
@@ -986,7 +987,7 @@
     const f = { clase: 'api' };
     const c = (etq, k, u) => h('label', { class: 'campo' }, h('span', null, etq), h('input', { class: k === 'nombre' || k === 'fuente' || k === 'lote' || k === 'autor' ? '' : 'num', onchange: e => { f[k] = e.target.value; } }), h('span', { class: 'u' }, u || ''));
     return [h('h2', null, 'Material propio'),
-      h('p', { class: 'sub' }, 'Introduzca solo valores medidos por usted o publicados. Indique siempre la fuente (cuaderno de laboratorio, informe, artículo).'),
+      h('p', { class: 'sub' }, 'Solo valores medidos o publicados.\nCon su fuente: cuaderno de laboratorio, informe o artículo.'),
       h('div', { class: 'tarjeta' },
         h('label', { class: 'campo' }, h('span', null, 'Clase'), h('select', { onchange: e => { f.clase = e.target.value; } }, h('option', { value: 'api' }, 'Principio activo'), h('option', { value: 'excipiente' }, 'Excipiente')), h('span')),
         c('Nombre', 'nombre'), c('Lote', 'lote'), c('Fuente del dato', 'fuente'), c('Autor de la medida', 'autor'),
@@ -1015,6 +1016,26 @@
     return false;
   }
   /* Sin descripciones ni subtítulos a la vista: su texto pasa a viñeta emergente (title) del elemento al que acompaña. */
+  /* Viñeta emergente propia: estrecha (máx. 20 rem) y en varias líneas. La viñeta nativa del navegador no permite fijar el ancho. */
+  (function vinetas() {
+    const v = document.createElement('div'); v.className = 'vineta'; v.setAttribute('role', 'tooltip');
+    const monta = () => { if (!v.isConnected && document.body) document.body.appendChild(v); };
+    if (document.body) monta(); else document.addEventListener('DOMContentLoaded', monta);
+    let act = null;
+    const coloca = e => { const m = 14, r = v.getBoundingClientRect(); let x = e.clientX + m, y = e.clientY + m;
+      if (x + r.width > innerWidth - 8) x = e.clientX - r.width - m; if (y + r.height > innerHeight - 8) y = e.clientY - r.height - m;
+      v.style.left = Math.max(8, x) + 'px'; v.style.top = Math.max(8, y) + 'px'; };
+    document.addEventListener('mouseover', e => {
+      const el = e.target.closest && e.target.closest('[title], [data-tip]');
+      if (!el) return;
+      if (el.hasAttribute('title')) { el.dataset.tip = el.getAttribute('title'); el.removeAttribute('title'); }
+      if (!el.dataset.tip) return;
+      monta(); act = el; v.textContent = el.dataset.tip; v.classList.add('vis'); coloca(e);
+    });
+    document.addEventListener('mousemove', e => { if (act) coloca(e); });
+    document.addEventListener('mouseout', e => { if (act && (!e.relatedTarget || !act.contains(e.relatedTarget))) { act = null; v.classList.remove('vis'); } });
+    document.addEventListener('scroll', () => { act = null; v.classList.remove('vis'); }, true);
+  })();
   function aViñetas(root) {
     if (!root) return;
     const añade = (el, txt) => { if (el && txt) el.title = el.title ? el.title + '\n' + txt : txt; };

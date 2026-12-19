@@ -462,3 +462,29 @@ table.tcqa td.c-real .u { display: inline-block; width: 3.2rem; text-align: left
 /* Campos numéricos más compactos (8 rem): proporción con el texto y las tablas */
 :root { --num-w: 8rem; }
 main select { width: auto !important; min-width: var(--num-w); max-width: 100%; }
+/* Viñeta emergente: estrecha, varias líneas, misma paleta */
+.vineta { position: fixed; z-index: 1000; max-width: 20rem; padding: .55rem .75rem; background: #3b4047; color: #f4f5f6; border-radius: 6px; font-size: var(--t4); line-height: 1.45; white-space: pre-line; box-shadow: 0 3px 8px -2px rgba(18, 20, 23, .35); pointer-events: none; opacity: 0; transition: opacity .08s; }
+.vineta.vis { opacity: 1; }
+/* Composición: todas las cifras alineadas a la derecha en su columna (comas decimales alineadas);
+   campos, total y encabezados con el mismo borde derecho. El peso nominal es el total de la columna mg/dosis. */
+table.tcomp th.c-w, table.tcomp td.c-w, table.tcomp th.c-mg, table.tcomp td.c-mg { text-align: right !important; padding-left: .5rem !important; padding-right: 1rem !important; }
+table.tcomp td.c-w .c-in { display: inline-block; }
+table.tcomp td input.num { width: var(--num-w) !important; text-align: right; display: inline-block; }
+table.tcomp td.c-mg, table.tcomp td.c-w { font-variant-numeric: tabular-nums; }
+table.tcomp .c-suma { display: inline-flex !important; align-items: center; justify-content: flex-end; width: var(--num-w); height: var(--ctl-h); box-sizing: border-box; padding: 0 .75rem !important; margin: 0 !important; border-radius: 6px; }
+table.tcomp td.c-mg { padding-right: 1rem !important; }
+table.tcomp tbody td.c-mg, table.tcomp tfoot td.c-mg:not(:has(input)) { padding-right: calc(1rem + .75rem) !important; }
+/* Sin subrayados de ningún tipo */
+*, td.cma-n[title], [data-tip] { text-decoration: none !important; }
+td.cma-n, [data-tip] { cursor: default !important; }
+/* Controles más bajos y filas compactas (2026-12-19 23:18) */
+:root { --ctl-h: 2rem; }
+main input, main select { padding-left: .6rem !important; padding-right: .6rem !important; }
+table.tcomp td, table.tcqa td, table.tcomp th, table.tcqa th { padding-top: .3rem !important; padding-bottom: .3rem !important; }
+table.tcomp .c-suma { height: var(--ctl-h); }
+main input[type=radio], main input[type=checkbox] { height: auto !important; min-height: 0 !important; width: auto !important; display: inline-block !important; padding: 0 !important; margin: 0 .4rem 0 0; vertical-align: middle; box-shadow: none !important; }
+main .fila label { display: inline-flex; align-items: center; margin-right: 1.5rem; }
+table.tcomp tbody td.c-mg, table.tcomp tfoot td.c-mg:not(:has(input)) { padding-right: calc(1rem + .6rem + 1px) !important; }
+/* Sin líneas verticales decorativas: avisos sin borde lateral */
+.aviso, div.aviso, .info { border-left: 0 !important; border: 0 !important; box-shadow: inset 0 0 0 1px #dfe2e6 !important; background: #f6f7f8 !important; }
+.tarjeta h3 { background: transparent !important; }
