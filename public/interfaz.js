@@ -135,7 +135,7 @@
   }
 
   /* ====================== PASOS ====================== */
-  const PASOS = ['Producto', 'Composición', 'Datos medidos', 'Utillaje', 'Proceso y prensa', 'Resultados', 'Riesgos de proceso', 'Informe y referencias'];
+  const PASOS = ['Producto', 'Composición', 'CQA de la mezcla', 'Utillaje', 'Proceso y prensa', 'Resultados', 'Riesgos de proceso', 'Informe y referencias'];
 
   function paso1() {
     const op = (val, tit, txt, prop) => h('button', { class: 'opcion' + (S[prop] === val ? ' sel' : ''), onclick: () => { S[prop] = val; if (prop === 'tipo') ajustarCapas(); guardar(); render(); } }, h('b', null, tit), h('span', { class: 'sub' }, txt));
@@ -169,15 +169,15 @@
   /* Propiedades de la mezcla: exactas por composición; CMAs de cada componente con su fuente; uso habitual. */
   const CMAS_TABLA = ['rhoT', 'rhoB', 'rhoTap', 'ci', 'hr', 'd50', 'lod', 'ssa', 'py', 'srs', 'ffc', 'reposo'];
   function tarjetaMezcla(c, mz, suma) {
-    if (Math.abs(suma - 100) > 0.01 || !c.comps.length) return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Propiedades de la mezcla'), h('p', { class: 'vacio-txt' }, 'Se calculan cuando la composición suma 100 %.'));
+    if (Math.abs(suma - 100) > 0.01 || !c.comps.length) return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA de la mezcla calculados por la composición'), h('p', { class: 'vacio-txt' }, 'Se calculan cuando la composición suma 100 %.'));
     const comps = c.comps.map(x => { const m = mat(x.id); return { nombre: m ? m.grado || m.nombre : x.id, w: x.w, props: Object.assign({}, m && m.props, { rhoT: rhoTde(m) }), m }; });
     const pm = N.propsMezcla(comps) || [];
     const uso = comps.map(x => { const u = x.m && x.m.props && x.m.props.uso; return u != null ? { nombre: x.nombre, w: x.w, u } : null; }).filter(Boolean);
-    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Propiedades de la mezcla'),
+    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA de la mezcla calculados por la composición'),
       h('p', { class: 'sub' }, 'Solo se calculan las propiedades que la composición determina de forma exacta. Las de empaquetamiento, flujo y compactación no son aditivas: se miden en el paso 3 o se predicen desde los ensayos de los componentes.'),
       tablaR(pm.map(f => filaR(f.nombre, f.r, f.unidad, f.clave === 'rhoT' ? 3 : 2))),
       mz.fv ? [h('h4', null, 'Composición en volumen de sólido'), barras(mz.fv.flatMap(f => [{ nombre: f.nombre + ' · masa', v: f.w, txt: nf(f.w, 1) + ' %' }, { nombre: f.nombre + ' · volumen', v: f.v, txt: nf(f.v, 1) + ' %', color: '#1d7a3e' }]), 100)] : null,
-      h('h4', null, 'CMAs de cada componente (biblioteca)'),
+      h('h4', null, 'Atributos críticos de las materias primas (CMA, biblioteca)'),
       h('div', { style: 'overflow-x:auto' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Componente'), h('th', null, '% m/m'), CMAS_TABLA.map(k => h('th', null, (B.NOMBRES[k] || k))))),
         h('tbody', null, comps.map(x => h('tr', null, h('td', null, x.nombre), h('td', { class: 'v' }, nf(x.w, 1)), CMAS_TABLA.map(k => { const v = x.props[k]; return h('td', { class: typeof v === 'number' ? 'v' : 'vacio-txt' }, typeof v === 'number' ? nf(v, v < 10 ? 3 : 1) : '—'); })))))),
       h('p', { class: 'sub' }, 'Fuente de cada valor: ficha del material en la biblioteca. «—»: la hoja de excipientes no tiene el dato.'),
@@ -280,7 +280,7 @@
   const tablaNum = txt => String(txt || '').split(/\n/).map(l => l.trim()).filter(Boolean).map(l => l.split(/[\t;]+|\s{1,}/).map(lee)).filter(r => r.every(v => v != null));
 
   function paso3() {
-    if (!S.tipo) return [h('h2', null, 'Datos medidos'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
+    if (!S.tipo) return [h('h2', null, 'CQA de la mezcla'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
     const c = S.capas[capaAct];
     const unico = c.comps.length === 1 && Math.abs((c.comps[0].w || 0) - 100) < 1e-6 ? mat(c.comps[0].id) : null;
     const libH = unico && unico.heckel && unico.heckel.length ? unico.heckel : null;
@@ -346,7 +346,7 @@
 
     const hm = c.heckelMed || {};
     return [
-      h('h2', null, 'Datos medidos de la mezcla'),
+      h('h2', null, 'Atributos críticos de calidad de la mezcla (CQA)'),
       h('p', { class: 'sub' }, 'Introduzca solo lo que ha medido. Lo que falte quedará vacío en los resultados, con el motivo.'),
       pestanasCapas(),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Densidades y flujo'),
