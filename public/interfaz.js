@@ -203,8 +203,7 @@
       return h('tr', null,
         h('td', null, m ? h('div', null, h('b', null, m.grado || m.nombre), h('div', { class: 'sub' }, m.excipiente || '', m.fabricante ? ' · ' + m.fabricante : '')) : x.id),
         h('td', { style: 'white-space:nowrap' }, h('input', { class: 'num', style: 'width:6.5rem', value: x.w == null ? '' : String(x.w).replace('.', ','), onchange: e => { x.w = lee(e.target.value); guardar(); render(); } }), ' %'),
-        h('td', { class: rt ? 'v' : '' }, rt ? nf(rt, 3) + ' g/cm³' : h('span', { class: 'vacio-txt' }, 'sin dato')),
-        h('td', { class: 'eq' }, m ? (m.fuentes || m.fuente || '') : ''),
+        h('td', { class: rt ? 'v' : '', title: m && (m.fuentes || m.fuente) ? 'Referencia: ' + (m.fuentes || m.fuente) : null }, rt ? nf(rt, 3) + ' g/cm³' : h('span', { class: 'vacio-txt' }, 'sin dato')),
         h('td', null, h('button', { class: 'peq', onclick: () => { c.comps.splice(i, 1); guardar(); render(); } }, 'Quitar')));
     });
     return [
@@ -213,7 +212,7 @@
       pestanasCapas(),
       h('div', { class: 'tarjeta' },
         selectorMaterial(m => { c.comps.push({ id: m.id, w: null }); guardar(); render(); }),
-        c.comps.length ? h('table', { style: 'margin-top:1rem' }, h('thead', null, h('tr', null, h('th', null, 'Material'), h('th', null, 'Fracción'), h('th', null, 'ρ verdadera'), h('th', null, 'Fuente'), h('th', null, ''))), h('tbody', null, filas))
+        c.comps.length ? h('table', { style: 'margin-top:1rem' }, h('thead', null, h('tr', null, h('th', null, 'Material'), h('th', null, 'Fracción'), h('th', null, 'ρ verdadera'), h('th', null, ''))), h('tbody', null, filas))
           : h('p', { class: 'sub' }, 'Todavía no hay materiales en esta capa.'),
         h('p', null, h('b', null, 'Suma: '), nf(suma, 2) + ' %', Math.abs(suma - 100) > 0.01 && c.comps.length ? h('span', { class: 'og pendiente', style: 'margin-left:.5rem' }, 'debe sumar 100 %') : null)),
       h('div', { class: 'tarjeta' },
