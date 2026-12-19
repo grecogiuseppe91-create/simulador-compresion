@@ -435,7 +435,7 @@
       r.SFout = e.v != null ? R(1 - e.v, 'calculado', 'D = 1 − ε_mix (regla de Reynolds et al., 2017)', e.ref) : e;
       if (r.SFout.v && pos(o.masa) && pos(o.rhoT)) { const b = (o.masa / o.rhoT / r.SFout.v - vC) / g.A; r.bandaOut = b > 0 ? R(b, 'calculado', 'h = (m/(ρt·D) − Vcopas)/A') : VACIO('El volumen de la capa no llena las copas.'); }
       else r.bandaOut = VACIO(r.SFout.motivo || 'Faltan masa o densidad verdadera.');
-      r.sigma = e.v != null ? tsMezclaBinaria(e.v, o.pred) : VACIO(e.motivo);
+      r.sigma = e.v != null ? (o.rd ? rdSigma(e.v, o.rd) : tsMezclaBinaria(e.v, o.pred)) : VACIO(e.motivo); // ajuste RD medido de la mezcla: prioridad sobre la predicción
       if (r.sigma.aviso) r.avisos.push(r.sigma.aviso);
       return r;
     }
@@ -450,7 +450,7 @@
       r.SFout = r.P.v ? R(o.SF, 'usuario', 'Fracción sólida objetivo del comprimido expulsado (dato de diseño)') : VACIO(r.P.motivo);
       if (r.SFout.v && pos(o.masa) && pos(o.rhoT)) { const b = (o.masa / o.rhoT / r.SFout.v - vC) / g.A; r.bandaOut = b > 0 ? R(b, 'calculado', 'h = (m/(ρt·D) − Vcopas)/A') : VACIO('El volumen de la capa no llena las copas.'); }
       else r.bandaOut = VACIO(r.SFout.motivo || 'Faltan masa o densidad verdadera.');
-      r.sigma = r.P.v ? tsMezclaBinaria(1 - o.SF, o.pred) : VACIO(r.P.motivo);
+      r.sigma = r.P.v ? (o.rd ? rdSigma(1 - o.SF, o.rd) : tsMezclaBinaria(1 - o.SF, o.pred)) : VACIO(r.P.motivo);
       if (r.sigma.aviso) r.avisos.push(r.sigma.aviso);
       return r;
     }

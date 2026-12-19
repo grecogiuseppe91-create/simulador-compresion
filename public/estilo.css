@@ -411,3 +411,18 @@ table.tcomp col:nth-child(2) { width: calc(var(--num-w) + 2.5rem) !important; }
 .comp-masa .campo { display: flex; align-items: center; gap: .75rem; }
 :root { --num-w: 11rem; }
 main select { width: var(--num-w) !important; }
+/* Matriz de CMA: la columna de atributos y los títulos de grupo quedan fijos al desplazar en horizontal */
+table.tcma th:first-child, table.tcma td:first-child { position: sticky; left: 0; z-index: 2; }
+table.tcma thead th:first-child { background: #fff; z-index: 3; }
+table.tcma tr.grupo td:first-child { background: #f4f5f7; white-space: nowrap; }
+table.tcma td:first-child { box-shadow: 1px 0 0 #dfe2e6; }
+/* CQA de la mezcla: predicho, real y usado */
+table.tcqa { width: 100%; border-collapse: collapse; }
+table.tcqa th, table.tcqa td { padding: .45rem .75rem; border-bottom: 1px solid #eceef1; vertical-align: middle; }
+table.tcqa th.v, table.tcqa td.v, table.tcqa td.nd { text-align: right; white-space: nowrap; }
+table.tcqa td.nd { color: #a3a8b0; }
+table.tcqa td.c-real { white-space: nowrap; }
+table.tcqa td.c-real input { display: inline-block; margin-right: .5rem; vertical-align: middle; }
+table.tcqa .og { margin-left: .4rem; }
+.og.usuario, .og.medido { background: #3b4047 !important; color: #fff !important; box-shadow: none !important; }
+.og.literatura, .og.calculado { background: #f1f2f4 !important; color: #2b2f35 !important; box-shadow: inset 0 0 0 1px #dfe2e6 !important; }

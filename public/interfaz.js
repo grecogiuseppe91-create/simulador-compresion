@@ -198,19 +198,44 @@
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Atributos críticos de las materias primas (CMA)'),
       h('div', { class: 'tcma-wrap' }, h('table', { class: 'tcma' },
         h('thead', null, h('tr', null, h('th', null, 'Atributo'), ms.map(({ x, m }) => h('th', { class: 'v' }, m ? m.grado || m.nombre : x.id)))),
-        GRUPOS_CMA.map(([g, ks]) => h('tbody', null, h('tr', { class: 'grupo' }, h('td', { colspan: ms.length + 1 }, g)),
+        GRUPOS_CMA.map(([g, ks]) => h('tbody', null, h('tr', { class: 'grupo' }, h('td', null, g), h('td', { colspan: ms.length })),
           ks.map(k => h('tr', null, h('td', null, (B.NOMBRES[k] || k)), ms.map(({ m }) => celda(m, k))))))))); 
   }
-  function tarjetaMezcla(c, mz, suma) {
-    if (Math.abs(suma - 100) > 0.01 || !c.comps.length) return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA de la mezcla calculados por la composición'), h('p', { class: 'vacio-txt' }, 'Se calculan cuando la composición suma 100 %.'));
-    const comps = c.comps.map(x => { const m = mat(x.id); return { nombre: m ? m.grado || m.nombre : x.id, w: x.w, props: Object.assign({}, m && m.props, { rhoT: rhoTde(m) }), m }; });
-    const pm = N.propsMezcla(comps) || [];
-    const uso = comps.map(x => { const u = x.m && x.m.props && x.m.props.uso; return u != null ? { nombre: x.nombre, w: x.w, u } : null; }).filter(Boolean);
-    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA de la mezcla calculados por la composición'),
-      h('p', { class: 'sub' }, 'Solo se calculan las propiedades que la composición determina de forma exacta. Las de empaquetamiento, flujo y compactación no son aditivas: se miden en el paso 3 o se predicen desde los ensayos de los componentes.'),
-      tablaR(pm.map(f => filaR(f.nombre, f.r, f.unidad, f.clave === 'rhoT' ? 3 : 2))),
-      mz.fv ? [h('h4', null, 'Composición en volumen de sólido'), barras(mz.fv.flatMap(f => [{ nombre: f.nombre + ' · peso', v: f.w, txt: nf(f.w, 1) + ' %' }, { nombre: f.nombre + ' · volumen', v: f.v, txt: nf(f.v, 1) + ' %', color: '#1d7a3e' }]), 100)] : null,
-      uso.length ? [h('h4', null, 'Concentración frente al uso habitual declarado'), h('ul', null, uso.map(x => h('li', null, `${x.nombre}: ${nf(x.w, 1)} % en la fórmula; uso habitual declarado (% p/p): ${x.u}.`)))] : null);
+  /* CQA de la mezcla: valor predicho desde la composición (solo reglas exactas de balance de materia), valor real medido
+     y valor usado. El valor real tiene prioridad en todos los cálculos (decisión del usuario, 2026-12-19). */
+  function tarjetaCQAMezcla(c) {
+    c.real = c.real || {};
+    const suma = c.comps.reduce((s, x) => s + (x.w || 0), 0);
+    const completa = c.comps.length && Math.abs(suma - 100) <= 0.01;
+    const comps = c.comps.map(x => { const m = mat(x.id); return { nombre: m ? m.grado || m.nombre : x.id, w: x.w, props: Object.assign({}, m && m.props, { rhoT: rhoTde(m) }) }; });
+    const pm = completa ? (N.propsMezcla(comps) || []) : [];
+    const pred = k => { const f = pm.find(x => x.clave === k); return f ? f.r : { v: null, motivo: completa ? 'Sin dato.' : 'La composición debe sumar 100 %.' }; };
+    const sinRegla = { v: null, motivo: 'Propiedad no aditiva: no existe una regla publicada para predecirla desde la composición. Se mide.' };
+    const fl = N.flujo(c.rhoB, c.rhoTap);
+    // [nombre, unidad, decimales, predicho, get real, set real]
+    const filas = [
+      ['Densidad verdadera', 'g/cm³', 3, pred('rhoT'), () => c.rhoTmedida, v => { c.rhoTmedida = v; }],
+      ['Pérdida por desecación (LOD)', '%', 2, pred('lod'), () => c.real.lod, v => { c.real.lod = v; }],
+      ['Agua (Karl Fischer)', '%', 2, pred('kf'), () => c.real.kf, v => { c.real.kf = v; }],
+      ['Superficie específica (BET)', 'm²/g', 3, pred('ssa'), () => c.real.ssa, v => { c.real.ssa = v; }],
+      ['Superficie específica (difracción láser)', 'm²/g', 3, pred('ssaLD'), () => c.real.ssaLD, v => { c.real.ssaLD = v; }],
+      ['Densidad aparente', 'g/mL', 3, sinRegla, () => c.rhoB, v => { c.rhoB = v; }],
+      ['Densidad compactada', 'g/mL', 3, sinRegla, () => c.rhoTap, v => { c.rhoTap = v; }]
+    ];
+    const celdaPred = (r, dec) => r && r.v != null ? h('td', { class: 'v' }, nf(r.v, dec)) : h('td', { class: 'nd', title: r && r.motivo || null }, '—');
+    const usado = (r, real, dec) => pos(real) || real === 0 ? h('td', { class: 'v' }, nf(real, dec), ' ', h('span', { class: 'og medido' }, 'Real'))
+      : r && r.v != null ? h('td', { class: 'v' }, nf(r.v, dec), ' ', h('span', { class: 'og calculado' }, 'Predicho')) : h('td', { class: 'nd' }, '—');
+    const derivada = (nombre, r, dec) => h('tr', null, h('td', null, nombre), h('td', { class: 'nd', title: sinRegla.motivo }, '—'), h('td', { class: 'nd' }, '—'),
+      r && r.v != null ? h('td', { class: 'v' }, typeof r.v === 'string' ? r.v : nf(r.v, dec), ' ', h('span', { class: 'og medido' }, 'Real')) : h('td', { class: 'nd', title: 'Se calcula con las densidades aparente y compactada reales.' }, '—'));
+    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA de la mezcla'),
+      h('table', { class: 'tcqa' },
+        h('colgroup', null, h('col'), h('col', { style: 'width:9rem' }), h('col', { style: 'width:calc(var(--num-w) + 4rem)' }), h('col', { style: 'width:12rem' })),
+        h('thead', null, h('tr', null, h('th', null, 'CQA'), h('th', { class: 'v', title: 'Calculado a partir de la composición y de los CMA de la biblioteca' }, 'Predicho'),
+          h('th', { class: 'c-real', title: 'Valor medido en la mezcla. Tiene prioridad sobre el predicho en todos los cálculos.' }, 'Real'), h('th', { class: 'v', title: 'Valor que usan los cálculos' }, 'Valor usado'))),
+        h('tbody', null, filas.map(([n, u, dec, r, get, set]) => h('tr', null, h('td', null, n), celdaPred(r, dec),
+          h('td', { class: 'c-real' }, h('input', { class: 'num', inputmode: 'decimal', 'aria-label': n + ' real', value: get() == null ? '' : String(get()).replace('.', ','), onchange: e => { set(lee(e.target.value)); guardar(); render(); } }), h('span', { class: 'u' }, u)),
+          usado(r, get(), dec))),
+          derivada('Razón de Hausner (–)', fl.hr, 3), derivada('Índice de Carr (%)', fl.ci, 1), fl.clase ? derivada('Clase de flujo', fl.clase, 0) : null)));
   }
   function paso2() {
     if (!S.tipo) return [h('h2', null, 'Composición'), h('div', { class: 'aviso' }, 'Elija primero el tipo de comprimido en el paso 1.')];
@@ -253,8 +278,7 @@
             h('td', null))))
           : h('p', { class: 'vacio-txt', style: 'margin:1rem 0 0' }, 'Sin materias primas en esta capa.'),
         h('div', { class: 'comp-masa' }, campo(S.tipo === 'mono' ? 'Peso nominal del comprimido' : 'Peso nominal de ' + c.nombre.toLowerCase(), c.masa, 'mg', v => { c.masa = v; }))),
-      tarjetaCMA(c),
-      tarjetaMezcla(c, mz, suma)
+      tarjetaCMA(c)
     ];
   }
 
@@ -394,11 +418,7 @@
       h('h2', null, 'CQA Mezcla final'),
       h('p', { class: 'sub' }, 'Introduzca solo lo que ha medido. Lo que falte quedará vacío en los resultados, con el motivo.'),
       pestanasCapas(),
-      h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Densidades y flujo'),
-        campo('Densidad verdadera medida de la mezcla', c.rhoTmedida, 'g/cm³', v => { c.rhoTmedida = v; }, 'Opcional. Si la introduce, sustituye a la calculada a partir de los componentes.'),
-        campo('Densidad aparente', c.rhoB, 'g/mL', v => { c.rhoB = v; }, 'Ph. Eur. 2.9.34 / USP <616>.'),
-        campo('Densidad compactada', c.rhoTap, 'g/mL', v => { c.rhoTap = v; }),
-        tablaR([filaR('Índice de Carr', fl.ci, '%', 1), filaR('Razón de Hausner', fl.hr, '', 3), fl.clase ? filaR('Clase de flujo', fl.clase) : null])),
+      tarjetaCQAMezcla(c),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Compresibilidad (Heckel)'),
         h('div', { class: 'fila' },
           h('label', null, h('input', { type: 'radio', name: 'hf', checked: c.heckelFuente === 'biblioteca', disabled: !libH, onchange: () => { c.heckelFuente = 'biblioteca'; guardar(); render(); } }), ' De la biblioteca'),
@@ -849,7 +869,7 @@
     const A = S.analisis = S.analisis || {};
     const g = N.geometria(S.utillaje || {});
     const c0 = S.capas && S.capas[0];
-    let rhoMz = null; try { rhoMz = c0 ? N.mezcla(entrada().capas[0].comps).rhoT.v : null; } catch (e) { rhoMz = null; }
+    let rhoMz = null; try { rhoMz = c0 ? (pos(c0.rhoTmedida) ? c0.rhoTmedida : N.mezcla(entrada().capas[0].comps).rhoT.v) : null; } catch (e) { rhoMz = null; }
     const rhoT = pos(A.rhoT) ? A.rhoT : rhoMz;
     const filas = [];
     [['lenta', A.lenta], ['rapida', A.rapida]].forEach(([v, txt]) => tablaLibre(txt).forEach(([F, tIn, m, tOut, Frot, Fej]) => filas.push({ v, F, tIn, m, tOut, Frot, Fej })));
