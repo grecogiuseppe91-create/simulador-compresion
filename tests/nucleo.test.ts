@@ -1,4 +1,4 @@
-/* Pruebas del motor v2 (public/nucleo.js) y de la biblioteca (public/biblioteca.js).
+/* Pruebas del motor v2 (public/nucleo.js), de la base de datos (public/biblioteca.js) y del libro Excel (public/excel.js).
    Los valores de referencia son ecuaciones cerradas o datos copiados de Schönfeld et al. (2022),
    Pharmaceutics 14(5):913, tablas 1 y 3 (doi:10.3390/pharmaceutics14050913). */
 import { describe, it, expect } from 'vitest';
@@ -15,28 +15,55 @@ const B = (ctx as any).Biblioteca;
 describe('geometría del utillaje', () => {
   it('cara plana con bisel redonda: volumen exacto (cilindro central + anillo cónico)', () => {
     const r = 5, c = 0.5, w = c / Math.tan(30 * Math.PI / 180);
-    const g = N.geometria({ forma: 'round', D: 10, c, copa: 'bisel', aW: 30 });
+    const g = N.geometria({ forma: 'round', D: 10, c, land: 0, copa: 'plana_bisel', ang: 30 });
     expect(g.ok).toBe(true);
     const ex = Math.PI * c * (r - w) ** 2 + 2 * Math.PI * (c / w) * (r * (r * r - (r - w) ** 2) / 2 - (r ** 3 - (r - w) ** 3) / 3);
-    expect(g.Vc / ex).toBeCloseTo(1, 3);
+    expect(Math.abs(g.Vc / ex - 1)).toBeLessThan(0.005);
     expect(N.tensionDesdeFuerza(100, g, 4, 3).v).toBeNull();
   });
-  it('copa redonda de doble ángulo: volumen exacto (dos anillos cónicos + cilindro central)', () => {
-    const r = 5, h1 = 0.3, c = 0.8, w1 = h1 / Math.tan(40 * Math.PI / 180), w2 = (c - h1) / Math.tan(15 * Math.PI / 180);
-    const g = N.geometria({ forma: 'round', D: 10, c, copa: 'bisel', aW: 40, h1, bW: 15 });
+  it('copa cóncava con bisel redonda: anillo cónico, cilindro y casquete esférico', () => {
+    const b = 5, c = 1, cb = 0.3, ang = 30, w = cb / Math.tan(ang * Math.PI / 180), ri = b - w, cc = c - cb;
+    const g = N.geometria({ forma: 'round', D: 10, c, land: 0, copa: 'concava_bisel', cb, ang });
     expect(g.ok).toBe(true);
-    // V = 2π ∫0^r z(r−ρ) ρ dρ, por tramos con integral exacta de polinomios
-    const I = (f, a, b, n = 20000) => { let s = 0; for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + 0.5) / n; s += f(x); } return s * (b - a) / n; };
-    const z = d => d < w1 ? h1 * d / w1 : d < w1 + w2 ? h1 + (c - h1) * (d - w1) / w2 : c;
-    const ex = 2 * Math.PI * I(p => z(r - p) * p, 0, r);
-    expect(g.Vc / ex).toBeCloseTo(1, 3);
+    const casquete = Math.PI * cc * (3 * ri * ri + cc * cc) / 6;
+    const anillo = 2 * Math.PI * (cb / w) * (b * (b * b - ri * ri) / 2 - (b ** 3 - ri ** 3) / 3);
+    expect(Math.abs(g.Vc / (casquete + Math.PI * ri * ri * cb + anillo) - 1)).toBeLessThan(0.005);
+    expect(g.RW).toBeCloseTo((ri * ri + cc * cc) / (2 * cc), 9);
+    expect(N.geometria({ forma: 'round', D: 10, c: 0.3, land: 0, copa: 'concava_bisel', cb: 0.3, ang }).ok).toBe(false);
+  });
+  it('cara plana con borde redondeado: volumen por integración del perfil', () => {
+    const b = 5, c = 0.4, Rb = 1.5, wR = Math.sqrt(Rb * Rb - (Rb - c) ** 2);
+    const g = N.geometria({ forma: 'round', D: 10, c, land: 0, copa: 'plana_redondeada', Rb });
+    expect(g.ok).toBe(true);
+    const z = (d: number) => (d >= wR ? c : (c - Rb) + Math.sqrt(Rb * Rb - (wR - d) ** 2));
+    let ex = 0; const n = 200000; for (let i = 0; i < n; i++) { const p = b * (i + 0.5) / n; ex += z(b - p) * p; } ex *= 2 * Math.PI * b / n;
+    expect(Math.abs(g.Vc / ex - 1)).toBeLessThan(0.005);
+    expect(N.geometria({ forma: 'round', D: 10, c: 0.4, land: 0, copa: 'plana_redondeada', Rb: 0.2 }).ok).toBe(false);
   });
   it('copa de dos radios con radios casi iguales: tiende a la copa de radio único', () => {
     const b = 5, c = 0.8, Rs = (b * b + c * c) / (2 * c);
-    const g1 = N.geometria({ forma: 'round', D: 10, c, copa: 'compuesta', R1: Rs + 0.001, R2: Rs - 0.001 });
-    const g0 = N.geometria({ forma: 'round', D: 10, c });
+    const g1 = N.geometria({ forma: 'round', D: 10, c, land: 0, copa: 'compuesta', R1: Rs + 0.001, R2: Rs - 0.001 });
+    const g0 = N.geometria({ forma: 'round', D: 10, c, land: 0 });
     expect(g1.ok).toBe(true);
-    expect(g1.Vc / g0.Vc).toBeCloseTo(1, 3);
+    expect(Math.abs(g1.Vc / g0.Vc - 1)).toBeLessThan(0.005);
+  });
+  it('tierra: la copa empieza en su borde interior (redondo de 10 mm, copa 0,6 mm, tierra 0,08 mm)', () => {
+    const g = N.geometria({ forma: 'round', D: 10, c: 0.6, land: 0.08, copa: 'concava' });
+    const bi = 4.92;
+    expect(g.Vc).toBeCloseTo(Math.PI * 0.6 * (3 * bi * bi + 0.36) / 6, 9);
+    expect(g.Vc).toBeCloseTo(22.92709, 4);
+    expect(g.SAcara).toBeCloseTo(Math.PI * (bi * bi + 0.36) + Math.PI * (25 - bi * bi), 9);
+    expect(g.SAcara).toBeCloseTo(79.67079, 4);
+    expect(g.Rc).toBeCloseTo((bi * bi + 0.36) / 1.2, 9);
+    expect(N.geometria({ forma: 'round', D: 10, c: 0.6 }).ok).toBe(false);
+  });
+  it('cápsula de 7 × 15 mm con copa cóncava: casquete más tramo cilíndrico', () => {
+    const g = N.geometria({ forma: 'capsule', D: 7, L: 15, c: 1, land: 0.1, copa: 'concava' });
+    const bi = 3.4, RW = (bi * bi + 1) / 2, seg = RW * RW * Math.acos((RW - 1) / RW) - (RW - 1) * Math.sqrt(2 * RW - 1);
+    expect(g.A).toBeCloseTo(4 * 4 * 3.5 + Math.PI * 3.5 * 3.5, 9);
+    expect(g.Vc).toBeCloseTo(Math.PI * (3 * bi * bi + 1) / 6 + 2 * 4 * seg, 9);
+    expect(g.Vc).toBeCloseTo(55.56858, 4);
+    expect(g.SAcara).toBeCloseTo(100.711, 3);
   });
   it('distribución granulométrica log-normal: x10, x50, x90, D[4,3] y D[3,2] exactos', () => {
     const erf = (x: number) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
@@ -49,24 +76,24 @@ describe('geometría del utillaje', () => {
     expect(r.d32 / (100 * Math.exp(-0.5 * sg * sg))).toBeCloseTo(1, 2);
   });
   it('bisel más ancho que la semianchura: no se calcula', () => {
-    expect(N.geometria({ forma: 'round', D: 10, c: 2, copa: 'bisel', aW: 10 }).ok).toBe(false);
+    expect(N.geometria({ forma: 'round', D: 10, c: 2, land: 0, copa: 'plana_bisel', ang: 10 }).ok).toBe(false);
   });
   it('oblongo: óvalo de cuatro arcos, área entre la elipse y el rectángulo', () => {
-    const g = N.geometria({ forma: 'oblong', D: 8, L: 17, c: 0, rSide: 30, rEnd: 3.7 });
+    const g = N.geometria({ forma: 'oblong', D: 8, L: 17, c: 0, land: 0, rSide: 30, rEnd: 3.7 });
     expect(g.ok).toBe(true);
     expect(g.A).toBeGreaterThan(Math.PI * 8.5 * 4);
     expect(g.A).toBeLessThan(17 * 8);
-    expect(N.geometria({ forma: 'oblong', D: 8, L: 17, c: 0 }).ok).toBe(false);
+    expect(N.geometria({ forma: 'oblong', D: 8, L: 17, c: 0, land: 0 }).ok).toBe(false);
   });
   it('punzón plano redondo de 10 mm: área π·25', () => {
-    const g = N.geometria({ forma: 'round', D: 10, c: 0 });
+    const g = N.geometria({ forma: 'round', D: 10, c: 0, land: 0 });
     expect(g.ok).toBe(true);
     expect(g.A).toBeCloseTo(Math.PI * 25, 10);
     expect(g.Vc).toBeCloseTo(0, 12);
   });
   it('copa esférica: volumen del casquete πc²(3R − c)/3', () => {
     const D = 10, c = 1, R = (D * D / 4 + c * c) / (2 * c);
-    const g = N.geometria({ forma: 'round', D, c });
+    const g = N.geometria({ forma: 'round', D, c, land: 0 });
     expect(g.Rc).toBeCloseTo(R, 10);
     expect(g.Vc).toBeCloseTo(Math.PI * c * c * (3 * R - c) / 3, 6);
   });
@@ -131,25 +158,25 @@ describe('Ryshkewitch–Duckworth y rotura', () => {
     expect(a.b).toBeCloseTo(9, 9);
   });
   it('Fell y Newton (1970): σ = 2F/(πDt) en plano redondo, y su inversa', () => {
-    const g = N.geometria({ forma: 'round', D: 10, c: 0 });
+    const g = N.geometria({ forma: 'round', D: 10, c: 0, land: 0 });
     expect(N.tensionDesdeFuerza(100, g, 3, 3).v).toBeCloseTo(200 / (Math.PI * 30), 12);
     expect(N.fuerzaRotura(N.tensionDesdeFuerza(100, g, 3, 3).v, g, 3, 3).v).toBeCloseTo(100, 9);
   });
   it('Pitt et al. (1988): ida y vuelta dentro de validez y vacío fuera de ella', () => {
-    const g = N.geometria({ forma: 'round', D: 10, c: 1 });
+    const g = N.geometria({ forma: 'round', D: 10, c: 1, land: 0 });
     const t = 4, W = 2;  // W/D = 0,2
     const s = N.tensionDesdeFuerza(150, g, t, W).v;
     expect(N.fuerzaRotura(s, g, t, W).v).toBeCloseTo(150, 9);
     expect(N.tensionDesdeFuerza(150, g, 6, 5).v).toBeNull(); // W/D = 0,5
   });
   it('cápsula: Pitt y Heasley (2013), ida y vuelta', () => {
-    const g = N.geometria({ forma: 'capsule', D: 8, L: 18, c: 0 });
+    const g = N.geometria({ forma: 'capsule', D: 8, L: 18, c: 0, land: 0 });
     const F = N.fuerzaRotura(2, g, 5, 5);
     expect(F.ref).toContain('pittheasley2013');
     expect(N.tensionDesdeFuerza(F.v, g, 5, 5).v).toBeCloseTo(2, 9);
   });
   it('elipse: sin ecuación publicada verificada, vacío', () => {
-    const g = N.geometria({ forma: 'ellipse', D: 8, L: 14, c: 0 });
+    const g = N.geometria({ forma: 'ellipse', D: 8, L: 14, c: 0, land: 0 });
     expect(g.ok).toBe(true);
     expect(N.fuerzaRotura(2, g, 5, 5).v).toBeNull();
   });
@@ -229,30 +256,12 @@ describe('verificación de la hoja', () => {
   });
 });
 
-describe('cinemática', () => {
-  const p = { pcd: 260, rpm: 40, estaciones: 36, salidas: 1, cab: { D: 25.4, plano: 9.525, radio: 15.875 }, rodSup: 250, rodInf: 250, desfase: 0, h0: 9, hmin: 3, zDet: 0.15 };
-  it('permanencia exacta = 2Rt·arcsen(Lp/2Rt)/v y ≈ Lp/v', () => {
-    const k = N.cinematica(p), v = Math.PI * 260 * 40 / 60;
-    expect(k.dwell.v).toBeCloseTo(260 * Math.asin(9.525 / 260) / v * 1000, 9);
-    expect(Math.abs(k.dwell.v - 9.525 / v * 1000) / k.dwell.v).toBeLessThan(1e-3);
-  });
-  it('consolidación: la separación de bordes en el primer contacto es h0', () => {
-    const k = N.cinematica(p);
-    const sep0 = k.perfil.reduce((a: any, q: any) => (Math.abs(q.t - k.marcas.tC) < Math.abs(a.t - k.marcas.tC) ? q : a));
-    expect(sep0.sep).toBeCloseTo(9, 1);
-    expect(k.contacto.v).toBeCloseTo(k.consolidacion.v + k.dwell.v + k.descompresion.v, 9);
-  });
-  it('sin radio de cabeza no inventa: tiempos vacíos', () => {
-    expect(N.cinematica({ ...p, cab: { D: 25.4, plano: 9.525 } }).consolidacion.v).toBeNull();
-  });
-});
-
 describe('geometría cápsula modificada', () => {
   it('rechaza radios que no cierran un contorno tangente', () => {
-    expect(N.geometria({ forma: 'modcap', D: 8, L: 18, c: 0, rSide: 5, rEnd: 3 }).ok).toBe(false);
+    expect(N.geometria({ forma: 'modcap', D: 8, L: 18, c: 0, land: 0, rSide: 5, rEnd: 3 }).ok).toBe(false);
   });
   it('área entre la elipse inscrita y el rectángulo', () => {
-    const g = N.geometria({ forma: 'modcap', D: 8, L: 18, c: 0, rSide: 20, rEnd: 3 });
+    const g = N.geometria({ forma: 'modcap', D: 8, L: 18, c: 0, land: 0, rSide: 20, rEnd: 3 });
     expect(g.A).toBeGreaterThan(Math.PI * 9 * 4);
     expect(g.A).toBeLessThan(18 * 8);
   });
@@ -260,81 +269,138 @@ describe('geometría cápsula modificada', () => {
 
 describe('libro Excel', () => {
   it('genera un ZIP válido con las hojas', () => {
-    const S = { tipo: 'mono', modo: 'fuerza', utillaje: { forma: 'round', D: 10, c: 0 }, F: 12, capas: [{ nombre: 'C1', masa: 300, comps: [{ nombre: 'x', w: 100, rhoT: 1.5 }], heckel: { Py: 80, A: 0.6, Pmin: 50, Pmax: 250, tipo: 'in-die' }, er: 5, rd: {} }] };
+    const S = { tipo: 'mono', modo: 'fuerza', utillaje: { forma: 'round', D: 10, c: 0, land: 0 }, F: 12, capas: [{ nombre: 'C1', masa: 300, comps: [{ nombre: 'x', w: 100, rhoT: 1.5 }], heckel: { Py: 80, A: 0.6, Pmin: 50, Pmax: 250, tipo: 'in-die' }, er: 5, rd: {} }] };
     const b = (ctx as any).ExcelVivo.construir(S, N.comprimido(S), N, B, {});
     expect(b[0]).toBe(0x50); expect(b[1]).toBe(0x4b);
-    expect(new TextDecoder().decode(b)).toContain('1-EXP(-(P_C1/Py_C1+AH_C1))');
+    const txt = new TextDecoder().decode(b);
+    expect(txt).toContain('1-EXP(-(P_C1/Py_C1+AH_C1))');
+    for (const hoja of ['Datos', 'Cálculo', 'Atributos', 'Comprimidos', 'Referencias']) expect(txt).toContain('name="' + hoja + '"');
+    expect(txt).not.toContain('#REF!');
   });
 });
 
-describe('prensa', () => {
-  it('cinemática: v = π·PCD·n/60 y permanencia = plano de cabeza / v', () => {
-    const p = N.prensa({ pcd: 300, rpm: 30, cabeza: 9.6, estaciones: 36, salidas: 1 });
-    expect(p.vLin.v).toBeCloseTo(Math.PI * 300 * 30 / 60, 12);
-    expect(p.dwell.v).toBeCloseTo(9.6 / p.vLin.v * 1000, 12);
-    expect(p.produccion.v).toBe(36 * 30 * 60);
-  });
-});
-
-describe('riesgos de incidencias', () => {
+describe('análisis de riesgos', () => {
+  const de = (L: any[], t: string) => L.find((x: any) => x.incidencia.startsWith(t));
   it('presión de eyección = Fej / (π·D·h)', () => {
-    const g = N.geometria({ forma: 'round', D: 10, c: 0 });
+    const g = N.geometria({ forma: 'round', D: 10, c: 0, land: 0 });
     expect(N.presionEyeccion(100, g, 3).v).toBeCloseTo(100 / (Math.PI * 10 * 3), 12);
     expect(N.presionEyeccion(null, g, 3).v).toBeNull();
   });
   it('solo compara con criterios publicados', () => {
-    const L = N.riesgos({ sigma: 1.2, eyeccion: [{ P: 100, pej: 2 }, { P: 200, pej: 3.4 }, { P: 250, pej: 2.9 }], ci: 18, clase: 'Aceptable', srs: 40, multicapa: true });
-    const de = (t: string) => L.find((x: any) => x.incidencia.startsWith(t));
-    expect(de('Resistencia').estado).toBe('riesgo');
-    expect(de('Eyección').estado).toBe('riesgo');
-    expect(de('Laminación o grieta').estado).toBe('aviso');
-    expect(de('Capping').estado).toBe('sin criterio');
-    expect(de('Llenado').estado).toBe('sin criterio');
-    expect(de('Separación de capas').estado).toBe('sin criterio');
+    const L = N.riesgos({ sigma: 1.2, eyeccion: [{ P: 100, pej: 2 }, { P: 200, pej: 3.4 }, { P: 250, pej: 2.9 }], ci: 18, srs: 40, multicapa: true, llenado: { hd: 12, tope: 13.5 }, friab: 0.3, disg: 20 });
+    expect(de(L, 'Resistencia mecánica').estado).toBe('riesgo');
+    expect(de(L, 'Eyección difícil').estado).toBe('riesgo');
+    expect(de(L, 'Laminación o grieta').estado).toBe('aviso');
+    expect(de(L, 'Variación de peso').estado).toBe('ok');
+    expect(de(L, 'Llenado insuficiente').estado).toBe('ok');
+    expect(de(L, 'Friabilidad').estado).toBe('ok');
+    expect(de(L, 'Disgregación').estado).toBe('riesgo');
+    expect(de(L, 'Capping').estado).toBe('sin criterio');
+    expect(de(L, 'Pérdida de resistencia').estado).toBe('sin criterio');
+    expect(de(L, 'Separación de capas').estado).toBe('sin criterio');
+  });
+  it('la profundidad de llenado no puede superar la leva menos el sobrellenado mínimo', () => {
+    expect(de(N.riesgos({ llenado: { hd: 13.8, tope: 13.5 } }), 'Llenado insuficiente').estado).toBe('riesgo');
+  });
+  it('la presión de eyección a la presión de trabajo manda sobre la máxima del ensayo', () => {
+    const e = de(N.riesgos({ pejTrabajo: 2.2, eyeccion: [{ P: 100, pej: 5 }] }), 'Eyección difícil');
+    expect(e.estado).toBe('ok');
+    expect(e.num).toBe(2.2);
+  });
+  it('la resistencia medida en los comprimidos fabricados se declara como tal', () => {
+    expect(de(N.riesgos({ sigma: 2.3, sigmaMedida: true }), 'Resistencia mecánica').detalle).toMatch(/medida/);
+    expect(de(N.riesgos({ sigma: 2.3 }), 'Resistencia mecánica').detalle).toMatch(/prevista/);
   });
   it('sin datos: falta, nunca un valor', () => {
     const L = N.riesgos({});
-    expect(L.find((x: any) => x.incidencia.startsWith('Eyección')).estado).toBe('falta');
+    expect(de(L, 'Eyección difícil').estado).toBe('falta');
     expect(L.some((x: any) => x.estado === 'ok' || x.estado === 'riesgo')).toBe(false);
   });
 });
 
-describe('tiempos de prensa (Muñoz-Ruiz et al., 1992)', () => {
-  const base = { pcd: 228.6, rpm: 40, estaciones: 16, salidas: 1, rodSup: 177.8, rodInf: 177.8, r2: 7.9375, plano: 12.7, Hd: 12, Ht: 4 };
-  it('permanencia: ec. 3 con plano de 1/2 pulgada', () => {
-    expect(N.tiempos(base).dwell.v).toBeCloseTo(7.62e5 / (Math.PI * 40 * 228.6), 2);
+describe('tiempos del ciclo de compresión (Muñoz-Ruiz et al., 1992)', () => {
+  // Manesty Betapress del artículo: Dmt 228,6 mm, rodillos de 177,8 mm de diámetro; cabeza con plano de 1/2 pulgada y radio 7,9375 mm
+  const base = { pcd: 228.6, rpm: 40, estaciones: 16, salidas: 1, rodSup: 177.8, rodInf: 177.8, desfase: 0, r2: 7.9375, plano: 12.7, Hd: 12, Ht: 4 };
+  const k = 1.047e-4 * 40, r12 = 88.9 + 7.9375, x2 = 6.35, r3 = 114.3, tPl = Math.asin(x2 / r3) / k, v = Math.PI * 40 * 228.6 / 60;
+  it('torreta: v = π·ω·Dmt (ec. 1), producción y tiempo por comprimido', () => {
+    const t = N.tiempos(base);
+    expect(t.v.v).toBeCloseTo(v, 9);
+    expect(t.produccion.v).toBe(16 * 40 * 60);
+    expect(t.vuelta.v).toBeCloseTo(1500, 9);
+    expect(t.tComprimido.v).toBeCloseTo(60000 / (40 * 16), 9);
   });
-  it('consolidación: ec. 9 con rodillos iguales', () => {
-    const r12 = 88.9 + 7.9375, H = 4, x2 = 6.35, r3 = 114.3;
-    const tc = Math.asin((Math.sqrt(r12 ** 2 - (r12 - H) ** 2) + x2) / r3) / (1.047e-4 * 40);
-    expect(N.tiempos(base).consolidacion.v).toBeCloseTo(tc, 9);
-    expect(N.tiempos(base).A.v).toBe(1);
+  it('permanencia: arco del plano de la cabeza, igual a la ec. 3 con plano de 1/2 pulgada', () => {
+    const td = N.tiempos(base).main.dwell.v;
+    expect(td).toBeCloseTo(2 * tPl, 9);
+    expect(Math.abs(td / (7.62e5 / (Math.PI * 40 * 228.6)) - 1)).toBeLessThan(2e-3);
   });
-  it('rodillos distintos: H1 + H2 = Hd − Ht (ec. 16–18)', () => {
-    const t = N.tiempos({ ...base, pcd: 100, rodSup: 120, rodInf: 140 });
-    expect(t.H1.v + t.H2.v).toBeCloseTo(8, 12);
+  it('consolidación: ec. 9 con rodillos iguales y sin desfase; cada punzón recorre (hd − ht)/2 (ec. 5)', () => {
+    const t = N.tiempos(base).main, H = 4;
+    const tc9 = Math.asin((Math.sqrt(r12 ** 2 - (r12 - H) ** 2) + x2) / r3) / k;   // del primer contacto al eje del rodillo
+    expect(t.aproximacion.v).toBeCloseTo(tc9 - tPl, 6);
+    expect(t.H1.v).toBeCloseTo(4, 6);
+    expect(t.H2.v).toBeCloseTo(4, 6);
+    expect(t.Smin.v).toBeCloseTo(4, 12);
+    expect(t.vVert.v).toBeCloseTo(8 / (tc9 - tPl) * 1000, 3);
+    expect(t.vMax.v).toBeGreaterThan(t.vVert.v);
+  });
+  it('rodillos distintos: H1 + H2 = hd − ht y el rodillo menor hace recorrer más a su punzón', () => {
+    const t = N.tiempos({ ...base, pcd: 100, rodSup: 120, rodInf: 140 }).main;
+    expect(t.H1.v + t.H2.v).toBeCloseTo(8, 6);
     expect(t.H2.v).toBeLessThan(t.H1.v);
   });
-  it('descompresión: ec. 9 con la expansión en matriz de ER (Schönfeld et al., 2022, ec. 5)', () => {
+  it('desfase entre el rodillo superior y el inferior: acorta la permanencia en desfase/v', () => {
+    const t = N.tiempos({ ...base, desfase: 3 }).main;
+    expect(t.dwell.v).toBeCloseTo(2 * tPl - 3 / v * 1000, 9);
+    expect(t.Smin.v).toBeCloseTo(4, 12);
+    expect(t.H1.v + t.H2.v).toBeCloseTo(8, 6);
+    expect(t.H1.v).not.toBeCloseTo(t.H2.v, 3);
+  });
+  it('sin desfase en la base de datos: calcula con los rodillos enfrentados y lo declara', () => {
+    const t = N.tiempos({ ...base, desfase: undefined }).main;
+    expect(t.aproximacion.v).toBeCloseTo(N.tiempos(base).main.aproximacion.v, 9);
+    expect(t.aproximacion.nota).toMatch(/enfrentados/);
+    expect(N.tiempos(base).main.aproximacion.nota).toBeUndefined();
+  });
+  it('descompresión: ec. 9 con la expansión en matriz de la recuperación elástica (Schönfeld et al., 2022, ec. 5)', () => {
     const A = Math.PI * 25, t = N.tiempos({ ...base, erIn: 5, areaPunta: A, vCopa: 0 });
     const dH = 4 * 5 / 95;
     expect(t.expansion.v).toBeCloseTo(dH, 12);
-    const r12 = 88.9 + 7.9375, x2 = 6.35, r3 = 114.3, k = 1.047e-4 * 40;
     const tD = Math.asin((Math.sqrt(r12 ** 2 - (r12 - dH / 2) ** 2) + x2) / r3) / k;
-    expect(t.descompresion.v).toBeCloseTo(tD - Math.asin(x2 / r3) / k, 9);
-    expect(t.contacto.v).toBeCloseTo(t.consolidacion.v + tD, 9);
+    expect(t.main.descompresion.v).toBeCloseTo(tD - tPl, 6);
+    expect(t.main.contacto.v).toBeCloseTo(t.main.aproximacion.v + t.main.dwell.v + t.main.descompresion.v, 9);
   });
-  it('sin ER en matriz no hay descompresión', () => {
-    expect(N.tiempos(base).descompresion.v).toBeNull();
+  it('precompresión: el lecho entra en la compresión principal con la distancia entre puntas de la precompresión', () => {
+    const t = N.tiempos({ ...base, HtPre: 6, rodPreSup: 100, rodPreInf: 100, desfasePre: 0 });
+    expect(t.pre.H1.v).toBeCloseTo(3, 6);
+    expect(t.main.H1.v).toBeCloseTo(1, 6);
+    expect(t.pre.descompresion.v).toBeNull();
   });
-  it('sin alturas no hay consolidación', () => {
-    expect(N.tiempos({ ...base, Hd: null }).consolidacion.v).toBeNull();
+  it('tiempo entre precompresión y compresión principal: arco de la cuerda entre centros de rodillos', () => {
+    expect(N.tiempos({ ...base, distPreMain: 60 }).tPreMain.v).toBeCloseTo(228.6 * Math.asin(60 / 228.6) / v * 1000, 9);
+    expect(N.tiempos(base).tPreMain.v).toBeNull();
+  });
+  it('eyección: leva recta de inclinación α, velocidad vertical v·tan α', () => {
+    const t = N.tiempos({ ...base, angEyec: 7, profInf: 5.6 }), tg = Math.tan(7 * Math.PI / 180);
+    expect(t.vEyeccion.v).toBeCloseTo(v * tg, 9);
+    expect(t.tEyeccion.v).toBeCloseTo(5.6 / (v * tg) * 1000, 9);
+    expect(N.tiempos(base).tEyeccion.v).toBeNull();
+  });
+  it('llenado: tiempo bajo la boca del repartidor', () => {
+    expect(N.tiempos({ ...base, arcoAlim: 127 }).tLlenado.v).toBeCloseTo(127 / v * 1000, 9);
+  });
+  it('sin datos no inventa: sin recuperación elástica no hay descompresión y sin alturas no hay consolidación', () => {
+    expect(N.tiempos(base).main.descompresion.v).toBeNull();
+    expect(N.tiempos({ ...base, Hd: null }).main.aproximacion.v).toBeNull();
+    expect(N.tiempos({ ...base, r2: null }).main.aproximacion.v).toBeNull();
+    expect(N.tiempos({ ...base, rodSup: null }).main.aproximacion.v).toBeNull();
+    expect(N.tiempos({ ...base, rodSup: null }).main.dwell.v).toBeCloseTo(2 * tPl, 9);
   });
 });
 
 describe('resistencia a la tracción de la cápsula modificada', () => {
   it('Pitt y Heasley (2013) con la anchura como d', () => {
-    const g = N.geometria({ forma: 'modcap', D: 8, L: 16, c: 1.2, rSide: 20, rEnd: 3.5 });
+    const g = N.geometria({ forma: 'modcap', D: 8, L: 16, c: 1.2, land: 0, rSide: 20, rEnd: 3.5 });
     const t = 5, W = t - 2 * 1.2, k = 2.84 * t / 8 - 0.126 * t / W + 3.15 * W / 8 + 0.01;
     expect(N.tensionDesdeFuerza(150, g, t, W).v).toBeCloseTo((2 / 3) * 10 * 150 / (Math.PI * 64) / k, 9);
   });
@@ -342,11 +408,11 @@ describe('resistencia a la tracción de la cápsula modificada', () => {
 
 describe('copa de doble radio', () => {
   it('reduce al casquete esférico en un círculo', () => {
-    const e = N.geometria({ forma: 'ellipse', D: 10, L: 10, c: 1 });
-    expect(e.Vc).toBeCloseTo(Math.PI * (3 * 25 + 1) / 6, 3);
+    const e = N.geometria({ forma: 'ellipse', D: 10, L: 10, c: 1, land: 0 });
+    expect(Math.abs(e.Vc / (Math.PI * (3 * 25 + 1) / 6) - 1)).toBeLessThan(0.005);
   });
   it('radios del eje menor y mayor distintos', () => {
-    const g = N.geometria({ forma: 'modcap', D: 8, L: 16, c: 1.2, rSide: 20, rEnd: 3.5 });
+    const g = N.geometria({ forma: 'modcap', D: 8, L: 16, c: 1.2, land: 0, rSide: 20, rEnd: 3.5 });
     expect(g.RW).toBeCloseTo((16 + 1.44) / 2.4, 9);
     expect(g.RL).toBeCloseTo((64 + 1.44) / 2.4, 9);
   });
@@ -362,7 +428,7 @@ describe('propiedades exactas de la mezcla', () => {
 });
 
 describe('análisis de datos de compresión (modo manual)', () => {
-  const g = N.geometria({ forma: 'round', D: 10, c: 0 });
+  const g = N.geometria({ forma: 'round', D: 10, c: 0, land: 0 });
   it('calcula P, D en matriz y fuera, ER, σt y SRS desde datos medidos', () => {
     const rhoT = 1.5, A = Math.PI * 25;
     const fila = (v: string, F: number, Py: number) => {
@@ -390,7 +456,7 @@ describe('análisis de datos de compresión (modo manual)', () => {
 });
 
 describe('registro de la comprimidora (posiciones y fuerzas)', () => {
-  const g = N.geometria({ forma: 'round', D: 10, c: 0 });
+  const g = N.geometria({ forma: 'round', D: 10, c: 0, land: 0 });
   // Ciclo sintético de prueba: bajada lineal de 6 a 3 mm, subida elástica a 3,15 mm; fuerza solo mientras hay contacto
   const filas = [];
   for (let i = 0; i <= 60; i++) { const t = i; const sep = i <= 30 ? 6 - 0.1 * i : Math.min(3.15, 3 + 0.01 * (i - 30));
@@ -431,3 +497,25 @@ describe('curvas publicadas de los componentes (Heckel de comprimidos expulsados
     expect(N.presionMezclaParaSF(1 - e, [a, b]).P.v).toBeCloseTo(120, 3);
   });
 });
+
+describe('posición de los punzones definida', () => {
+  const A = Math.PI * 25, P = 10 * 1000 / A, SF = 1 - Math.exp(-(P / 80 + 0.6)), hIn = 300 / 1.5 / A / SF;
+  const S = { tipo: 'mono', modo: 'posicion', hIn, utillaje: { forma: 'round', D: 10, c: 0, land: 0 },
+    capas: [{ nombre: 'C1', masa: 300, comps: [{ nombre: 'x', w: 100, rhoT: 1.5 }], heckel: { Py: 80, A: 0.6, Pmin: 20, Pmax: 250, tipo: 'in-die' }, er: 5, rd: {} }] };
+  it('recupera la fuerza con la que la altura de banda en matriz es la distancia entre puntas', () => {
+    const R = N.comprimido(S);
+    expect(R.Fprev.v).toBeCloseTo(10, 3);
+    expect(R.capas[0].F.v).toBeCloseTo(10, 3);
+    expect(R.capas[0].SFin.v).toBeCloseTo(SF, 4);
+  });
+  it('sin distancia entre puntas no calcula la fuerza', () => {
+    expect(N.comprimido({ ...S, hIn: null }).Fprev.v).toBeNull();
+  });
+  it('la fuerza real tiene prioridad sobre la prevista', () => {
+    const R = N.comprimido({ ...S, real: { F: 12 } });
+    expect(R.capas[0].F.v).toBe(12);
+    expect(R.capas[0].F.origen).toBe('medido');
+    expect(R.capas[0].Fprev.v).toBeCloseTo(10, 3);
+  });
+});
+

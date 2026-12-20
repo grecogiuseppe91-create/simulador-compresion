@@ -95,7 +95,6 @@ td.eq { color: var(--suave); font-size: .92rem; }
 /* Biblioteca */
 .bib-filtros { display: flex; gap: .75rem; flex-wrap: wrap; margin: 1rem 0; }
 .bib-filtros input { flex: 1; min-width: 16rem; }
-.bib td:first-child { min-width: 22rem; }
 .bib tr.mat:hover { background: #f1f5fa; cursor: pointer; }
 .bib .det { background: #fafbfc; }
 .bib .det table td, .bib .det table th { padding: .3rem .5rem; font-size: .92rem; }
@@ -563,9 +562,11 @@ table.treg th { max-width: none; overflow-wrap: normal; word-break: normal; hyph
 .tarjeta table td, .tarjeta table th { overflow-wrap: anywhere; }
 /* Toda tarjeta se adapta a su propio ancho (ventana estrecha o zoom) */
 .tarjeta { container-type: inline-size; }
-@container (max-width: 40rem) {
+@container (max-width: 24rem) {
   label.campo { grid-template-columns: auto auto 1fr; gap: .5rem; }
   label.campo > span:first-child { grid-column: 1 / -1; }
+}
+@container (max-width: 40rem) {
   .tarjeta table:not(.tcma) td, .tarjeta table:not(.tcma) th { white-space: normal !important; }
   table.riesgos .estado { white-space: normal; display: inline-block; }
   .tarjeta table:not(.tcma):not(.tcomp) { table-layout: fixed; width: 100% !important; }
@@ -603,3 +604,176 @@ table.tcomp .c-suma { white-space: nowrap; }
 .graficos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); }
 .graficos > .ancha { grid-column: 1 / -1; }
 .ley-m { display: inline-block; vertical-align: middle; margin-right: .35rem; line-height: 0; }
+
+/* 2026-12-20: campos alineados en rejilla, bloques por etapa del ciclo, tablas de resultados y bases de datos.
+   Regla: dentro de un grupo las etiquetas, los campos y las unidades comparten columnas; nada se parte en dos líneas mientras
+   haya sitio, y los bloques se reparten el ancho de la tarjeta. */
+.campos { display: grid; grid-template-columns: max-content var(--num-w) max-content; column-gap: .75rem; row-gap: .45rem; align-items: center; justify-content: start; margin: .5rem 0; }
+.campos > label.campo > span:first-child { white-space: nowrap; }
+.campos > label.campo, .campos > .dato { display: contents; }
+.campos .u { color: var(--suave); min-width: 0; white-space: nowrap; }
+.campos > label.campo > input.txt, .campos > label.campo > select:has(+ span:empty) { grid-column: 2 / 4; justify-self: stretch; }
+.campos > label.campo > select + span:empty { display: none; }
+main input.txt { width: 100%; min-width: var(--num-w); box-sizing: border-box; }
+.campos.libre > label.campo > input.txt { width: 18rem; }
+.bloques { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: .5rem 3rem; align-items: start; margin-top: .25rem; }
+.bloque { min-width: 0; }
+.bloque > .etq { margin: .75rem 0 .55rem; padding-bottom: .35rem; border-bottom: 1px solid var(--borde); font-size: var(--t3) !important; font-weight: 600; }
+.bloque > .campos, .bloques > .campos { grid-template-columns: minmax(0, 1fr) max-content minmax(2.75rem, max-content); margin: 0; }
+.bloque > .campos > label.campo > input, .bloque > .campos > label.campo > select, .bloques > .campos > label.campo > input, .bloques > .campos > label.campo > select { justify-self: end; }
+.bloques > .campos > label.campo > span:first-child { white-space: normal; }
+.dato > .v, .dato > .nd { grid-column: 2 / 4; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; min-height: var(--ctl-h); display: flex; align-items: center; justify-content: flex-end; }
+.dato > .nd, .nd.raya { color: #a3a8b0; cursor: help; }
+p.nd.raya { margin: .5rem 0; }
+.sim { white-space: nowrap; }
+.sim sub { font-size: .72em; line-height: 0; }
+.fila.acciones { margin-top: 1.25rem; }
+main button[disabled] { opacity: .45; cursor: default; }
+.dos { display: grid; grid-template-columns: 30rem minmax(0, 1fr); gap: 1rem 2.5rem; align-items: start; }
+.dos > div { min-width: 0; }
+/* Tablas de resultados: la primera columna y las de valores miden lo mismo en todas las tablas de una tarjeta. */
+table.tres { border-collapse: collapse; width: auto; max-width: 100%; margin: .5rem 0 1rem; }
+table.tres th, table.tres td { padding: .35rem .75rem; border-bottom: 1px solid #eceef1; text-align: left; vertical-align: middle; }
+table.tres th:first-child, table.tres td:first-child { padding-left: 0; padding-right: 2rem; width: 30rem; }
+table.tres th.v, table.tres td.v, table.tres td.nd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; width: 14rem; padding-right: 0; }
+table.tres td.nd { color: #a3a8b0; cursor: help; }
+.dos table.tres { width: 100%; }
+.dos table.tres th:first-child, .dos table.tres td:first-child { width: auto; }
+.dos table.tres th.v, .dos table.tres td.v, .dos table.tres td.nd { width: 9rem; }
+@container (max-width: 46rem) {
+  table.tres { width: 100% !important; }
+  table.tres th:first-child, table.tres td:first-child { width: auto; padding-right: .75rem; }
+  table.tres th.v, table.tres td.v, table.tres td.nd { width: auto; white-space: normal; }
+  .campos, .bloque > .campos, .bloques > .campos { grid-template-columns: minmax(0, 1fr) var(--num-w) max-content; }
+  .campos > label.campo > span:first-child { white-space: normal; }
+}
+/* Bases de datos */
+.bib-filtros { margin: 1rem 0; }
+.bib-filtros input.txt { width: 22rem; max-width: 100%; }
+table.bib { border-collapse: collapse; width: 100%; }
+table.bib th, table.bib td { padding: .4rem .6rem; border-bottom: 1px solid #eceef1; text-align: left; vertical-align: middle; overflow-wrap: normal; word-break: normal; }
+table.bib thead th { vertical-align: bottom; background: #fff; position: sticky; top: 0; }
+table.bib th.v, table.bib td.v, table.bib td.nd { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; width: 6.4rem; min-width: 6.4rem; }
+table.bib thead th { font-size: var(--t4); }
+table.bib th.v { white-space: normal; }
+table.bib td.nd { color: #a3a8b0; }
+table.bib td.nom { font-weight: 600; }
+table.bib tr.mat { cursor: pointer; }
+table.bib tr.mat:hover td { background: #f6f7f8; }
+table.bib tr.mat.sel td { background: #eceef1; }
+table.bib tr.det > td { padding: .25rem 1rem 1.25rem; background: #fbfbfc; white-space: normal; }
+.bib-filtros input.txt { flex: 0 0 auto; }
+table.bib td.nom { min-width: 11rem; }
+table.bib td.exc { min-width: 14rem; }
+table.bib { min-width: 62rem; }
+.bloque > .campos > label.campo > span:first-child { white-space: normal; }
+
+/* Resultados: los bloques y las tablas de una tarjeta comparten ancho, líneas de fila y alineación de los valores. */
+.bloques.res .campos { column-gap: 0; row-gap: 0; }
+.bloques.res .dato > span { border-bottom: 1px solid #eceef1; padding: .35rem 0; min-height: 0; align-self: stretch; display: flex; align-items: center; }
+.bloques.res .dato > span:first-child { padding-right: 1.5rem; display: block; }
+.bloques.res .dato > .v { font-weight: 600; justify-content: flex-end; }
+.bloques.res .dato > .nd { justify-content: flex-end; }
+.bloques > table.tres { width: 100%; margin: 0; }
+.bloques > table.tres td:first-child { width: auto; }
+.bloques > table.tres td.v, .bloques > table.tres td.nd { width: auto; }
+table.tres.etapas, table.tres.ancha { width: 100%; }
+table.tres.etapas th:first-child, table.tres.etapas td:first-child, table.tres.ancha th:first-child, table.tres.ancha td:first-child { width: auto; }
+table.tres.ancha th.v, table.tres.ancha td.v, table.tres.ancha td.nd, table.tres.ancha td.c-real { width: 9.5rem; text-align: right; padding-right: 0; }
+table.tres.ancha td.c-real input.num { width: var(--num-w) !important; }
+table.tres.etapas thead th { color: var(--texto); font-weight: 600; border-bottom: 1px solid var(--borde); padding-top: 1.25rem; }
+table.tres td.v-calc { font-weight: 600; font-variant-numeric: tabular-nums; }
+.graficos.uno { grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 46rem) {
+  table.tres.ancha th.v, table.tres.ancha td.v, table.tres.ancha td.nd, table.tres.ancha td.c-real { width: auto; padding-left: .5rem; }
+}
+
+/* Tablas de entrada de datos: las cabeceras no parten palabras; dentro de una tarjeta de dos columnas, campos del ancho estándar. */
+.tarjeta table.treg th { overflow-wrap: normal; word-break: normal; padding-left: .25rem; padding-right: .25rem; }
+table.treg td.v-calc { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; padding-right: .6rem; }
+table.treg td.nd { text-align: right; padding-right: .6rem; color: #a3a8b0; cursor: help; }
+table.treg.calc { min-width: 71rem; }
+.registro:has(table.calc) { overflow-x: auto; }
+.dos table.treg { width: auto !important; table-layout: auto; }
+.dos table.treg th:not(:first-child):not(:last-child) { width: calc(var(--num-w) + .5rem); }
+main .dos table.treg input.num { width: var(--num-w) !important; }
+.dos .registro { max-height: none; }
+.graficos.tres { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+table.tres.est { margin-top: 0; }
+table.tres.ancha.est th.v, table.tres.ancha.est td.v, table.tres.ancha.est td.nd { width: 5.5rem; white-space: normal; }
+.fila.acciones { margin-bottom: .75rem; }
+.tarjeta details { margin-top: 1rem; }
+.tarjeta details > summary { cursor: pointer; }
+
+.dos.auto { grid-template-columns: max-content minmax(0, 1fr); }
+table.treg tfoot td { border-top: 1px solid #eceef1; padding-top: .4rem; padding-bottom: .4rem; }
+table.treg tfoot tr:first-child td { border-top: 1px solid var(--borde); }
+table.treg tfoot td.etq { white-space: nowrap; padding-left: .4rem; padding-right: 1rem; }
+table.treg th.v { text-align: right; }
+.dos table.treg th:first-child, .dos table.treg td:first-child { width: auto; }
+.tarjeta table.tres th { overflow-wrap: normal; word-break: normal; }
+@container (max-width: 60rem) { .dos.auto { grid-template-columns: minmax(0, 1fr); } }
+/* Columna «Real»: el campo llega al borde de la columna y las cifras sin campo se alinean con las del campo. */
+table.tres.ancha td.c-real input.num { display: block; margin-left: auto; margin-right: 0; }
+table.tres.ancha td.c-real:not(:has(input)), table.tres.ancha th.c-real { padding-right: calc(.6rem + 1px); }
+
+/* Análisis de riesgos */
+table.tres.triesgo { width: 100%; }
+table.tres.triesgo th:first-child, table.tres.triesgo td:first-child { width: auto; }
+table.tres.triesgo th.v, table.tres.triesgo td.v, table.tres.triesgo td.nd { width: 10.5rem; }
+table.tres.triesgo td:first-child { white-space: nowrap; }
+table.tres.triesgo td.crit { font-weight: 400; color: var(--suave); }
+table.tres.triesgo th.e, table.tres.triesgo td.e { width: 12rem; text-align: right; padding-right: 0; white-space: nowrap; }
+table.tres.triesgo .estado { display: inline-block; border-radius: 4px; padding: .1rem .6rem; font-size: var(--t4); font-weight: 600; min-width: 6.5rem; text-align: center; }
+table.tres.triesgo td:first-child { cursor: help; }
+table.treg tfoot td.etq { font-size: var(--t3) !important; font-weight: 400; }
+/* Clase de flujo activa: mismo grafito que cualquier otra selección. */
+.escala span.act { background: linear-gradient(180deg, #4a5058 0%, #3b4047 100%); color: #fff; }
+/* Campos de texto en la rejilla de campos: sin unidad ocupan las columnas del campo y de la unidad; con unidad, el ancho de un campo numérico. */
+.campos > label.campo > input.txt + span.u:empty { display: none; }
+.campos > label.campo > input.txt:has(+ span.u:not(:empty)) { grid-column: 2; width: var(--num-w); justify-self: end; }
+.bloque > .campos > label.campo > input.txt:has(+ span.u:empty) { width: 18rem; max-width: 100%; justify-self: end; }
+/* Tablas de componentes en tarjetas estrechas: los encabezados se parten en líneas, nunca se solapan. */
+@container (max-width: 52rem) { table.tcqa th.v, table.tcqa th.txt, table.tcqa td.txt { white-space: normal !important; overflow-wrap: break-word; } }
+/* Columna de unidades con ancho común para que los campos de bloques contiguos queden en la misma vertical. */
+.bloque > .campos, .bloques > .campos { grid-template-columns: minmax(0, 1fr) max-content minmax(3.6rem, max-content); }
+@container (max-width: 52rem) {
+  table.tcqa.tpred { table-layout: auto !important; }
+  table.tcqa.tpred th, table.tcqa.tpred td { overflow-wrap: normal !important; word-break: normal; }
+  table.tcqa.tpred th:first-child, table.tcqa.tpred td:first-child { width: auto; }
+}
+/* Bloque que continúa al de su izquierda: en una sola columna no repite cabecera. */
+@container (max-width: 57rem) { .bloque.cont > .etq { display: none; } .bloque.cont { margin-top: -.5rem; } }
+/* Análisis de riesgos en tarjetas estrechas: las columnas se reparten por contenido y el texto se parte solo entre palabras. */
+table.tres.triesgo th, table.tres.triesgo td { overflow-wrap: normal !important; word-break: normal; }
+@container (max-width: 62rem) {
+  table.tres.triesgo td:first-child { white-space: normal; }
+  table.tres.triesgo th.v, table.tres.triesgo td.v, table.tres.triesgo td.nd, table.tres.triesgo th.e, table.tres.triesgo td.e { width: auto; }
+  table.tres.triesgo td.v:not(.crit) { white-space: nowrap; }
+  table.tres.triesgo td.crit { white-space: normal; }
+  table.tres.triesgo th, table.tres.triesgo td { padding-left: .5rem; padding-right: .5rem; }
+  table.tres.triesgo th:first-child, table.tres.triesgo td:first-child { padding-left: 0; padding-right: .75rem; }
+}
+
+[hidden] { display: none !important; }
+/* Identificación de un nuevo material: dos columnas de campos de texto del mismo ancho. */
+.campos.ident { grid-template-columns: max-content minmax(8rem, 20rem); }
+.bloques > .campos.ident > label.campo > input.txt, .bloques > .campos.ident > label.campo > select { grid-column: 2; width: 100%; justify-self: stretch; box-sizing: border-box; }
+.campos.ident > label.campo > span.u { display: none; }
+/* Enlaces: grafito de la paleta, también los ya visitados; el subrayado solo aparece al pasar el ratón. */
+main a, main a:visited { color: var(--acento); text-decoration: none; font-weight: 600; }
+main a:hover, main a:focus-visible { text-decoration: underline; }
+/* Resultados de «Análisis de datos»: ocho columnas que caben siempre en la tarjeta; las siete numéricas son iguales
+   y los encabezados se parten en líneas. */
+table.tan { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: .25rem 0 1rem; }
+table.tan th, table.tan td { padding: .35rem .45rem; border-bottom: 1px solid #eceef1; text-align: right; vertical-align: middle; }
+table.tan th { vertical-align: bottom; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+table.tan th:first-child, table.tan td:first-child { text-align: left; width: clamp(5.75rem, 10%, 6.5rem); padding-left: 0; }
+table.tan td:first-child { white-space: nowrap; }
+table.tan td.v { font-weight: 600; }
+table.tan td.nd { color: #a3a8b0; cursor: help; }
+/* Perfil registrado: un registro largo se desplaza dentro de su tabla. */
+.dos.perfil .registro { max-height: 26rem; }
+/* En ventanas estrechas la tabla de ocho columnas conserva sus encabezados enteros y se desplaza dentro de su tarjeta. */
+.tan-cont { overflow-x: auto; }
+.tan-cont > table.tan { min-width: 39rem; }
