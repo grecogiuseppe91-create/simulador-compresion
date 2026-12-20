@@ -25,7 +25,7 @@
   const esc = s => String(s == null ? '' : s);
   const pos = x => typeof x === 'number' && Number.isFinite(x) && x > 0;
   /* Confirmación en dos clics (los diálogos del navegador no funcionan dentro de un artefacto). */
-  const confirmar = (texto, accion) => e => { const b = e.currentTarget; if (b.dataset.ok === '1') { accion(); return; } b.dataset.ok = '1'; b.textContent = texto + ' Pulse otra vez para confirmar.'; };
+  const confirmar = (texto, accion) => e => { const b = e.currentTarget; if (b.dataset.ok === '1') { accion(); return; } b.dataset.ok = '1'; b.textContent = texto + ' Segunda pulsación para confirmar.'; };
 
   /* ---------- estado ---------- */
   const NUEVO = () => ({ version: 3, nombre: 'Producto sin nombre', tipo: null, modo: null, utillaje: {}, utillajeNucleo: {}, F: null, Fnucleo: null, bandaTotal: null, capas: [], prensa: {} });
