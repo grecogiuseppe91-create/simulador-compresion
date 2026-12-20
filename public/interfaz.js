@@ -427,7 +427,7 @@
       return typeof v === 'number' ? h('td', { class: 'v', title: ref ? 'Referencia:\n' + ref : null }, nf(v, Math.abs(v) < 10 ? 3 : Math.abs(v) < 1000 ? 1 : 0)) : h('td', { class: 'nd' }, '—'); };
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Atributos críticos de las materias primas (CMA)'),
       h('div', { class: 'tcma-wrap' }, h('table', { class: 'tcma' },
-        h('thead', null, h('tr', null, h('th', null, 'Atributo'), ms.map(({ x, m }) => h('th', { class: 'v' }, m ? m.grado || m.nombre : x.id)))),
+        h('thead', null, h('tr', null, h('th', null, 'Atributo'), ms.map(({ x, m }) => h('th', { class: 'v', title: m ? [m.excipiente, m.fabricante, m.funcion].filter(Boolean).join('\n') || null : null }, m ? m.grado || m.nombre : x.id)))),
         GRUPOS_CMA.map(([g, ks]) => h('tbody', null, h('tr', { class: 'grupo' }, h('td', null, g), h('td', { colspan: ms.length })),
           ks.map(k => h('tr', null, h('td', { class: 'cma-n', title: DEF_CMA[k] || null }, NOMBRE_CMA[k] || B.NOMBRES[k] || k), ms.map(({ m }) => celda(m, k))))))))); 
   }
@@ -646,7 +646,7 @@
     const sx = x => m.l + (x - x0) / (x1 - x0) * (W - m.l - m.r), sy = y => H - m.b - (y - y0) / (y1 - y0) * (H - m.t - m.b);
     const f = v => Number.isInteger(v) ? nf(v, 0) : Math.abs(v) >= 100 ? nf(v, 0) : Math.abs(v) >= 10 ? nf(v, 1) : nf(v, 2);
     let s = `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="${ejeY} frente a ${ejeX}">`;
-    for (const t of ticks(x0, x1)) s += `<line x1="${sx(t)}" y1="${m.t}" x2="${sx(t)}" y2="${H - m.b}" stroke="#e3e6ea"/><text x="${sx(t)}" y="${H - m.b + 17}" font-size="12" text-anchor="middle">${f(t)}</text>`;
+    for (const t of (extra.tx || ticks(x0, x1))) s += `<line x1="${sx(t)}" y1="${m.t}" x2="${sx(t)}" y2="${H - m.b}" stroke="#e3e6ea"/><text x="${sx(t)}" y="${H - m.b + 17}" font-size="12" text-anchor="middle">${f(t)}</text>`;
     for (const t of ticks(y0, y1)) s += `<line x1="${m.l}" y1="${sy(t)}" x2="${W - m.r}" y2="${sy(t)}" stroke="#e3e6ea"/><text x="${m.l - 6}" y="${sy(t) + 4}" font-size="12" text-anchor="end">${f(t)}</text>`;
     s += `<line x1="${m.l}" y1="${H - m.b}" x2="${W - m.r}" y2="${H - m.b}" stroke="#666"/><line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${H - m.b}" stroke="#666"/>`;
     (extra.refY || []).forEach((r, i) => { s += `<line x1="${m.l}" y1="${sy(r.v)}" x2="${W - m.r}" y2="${sy(r.v)}" stroke="#15171a" stroke-dasharray="6 4" stroke-width="1.5"/><text x="${i % 2 ? m.l + 6 : W - m.r - 4}" y="${sy(r.v) - 5}" font-size="12" text-anchor="${i % 2 ? 'start' : 'end'}" fill="#15171a">${r.nombre}</text>`; });
@@ -654,7 +654,8 @@
     series.forEach((se, i) => {
       const c = se.color || COL[i % COL.length];
       const pts = se.pts.filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
-      if (se.tipo === 'linea') s += `<polyline fill="none" stroke="${c}" stroke-width="2.2" points="${pts.map(p => sx(p[0]).toFixed(1) + ',' + sy(p[1]).toFixed(1)).join(' ')}"/>`;
+      if (se.tipo === 'marca') for (const p of pts) s += `<line x1="${(sx(p[0]) - 11).toFixed(1)}" y1="${sy(p[1]).toFixed(1)}" x2="${(sx(p[0]) + 11).toFixed(1)}" y2="${sy(p[1]).toFixed(1)}" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>`;
+      else if (se.tipo === 'linea') s += `<polyline fill="none" stroke="${c}" stroke-width="2.2" points="${pts.map(p => sx(p[0]).toFixed(1) + ',' + sy(p[1]).toFixed(1)).join(' ')}"/>`;
       else for (const p of pts) s += `<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="4.5" fill="${c}"/>`;
     });
     s += `<text x="${(W + m.l) / 2}" y="${H - 8}" text-anchor="middle" font-size="14">${ejeX}</text><text x="16" y="${(H - m.b + m.t) / 2}" text-anchor="middle" font-size="14" transform="rotate(-90 16 ${(H - m.b + m.t) / 2})">${ejeY}</text></svg>`;
@@ -777,7 +778,7 @@
     const quitar = i => h('button', { class: 'quitar', title: 'Quitar el run.', 'aria-label': 'Quitar ' + nombreRun(i), onclick: e => { const b = e.currentTarget;
       if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Confirmar'; b.classList.add('conf'); return; }
       S.runs.splice(i, 1); if (S.runAct >= S.runs.length) S.runAct = S.runs.length - 1; sincRun(); guardar(); render(); } }, '×');
-    return h('div', { class: 'runs' }, h('table', { class: 'truns' },
+    return h('div', { class: 'runs' }, h('table', { class: 'truns porrun' }, colsRuns(runs.length),
       h('thead', null, h('tr', null, h('th', null, 'Parámetro'), runs.map((r, i) => h('th', { class: 'v' }, nombreRun(i))))),
       h('tbody', null, filas.map(x => (x.grupo ? h('tr', { class: 'grupo' }, h('th', { colspan: runs.length + 1 }, x.grupo))
         : h('tr', null, h('td', { class: 'rn', title: x.ay || null }, etqFila(x)), runs.map((r, i) => celda(x, r, i)))))),
@@ -824,38 +825,78 @@
       .concat(mono ? [[xs.map(x => x.V), 1], [xs.map(x => x.D), 4], [xs.map(x => 100 * (1 - x.D)), 2], [xs.map(x => x.st.v).filter(pos), 2]] : []);
     return { orden, nombres, series, E: series.map(([a]) => estad(a)) };
   }
-  /* IPC y CQA reales de los comprimidos del run activo: lo único que se introduce en este paso. Por unidad se calculan el
-     volumen, la fracción sólida, la porosidad (100 − fracción sólida × 100) y el tensile strength. */
-  function tarjetaIPC(R, g, rhoT) {
-    const U = S.unidades, mono = S.tipo === 'mono', red = !g.ok || g.redonda;
+  /* Uniformidad de peso de un run (Ph. Eur. 2.9.5): 20 unidades; como máximo dos se desvían del peso medio más del límite
+     (10 % hasta 80 mg, 7,5 % entre 80 y 250 mg, 5 % desde 250 mg) y ninguna más del doble. */
+  function uniformidadPeso(pesos) {
+    if (!pesos.length) return null;
+    const m = pesos.reduce((x, y) => x + y, 0) / pesos.length, pct = m <= 80 ? 10 : m < 250 ? 7.5 : 5;
+    const fuera = pesos.filter(w => Math.abs(w - m) > m * pct / 100).length, fuera2 = pesos.filter(w => Math.abs(w - m) > m * 2 * pct / 100).length;
+    return { n: pesos.length, m, pct, fuera, fuera2, cumple: pesos.length >= 20 && fuera <= 2 && fuera2 === 0 };
+  }
+  const colsRuns = n => h('colgroup', null, h('col', { class: 'c0' }), Array.from({ length: n }, () => h('col', { class: 'cr' })));
+  /* IPC y CQA reales de los comprimidos: lo único que se introduce en este paso. Una columna por run, alineada con la tabla
+     de parámetros de la comprimidora. Cada atributo es un grupo de filas, una por unidad analizada (la unidad n.º k es el mismo
+     comprimido en todos los atributos), seguido de su estadística. Una columna copiada de una hoja de cálculo se reparte hacia
+     abajo al pegarla; un bloque, hacia abajo y hacia la derecha (un run por columna). */
+  function tarjetaIPC(R, g) {
+    const red = !g.ok || g.redonda, runs = S.runs, n = runs.length;
     const DIM = 'Dimensión real del comprimido.\nCon ella se calculan el volumen\ny la recuperación elástica radial.';
-    const cols = [['Peso individual', 'mg', 'Para la uniformidad de peso, 20 unidades.\nPh. Eur. 2.9.5.'], ['Espesor', 'mm']]
-      .concat(red ? [['Diámetro', 'mm', DIM]] : [['Longitud', 'mm', DIM], ['Anchura', 'mm', DIM]])
-      .concat([['Resistencia a la ruptura', 'N', 'Fuerza con la que rompe el comprimido\nen el ensayo de compresión diametral.\nPh. Eur. 2.9.8.']]);
-    const orden = red ? [0, 1, 3, 2] : [0, 1, 3, 4, 2], decs = red ? [1, 3, 2, 0] : [1, 3, 2, 2, 0];
-    const SIN_G = !g.ok ? 'Falta el tooling (Tooling).' : !pos(rhoT) ? 'Falta la densidad verdadera de la mezcla\n(CQA Mezcla final).' : null;
-    const IMP = 'Fracción sólida de 1 o más: valor imposible.\nCausas posibles: peso, espesor, tooling\no densidad verdadera.';
-    const unidad = f => comprimidoReal(g, rhoT, f[0], f[1], f[2], f[3], f[4]);
-    const valida = x => x.W > 0 && x.D > 0 && x.D < 1;
-    const calc = mono ? { cab: [['Volumen (mm³)'], ['Fracción sólida'], ['Poro\u00ADsidad (%)', 'Cien menos la fracción sólida en porcentaje.'], ['Tensile strength (MPa)', 'Calculado con la resistencia a la ruptura\ny las dimensiones del comprimido.\nEnsayo de compresión diametral: valor indirecto.']],
-      celdas: f => {
-        if (!pos(f[0]) || !pos(f[1])) return [null, null, null, null];
-        if (SIN_G) return [VAC(SIN_G), VAC(SIN_G), VAC(SIN_G), VAC(SIN_G)];
-        const x = unidad(f);
-        if (!valida(x)) return [VAC(IMP), VAC(IMP), VAC(IMP), VAC(IMP)];
-        return [{ v: x.V, dec: 1 }, { v: x.D, dec: 4 }, { v: 100 * (1 - x.D), dec: 2 }, { v: x.st.v, dec: 2, motivo: x.st.motivo }];
-      } } : null;
-    const d = unidadesDe(R), su = seriesUnidades(d.filas, g, rhoT), series = su.series, E = su.E;
-    const f = (v, dd) => (v != null && Number.isFinite(v) ? nf(v, dd) : null);
-    const pie = [['Media', series.map(([, dd], k) => f(E[k].m, dd))], ['Desviación estándar', series.map(([, dd], k) => f(E[k].sd, dd + 1))],
-      ['RSD (%)', series.map((_, k) => f(E[k].rsd, 2)), 'Desviación estándar relativa.'], ['Mínimo', series.map(([, dd], k) => f(E[k].min, dd))], ['Máximo', series.map(([, dd], k) => f(E[k].max, dd))]];
-    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0', title: 'Unidades analizadas de cada run.\nEs lo único que se introduce en este paso.' }, 'IPC y CQA de los comprimidos'),
-      pestanasRuns(),
-      tablaDatos(U.txt, cols, t => { U.txt = t; }, calc, pie, orden),
-      par(campo('Friabilidad', U.friab, '%', v => { U.friab = v; }, 'Pérdida de peso en el ensayo\nde la Ph. Eur. 2.9.7.\nCriterio: 1,0 % como máximo.'),
-        campo('Tiempo de disgregación', U.disg, 'min', v => { U.disg = v; }, 'Unidad más lenta de las seis.\nPh. Eur. 2.9.1.\nCriterio: 15 min como máximo.')),
-      d.veredicto ? h('div', { class: 'aviso veredicto' }, d.veredicto) : null,
-      d.figs.length ? h('div', { class: 'graficos tres' }, d.figs) : null);
+    const AT = [{ n: 'Peso individual', u: 'mg', j: 0, d: 1, ay: 'Peso de cada comprimido analizado.\nPara la uniformidad de peso, 20 unidades.\nPh. Eur. 2.9.5.' },
+      { n: 'Espesor', u: 'mm', j: 1, d: 3, ay: 'Altura total del comprimido eyectado,\nde cara a cara, con las dos copas.' },
+      { n: red ? 'Diámetro' : 'Longitud', u: 'mm', j: 3, d: 2, ay: DIM }, red ? null : { n: 'Anchura', u: 'mm', j: 4, d: 2, ay: DIM },
+      { n: 'Resistencia a la ruptura', u: 'N', j: 2, d: 0, ay: 'Fuerza con la que rompe el comprimido\nen el ensayo de compresión diametral.\nPh. Eur. 2.9.8.' }].filter(Boolean);
+    const M = runs.map(r => { r.unidades = r.unidades || {}; return filasTexto(r.unidades.txt); });
+    const ser = f => { let u = f.length; while (u && !(f[u - 1] || []).some(v => v != null)) u--;
+      return f.slice(0, u).map(r => { const a = Array.from({ length: 5 }, (_, j) => (r && r[j] != null ? String(r[j]) : '-')); while (a.length > 1 && a[a.length - 1] === '-') a.pop(); return a.join('\t'); }).join('\n'); };
+    const pon = (i, k, j, v) => { const f = M[i]; while (f.length <= k) f.push([]); f[k][j] = v; };
+    const fijar = cuales => { cuales.forEach(i => { runs[i].unidades.txt = ser(M[i]); }); sincRun(); guardar(); render(); };
+    const pegar = (i0, k0, j) => e => {
+      const t = (e.clipboardData || window.clipboardData).getData('text');
+      if (!/[\t\n;]/.test(t.trim())) return;
+      e.preventDefault();
+      const toc = new Set();
+      t.split(/\r?\n/).filter(l => l.trim()).forEach((l, dk) => (/[\t;]/.test(l) ? l.split(/\t|;/) : l.trim().split(/\s+/)).forEach((x, di) => {
+        if (i0 + di < n) { pon(i0 + di, k0 + dk, j, /^[-—–]?$/.test(x.trim()) ? null : lee(x)); toc.add(i0 + di); } }));
+      fijar([...toc]);
+    };
+    const col = (f, j) => f.map(r => r && r[j]).filter(pos);
+    const ult = j => Math.max(0, ...M.map(f => { let u = f.length; while (u && !(f[u - 1] && f[u - 1][j] != null)) u--; return u; }));
+    const SIN_U = 'Sin unidades analizadas en este run.';
+    const celda = (v, d, motivo) => (v != null && Number.isFinite(v) ? h('td', { class: 'v' }, nf(v, d)) : h('td', { class: 'nd', title: motivo || SIN_U }, '—'));
+    const filas = AT.flatMap(a => {
+      const E = M.map(f => estad(col(f, a.j)));
+      const est = (nom, fn, d, ay, motivo) => h('tr', { class: 'est' }, h('td', { class: 'rn', title: ay || null }, nom), E.map(e => celda(fn(e), d, e.n && motivo ? motivo : null)));
+      const out = [h('tr', { class: 'grupo' }, h('th', { colspan: n + 1, title: a.ay }, a.n + ' (' + a.u + ')'))];
+      for (let k = 0; k <= ult(a.j); k++) out.push(h('tr', null, h('td', { class: 'rn un' }, 'N.º ' + (k + 1)), runs.map((r, i) => { const v = M[i][k] && M[i][k][a.j];
+        return h('td', { class: 'c-real' }, h('input', { class: 'num', inputmode: 'decimal', 'aria-label': `${a.n}, ${nombreRun(i)}, unidad ${k + 1}`, value: v == null ? '' : String(typeof v === 'number' ? Number(v.toPrecision(10)) : v).replace('.', ','),
+          onpaste: pegar(i, k, a.j), onchange: e => { pon(i, k, a.j, lee(e.target.value)); fijar([i]); } })); })));
+      out.push(est('Unidades analizadas', e => (e.n ? e.n : null), 0, 'Número de comprimidos analizados del run.'), est('Media', e => e.m, a.d, 'Media aritmética de las unidades analizadas.'),
+        est('Desviación estándar', e => e.sd, a.d + 1, 'Dispersión de las unidades alrededor de la media.', 'Necesita dos unidades o más.'),
+        est('RSD (%)', e => e.rsd, 2, 'Desviación estándar relativa:\ndesviación estándar en porcentaje de la media.', 'Necesita dos unidades o más.'),
+        est('Mínimo', e => e.min, a.d, 'Unidad de menor valor.'), est('Máximo', e => e.max, a.d, 'Unidad de mayor valor.'));
+      if (a.j === 0) out.push(h('tr', { class: 'est' }, h('td', { class: 'rn', title: 'Ensayo de uniformidad de peso\nde la Ph. Eur. 2.9.5, con 20 unidades.\nComo máximo dos se desvían del peso medio\nmás del límite y ninguna más del doble.' }, 'Uniformidad de peso'),
+        M.map(f => { const u = uniformidadPeso(col(f, 0));
+          if (!u) return h('td', { class: 'nd', title: SIN_U }, '—');
+          if (u.n < 20) return h('td', { class: 'nd', title: `${u.n} unidades de las 20 del ensayo.` }, '—');
+          return h('td', { class: 'v', title: `Límite ± ${fmtN(u.pct)} % del peso medio.\n${u.fuera} unidades fuera del límite.\n${u.fuera2} fuera del doble del límite.` }, u.cumple ? 'Cumple' : 'No cumple'); })));
+      return out;
+    });
+    const ens = (nom, k, ay, crit) => h('tr', null, h('td', { class: 'rn', title: ay }, nom), runs.map((r, i) => h('td', { class: 'c-real' }, h('input', { class: 'num', inputmode: 'decimal', 'aria-label': nom + ', ' + nombreRun(i),
+      value: r.unidades[k] == null ? '' : String(r.unidades[k]).replace('.', ','), onchange: e => { r.unidades[k] = lee(e.target.value); sincRun(); guardar(); render(); } }))));
+    filas.push(h('tr', { class: 'grupo' }, h('th', { colspan: n + 1, title: 'Ensayos farmacopeicos del comprimido de cada run.' }, 'Friabilidad y disgregación')),
+      ens('Friabilidad (%)', 'friab', 'Pérdida de peso de los comprimidos\ntras el ensayo de friabilidad.\nPh. Eur. 2.9.7.\nCriterio: 1,0 % como máximo.'),
+      ens('Tiempo de disgregación (min)', 'disg', 'Tiempo de la unidad más lenta de las seis.\nPh. Eur. 2.9.1.\nCriterio de los comprimidos no recubiertos:\n15 min como máximo.'));
+    // Gráficos: valores individuales de cada run y su media.
+    const W3 = anchoGraficoN(3, 19), tx = runs.map((_, i) => i + 1), nom = R && R.masa && R.masa.v;
+    const figs = AT.filter(a => a.j <= 2).map(a => { const pts = M.flatMap((f, i) => col(f, a.j).map(v => [i + 1, v])); if (!pts.length) return null;
+      const med = M.map((f, i) => { const e = estad(col(f, a.j)); return e.n ? [i + 1, e.m] : null; }).filter(Boolean);
+      return grafico([{ pts, nombre: 'Unidades analizadas', color: '#9aa0a8' }, { pts: med, tipo: 'marca', nombre: 'Media del run', color: '#15171a' }], 'Run', `${a.n} (${a.u})`,
+        { ancho: W3, titulo: a.n, x0: 0.5, x1: n + 0.5, tx, refY: a.j === 0 && pos(nom) ? [{ v: nom, nombre: 'peso nominal' }] : [] }); }).filter(Boolean);
+    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0', title: 'Unidades analizadas de cada run:\nlo único que se introduce en este paso.\nUna columna copiada de una hoja de cálculo\nse reparte hacia abajo al pegarla.' }, 'IPC y CQA de los comprimidos'),
+      h('div', { class: 'runs' }, h('table', { class: 'truns porrun tipc' }, colsRuns(n),
+        h('thead', null, h('tr', null, h('th', null, 'Atributo'), runs.map((r, i) => h('th', { class: 'v' }, nombreRun(i))))),
+        h('tbody', null, filas))),
+      figs.length ? h('div', { class: 'graficos tres' }, figs) : null);
   }
   /* Cálculo de un run con toda la cadena: comprimido, ciclo, eyección y datos experimentales. */
   function calculoRun(i) {
@@ -924,7 +965,7 @@
         fila('Fracción sólida', '', 4, c => c0(c).SFout), fila('Tensile strength', 'MPa', 2, c => c0(c).sigma), fila('Resistencia a la ruptura', 'N', 0, c => c.P0 && c.P0.rotura)); }
     const celda = (x, c) => { const r = x.fn(c); return r && r.v != null && Number.isFinite(r.v) ? h('td', { class: 'v', title: r.nota || null }, nf(r.v, x.dec)) : h('td', { class: 'nd', title: (r && r.motivo) || 'Sin dato.' }, '—'); };
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0', title: 'Valores calculados de cada run.' }, 'Cálculo por run'),
-      h('div', { class: 'runs' }, h('table', { class: 'truns' },
+      h('div', { class: 'runs' }, h('table', { class: 'truns porrun' }, colsRuns(C.length),
         h('thead', null, h('tr', null, h('th', null, 'Valor calculado'), C.map((_, i) => h('th', { class: 'v' }, nombreRun(i))))),
         h('tbody', null, F.filter(Boolean).map(x => (x.grupo ? h('tr', { class: 'grupo' }, h('th', { colspan: C.length + 1, title: x.ay || null }, x.grupo))
           : h('tr', null, h('td', { class: 'rn', title: x.ay || null }, etqFila(x)), C.map(c => celda(x, c)))))))));
@@ -937,37 +978,72 @@
     if (aj.length < 2) return { r: VAC('Necesita tres runs o más a cada una\nde dos velocidades de la torreta.') };
     return { r: N.srs(aj[0].Py, aj[aj.length - 1].Py), a: aj[0], b: aj[aj.length - 1] };
   }
+  /* Qué le falta a cada run para entrar en los ajustes: fuerza de compresión, peso y espesor de los comprimidos; con ellos,
+     una fracción sólida entre 0 y 1. */
+  function diagnosticoRuns(g, rhoT) {
+    const nomF = S.modo === 'fuerza' ? 'la fuerza de compresión principal' : 'la fuerza de compresión principal real';
+    return expRuns(g, rhoT).map((x, i) => {
+      const f = [], u = [];
+      if (!pos(x.F)) f.push(nomF);
+      if (!pos(x.u.peso)) u.push('el peso');
+      if (!pos(x.u.espesor)) u.push('el espesor');
+      if (u.length) f.push(u.join(' y ') + ' de los comprimidos');
+      const imposible = !f.length && !(x.W > 0 && x.D > 0 && x.D < 1);
+      return { i, x, falta: f, plural: f.length + u.length > 2 || u.length > 1 || f.length > 1, imposible, valido: !f.length && !imposible };
+    });
+  }
   /* Compresibilidad y compactabilidad de la mezcla con todos los runs (monocapa): Heckel fuera de matriz con el intervalo
-     lineal identificado de forma automática y Ryshkewitch–Duckworth. Nada se pide: todo sale de los runs. */
+     lineal identificado de forma automática y Ryshkewitch–Duckworth. Nada se pide: todo sale de los runs. Un ajuste que no se
+     puede calcular dice, a la vista, cuántos runs válidos hay y qué le falta a cada uno de los demás. */
   function tarjetaAnalisisRuns(c, g, rhoT, unico) {
     const TIT = h('h3', { style: 'margin-top:0', title: 'Ajustes calculados con todos los runs.' }, 'Compresibilidad y compactabilidad');
-    const ok = g.ok && pos(rhoT) ? ensayoDe(c, g, rhoT) : [];
-    if (!ok.length) return h('div', { class: 'tarjeta' }, TIT, h('div', { class: 'aviso' }, !g.ok ? 'Falta el tooling (Tooling).' : !pos(rhoT) ? 'Falta la densidad verdadera de la mezcla (CQA Mezcla final).' : 'Faltan runs con fuerza de compresión real y comprimidos analizados.'));
+    if (!g.ok || !pos(rhoT)) return h('div', { class: 'tarjeta' }, TIT, h('div', { class: 'aviso' }, !g.ok ? 'Falta el tooling (Tooling).' : 'Falta la densidad verdadera de la mezcla (CQA Mezcla final).'));
+    const ok = ensayoDe(c, g, rhoT), DG = diagnosticoRuns(g, rhoT), val = DG.filter(d => d.valido);
     const hk = heckelEnsayo(c), rd = rdEnsayo(c), cs = ok.filter(r => r.st != null), sr = srsRuns(c, g, rhoT);
-    const inD = ok.filter(r => r.Din != null), hkIn = inD.length >= 3 ? N.ajusteHeckelAuto(inD.map(r => r.P), inD.map(r => r.Din)) : null;
+    const pos_ = S.modo === 'posicion', inD = ok.filter(r => r.Din != null), hkIn = inD.length >= 3 ? N.ajusteHeckelAuto(inD.map(r => r.P), inD.map(r => r.Din)) : null;
     const AY_IN = 'Con las posiciones de los punzones de cada run,\nsin corregir la deformación elástica\nde los punzones y de la comprimidora.';
     const curvaRD = rd ? Array.from({ length: 41 }, (_, k) => { const e = rd.epsMin + (rd.epsMax - rd.epsMin) * k / 40; return [100 * e, rd.s0 * Math.exp(-rd.b * e)]; }) : null;
     const lib = unico && unico.props && Number.isFinite(unico.props.pyLento) && Number.isFinite(unico.props.pyRapido) ? unico : null, rl = lib ? N.srs(lib.props.pyLento, lib.props.pyRapido) : null;
+    // Lo que falta, run a run
+    const distintos = a => new Set(a.map(v => Math.round(v * 1000))).size;
+    const faltaBase = DG.filter(d => !d.valido).map(d => nombreRun(d.i) + ': ' + (d.imposible ? 'fracción sólida de 1 o más con su peso y su espesor.' : (d.plural ? 'faltan ' : 'falta ') + d.falta.join(', ') + '.'));
+    const sinAjuste = (titulo, resumen, detalle) => h('section', { class: 'bloque' }, h('div', { class: 'etq' }, titulo), h('div', { class: 'aviso entero' }, [resumen].concat(detalle || []).join('\n')));
+    const faltaHk = () => (val.length < 3 ? [`Runs válidos: ${val.length}. El ajuste necesita 3 o más a distinta presión de compactación.`, faltaBase]
+      : distintos(val.map(d => d.x.P)) < 3 ? ['El ajuste necesita 3 presiones de compactación distintas.', []]
+        : ['La fracción sólida de los runs no aumenta con la presión de compactación.', []]);
+    const faltaIn = () => { const conIn = val.filter(d => d.x.Din != null && d.x.Din > 0 && d.x.Din < 1);
+      const det = val.filter(d => !conIn.includes(d)).map(d => nombreRun(d.i) + ': ' + (d.x.hIn == null ? 'faltan las posiciones de los punzones en la compresión principal.' : 'fracción sólida en matriz de 1 o más con las posiciones de los punzones.'));
+      return conIn.length < 3 ? [`Runs válidos: ${conIn.length}. El ajuste necesita 3 o más a distinta presión de compactación.`, faltaBase.concat(det)]
+        : distintos(conIn.map(d => d.x.P)) < 3 ? ['El ajuste necesita 3 presiones de compactación distintas.', []] : ['La fracción sólida en matriz de los runs no aumenta con la presión de compactación.', []]; };
+    const faltaRd = () => { const conSt = val.filter(d => d.x.st && d.x.st.v != null), sinSt = val.filter(d => !conSt.includes(d));
+      const forma = sinSt.find(d => pos(d.x.u.Frot) && d.x.st && d.x.st.motivo);
+      const det = forma ? [String(forma.x.st.motivo).replace(/\s*\n\s*/g, ' ')] : sinSt.map(d => nombreRun(d.i) + ': falta la resistencia a la ruptura.');
+      return conSt.length < 3 ? [`Runs con tensile strength: ${conSt.length}. El ajuste necesita 3 o más a distinta porosidad.`, faltaBase.concat(det)]
+        : ['El tensile strength de los runs no disminuye al aumentar la porosidad.', []]; };
+    const faltaSr = () => { const vel = [...new Set(val.filter(d => pos(d.x.rpm)).map(d => d.x.rpm))].sort((a, b) => a - b), n3 = vel.filter(v => val.filter(d => d.x.rpm === v).length >= 3);
+      return ['El cálculo necesita 3 runs válidos o más a cada una de 2 velocidades de la torreta.', [!val.length ? 'Runs válidos: 0.' : vel.length ? 'Velocidades con 3 runs válidos o más: ' + (n3.length ? n3.map(v => fmtN(v) + ' rpm').join(', ') : 'ninguna') + '.' : 'Ningún run válido tiene velocidad de la torreta.']]; };
     return h('div', { class: 'tarjeta' }, TIT,
-      h('div', { class: 'graficos' },
+      ok.length ? h('div', { class: 'graficos' },
         grafico([{ pts: ok.map(r => [r.P, Math.log(1 / (1 - r.D))]), nombre: inD.length ? 'Fuera de matriz' : 'Runs' }].concat(hk ? [{ pts: [[hk.Pmin, hk.Pmin / hk.Py + hk.A], [hk.Pmax, hk.Pmax / hk.Py + hk.A]], tipo: 'linea', nombre: 'Intervalo lineal' }] : [],
           inD.length ? [{ pts: inD.map(r => [r.P, Math.log(1 / (1 - r.Din))]), nombre: 'En matriz' }] : [], hkIn ? [{ pts: [[hkIn.Pmin, hkIn.Pmin / hkIn.Py + hkIn.A], [hkIn.Pmax, hkIn.Pmax / hkIn.Py + hkIn.A]], tipo: 'linea', nombre: 'Intervalo lineal en matriz' }] : []), 'Presión de compactación (MPa)', 'ln[1/(1 − D)]', { titulo: inD.length ? 'Heckel' : 'Heckel fuera de matriz' }),
         cs.length ? grafico([{ pts: cs.map(r => [100 * (1 - r.D), r.st]), nombre: 'Runs' }].concat(curvaRD ? [{ pts: curvaRD, tipo: 'linea', nombre: 'Ajuste' }] : []), 'Porosidad (%)', 'Tensile strength (MPa)', { titulo: 'Ryshkewitch–Duckworth' })
-          : marcoVacio('Ryshkewitch–Duckworth', 'Porosidad (%)', 'Tensile strength (MPa)', 'Falta la resistencia a la ruptura\nde los comprimidos de los runs.')),
+          : marcoVacio('Ryshkewitch–Duckworth', 'Porosidad (%)', 'Tensile strength (MPa)', faltaRd()[1].slice(-1)[0] || 'Falta la resistencia a la ruptura\nde los comprimidos de los runs.')) : null,
       h('div', { class: 'bloques res' },
-        bloqueHeckel('Heckel fuera de matriz', hk, SIN_AJ),
-        inD.length ? bloqueHeckel(h('span', { title: AY_IN }, 'Heckel en matriz'), hkIn, 'Necesita tres runs o más con las posiciones\nde los punzones y la fuerza de compresión real.') : null,
-        bloque('Ryshkewitch–Duckworth',
-          datoR(['Tensile strength a porosidad cero ', sim('σ', '0')], rd ? CAL(rd.s0) : VAC(SIN_AJ), 'MPa', 2, 'Se aplica a la predicción del tensile strength\ndentro de su intervalo de porosidad.'),
-          datoR('Constante b', rd ? CAL(rd.b) : VAC(SIN_AJ), '', 2, 'Con la porosidad en fracción.'),
-          datoR('Intervalo de porosidad', rd ? { v: nf(100 * rd.epsMin, 1) + '–' + nf(100 * rd.epsMax, 1) + ' %', origen: 'calculado' } : VAC(SIN_AJ), '', 0),
-          datoR('Coeficiente de determinación R²', rd ? CAL(rd.r2) : VAC(SIN_AJ), '', 4),
-          datoR('Runs del ajuste', rd ? { v: String(rd.n), origen: 'calculado' } : VAC(SIN_AJ), '', 0)),
-        bloque('Velocidad de deformación',
+        hk ? bloqueHeckel('Heckel fuera de matriz', hk, SIN_AJ) : sinAjuste('Heckel fuera de matriz', ...faltaHk()),
+        !pos_ ? null : hkIn ? bloqueHeckel(h('span', { title: AY_IN }, 'Heckel en matriz'), hkIn, SIN_AJ) : sinAjuste(h('span', { title: AY_IN }, 'Heckel en matriz'), ...faltaIn()),
+        rd ? bloque('Ryshkewitch–Duckworth',
+          datoR(['Tensile strength a porosidad cero ', sim('σ', '0')], CAL(rd.s0), 'MPa', 2, 'Se aplica a la predicción del tensile strength\ndentro de su intervalo de porosidad.'),
+          datoR('Constante b', CAL(rd.b), '', 2, 'Con la porosidad en fracción.'),
+          datoR('Intervalo de porosidad', { v: nf(100 * rd.epsMin, 1) + '–' + nf(100 * rd.epsMax, 1) + ' %', origen: 'calculado' }, '', 0),
+          datoR('Coeficiente de determinación R²', CAL(rd.r2), '', 4),
+          datoR('Runs del ajuste', { v: String(rd.n), origen: 'calculado' }, '', 0)) : sinAjuste('Ryshkewitch–Duckworth', ...faltaRd()),
+        sr.a ? bloque('Velocidad de deformación',
           datoR('Sensibilidad a la velocidad de deformación', sr.r, '%', 1, 'Aumento relativo de la presión de fluencia\nde la velocidad más lenta a la más rápida.\nRoberts y Rowe (1985).'),
-          sr.a ? datoR(['Presión de fluencia ', sim('P', 'y'), ' a ' + fmtN(sr.a.v) + ' rpm'], CAL(sr.a.Py), 'MPa', 1) : null,
-          sr.b ? datoR(['Presión de fluencia ', sim('P', 'y'), ' a ' + fmtN(sr.b.v) + ' rpm'], CAL(sr.b.Py), 'MPa', 1) : null,
-          rl ? datoR('Valor publicado de la materia prima', rl, '%', 1, `Presión de fluencia lenta ${nf(lib.props.pyLento, 1)} MPa\ny rápida ${nf(lib.props.pyRapido, 1)} MPa.\n${fuentesBreves(lib.fuentes)}`) : null)));
+          datoR(['Presión de fluencia ', sim('P', 'y'), ' a ' + fmtN(sr.a.v) + ' rpm'], CAL(sr.a.Py), 'MPa', 1),
+          datoR(['Presión de fluencia ', sim('P', 'y'), ' a ' + fmtN(sr.b.v) + ' rpm'], CAL(sr.b.Py), 'MPa', 1),
+          rl ? datoR('Valor publicado de la materia prima', rl, '%', 1, `Presión de fluencia lenta ${nf(lib.props.pyLento, 1)} MPa\ny rápida ${nf(lib.props.pyRapido, 1)} MPa.\n${fuentesBreves(lib.fuentes)}`) : null)
+          : h('section', { class: 'bloque' }, h('div', { class: 'etq' }, 'Velocidad de deformación'), h('div', { class: 'aviso entero' }, [faltaSr()[0]].concat(faltaSr()[1]).join('\n')),
+            rl ? h('div', { class: 'campos' }, datoR('Valor publicado de la materia prima', rl, '%', 1, `Sensibilidad a la velocidad de deformación\npublicada de la materia prima.\nPresión de fluencia lenta ${nf(lib.props.pyLento, 1)} MPa\ny rápida ${nf(lib.props.pyRapido, 1)} MPa.\n${fuentesBreves(lib.fuentes)}`)) : null)));
   }
   function pasoDatos() {
     if (!S.tipo || !S.modo) return [h('h2', null, 'Datos experimentales'), h('div', { class: 'aviso' }, 'Faltan el tipo de comprimido y el planteamiento del cálculo (Producto).')];
@@ -976,7 +1052,7 @@
     let R = null; try { R = N.comprimido(entrada()); } catch (e) { /* datos incompletos */ }
     return [h('h2', null, 'Datos experimentales'),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0', title: 'Parámetros de cada run.\nSe modifican en Proceso y Equipo.' }, 'Parámetros de la comprimidora'), tablaRuns(filasProceso(), false)),
-      tarjetaIPC(R, g, rhoT), tarjetaCalculoRuns(), mono && c ? tarjetaAnalisisRuns(c, g, rhoT, unico) : null];
+      tarjetaIPC(R, g), tarjetaCalculoRuns(), mono && c ? tarjetaAnalisisRuns(c, g, rhoT, unico) : null];
   }
 
   /* Dibujo del tooling a escala (mm): planta de la punta y secciones por el eje menor y por el eje mayor, con punzón superior,
@@ -1146,7 +1222,7 @@
         filaR('Altura de banda', pos(banda) ? V(banda) : { v: null, motivo: 'Se calcula con la formulación y el proceso.' }, 'mm', 3),
         filaR('Espesor del comprimido', espesor ? V(espesor) : { v: null, motivo: 'Necesita la altura de banda.' }, 'mm', 3),
         filaR('Volumen del comprimido', espesor ? V(g.A * banda + 2 * g.Vc) : { v: null, motivo: 'Necesita la altura de banda.' }, 'mm³', 2),
-        filaR('Superficie del comprimido', espesor ? V(2 * g.SAcara + g.per * banda) : { v: null, motivo: 'Necesita la altura de banda.' }, 'mm²', 2)], ['Medida calculada', 'Valor'])
+        filaR('Superficie del comprimido', espesor ? V(2 * g.SAcara + g.per * banda) : { v: null, motivo: 'Necesita la altura de banda.' }, 'mm²', 2)], ['Dimensión calculada', 'Valor'])
         : null), dib));
   }
   function paso4() {
@@ -1586,7 +1662,7 @@
   /* Perfiles de USP <1062> en Resultados: siempre visibles. Puntos medidos (ensayo de Datos experimentales) y curva prevista cuando existe. */
   function ensayoDe(c, g, rhoT) {
     if (S.tipo !== 'mono' || c !== S.capas[0] || !g.ok || !pos(rhoT)) return [];
-    return expRuns(g, rhoT).map((x, i) => ({ i, P: x.P, D: x.D, Din: x.Din != null && x.Din > 0 && x.Din < 1 ? x.Din : null, st: x.st.v, pej: x.pej, W: x.W, rpm: x.rpm }))
+    return expRuns(g, rhoT).map((x, i) => ({ i, P: x.P, F: x.F, Frot: x.u.Frot, D: x.D, Din: x.Din != null && x.Din > 0 && x.Din < 1 ? x.Din : null, st: x.st.v, pej: x.pej, W: x.W, rpm: x.rpm }))
       .filter(r => pos(r.P) && r.W > 0 && r.D > 0 && r.D < 1);   // una fracción sólida de 1 o más es imposible: el run no entra en ajustes ni gráficos
   }
   function graficosUSP(R) {
@@ -1597,6 +1673,7 @@
       h('p', { class: 'sub' }, 'Puntos: runs con comprimidos analizados.\nLíneas: predicción, solo dentro del intervalo\nde validez de los ajustes.'),
       partes.map(x => {
         const Pop = x.r && x.r.P && x.r.P.v, trabajo = pos(Pop) ? [{ v: Pop, nombre: 'trabajo' }] : [];
+        const Fop = x.r && x.r.F && x.r.F.v, trabajoF = pos(Fop) ? [{ v: Fop, nombre: 'trabajo' }] : [];
         const rhoT = x.c.rhoTmedida || N.mezcla(x.ci.comps).rhoT.v;
         const res = ensayoDe(x.c, x.g, rhoT), curv = curvasPrevistas(x.ci, x.g, x.copas) || [];
         const sP = curv.filter(q => q.s != null), dP = curv.filter(q => (q.SFout ?? q.SFin) != null);
@@ -1605,10 +1682,10 @@
         if (!res.length && !curv.length) return [partes.length > 1 ? h('h4', null, x.nombre) : null, h('div', { class: 'aviso' }, sinEns.replace(/\s*\n\s*/g, ' '))];
         const sinSigma = res.length && !res.some(r => r.st != null) ? (N.tensionDesdeFuerza(1, x.g, 3, 2).motivo || 'Falta la resistencia a la ruptura\nde los comprimidos de los runs.') : motivo;
         return [partes.length > 1 ? h('h4', null, x.nombre) : null, h('div', { class: 'graficos' },
+          grafico([{ pts: res.filter(r => pos(r.Frot) && pos(r.F)).map(r => [r.F, r.Frot]), nombre: 'Experimental' }], 'Fuerza de compresión (kN)', 'Resistencia a la ruptura (N)', { titulo: 'Fabricabilidad', refX: trabajoF, vacio: res.length ? 'Falta la resistencia a la ruptura\nde los comprimidos de los runs.' : motivo }),
           grafico([{ pts: res.filter(r => r.st != null).map(r => [r.P, r.st]), nombre: 'Experimental' }, { pts: sP.map(q => [q.P, q.s]), tipo: 'linea', nombre: 'Predicho' }], 'Presión de compactación (MPa)', 'Tensile strength (MPa)', { titulo: 'Tabletabilidad', refY: [{ v: crit, nombre: '1,7 MPa' }], refX: trabajo, vacio: sinSigma }),
           grafico([{ pts: res.map(r => [r.P, r.D]), nombre: 'Experimental fuera de matriz' }, { pts: dP.filter(q => q.SFout != null).map(q => [q.P, q.SFout]), tipo: 'linea', nombre: 'Predicho fuera de matriz' }, { pts: dP.filter(q => q.SFin != null).map(q => [q.P, q.SFin]), tipo: 'linea', nombre: 'Predicho en matriz' }], 'Presión de compactación (MPa)', 'Fracción sólida', { titulo: 'Compresibilidad', refX: trabajo, vacio: motivo }),
-          grafico([{ pts: res.filter(r => r.st != null).map(r => [r.D, r.st]), nombre: 'Experimental' }, { pts: sP.filter(q => (q.SFout ?? q.SFin) != null).map(q => [q.SFout ?? q.SFin, q.s]), tipo: 'linea', nombre: 'Predicho' }], 'Fracción sólida', 'Tensile strength (MPa)', { titulo: 'Compactabilidad', refY: [{ v: crit, nombre: '1,7 MPa' }], vacio: sinSigma }),
-          grafico([{ pts: res.filter(r => r.pej != null).map(r => [r.P, r.pej]), nombre: 'Experimental' }], 'Presión de compactación (MPa)', 'Presión de eyección (MPa)', { titulo: 'Fabricabilidad: presión de eyección', refY: [{ v: 3, nombre: '3 MPa' }], refX: trabajo, vacio: 'Falta la fuerza de eyección real\nde los runs (Proceso y Equipo).' }))];
+          grafico([{ pts: res.filter(r => r.st != null).map(r => [r.D, r.st]), nombre: 'Experimental' }, { pts: sP.filter(q => (q.SFout ?? q.SFin) != null).map(q => [q.SFout ?? q.SFin, q.s]), tipo: 'linea', nombre: 'Predicho' }], 'Fracción sólida', 'Tensile strength (MPa)', { titulo: 'Compactabilidad', refY: [{ v: crit, nombre: '1,7 MPa' }], vacio: sinSigma }))];
       }));
   }
 
@@ -1772,7 +1849,7 @@
       h('button', { onclick: () => { vista = 'nuevo'; render(); } }, 'Nuevo material')),
       h('div', { class: 'tarjeta' }, h('div', { class: 'tcma-wrap' }, h('table', { class: 'bib' },
         h('thead', null, h('tr', null, h('th', null, 'Grado'), h('th', null, 'Excipiente'),
-          [['Densidad verdadera', 'g/cm³'], ['Densidad aparente', 'g/mL'], ['Densidad compactada', 'g/mL'], ['Mediana de\u00A0tamaño', 'µm'], ['Razón\u00A0de Hausner', ''], ['Presión\u00A0de fluencia', 'MPa']].map(([n, u]) => h('th', { class: 'v' }, n, u ? [h('br'), u] : null)))),
+          [['Densidad verdadera', 'g/cm³'], ['Densidad aparente', 'g/mL'], ['Densidad compactada', 'g/mL'], ['Mediana de\u00A0tamaño', 'µm'], ['Razón\u00A0de Hausner', ''], ['Presión\u00A0de fluencia', 'MPa']].map(([n, u], i) => h('th', { class: 'v', title: DEF_CMA[COLS_BIB[i]] || null }, n, u ? [h('br'), u] : null)))),
         h('tbody', null, filas))))];
   }
   function pestEquipo(tipo) {
@@ -1905,10 +1982,39 @@
     });
     // Un aviso largo se queda en su primera frase; el texto completo va en la viñeta.
     root.querySelectorAll('.aviso').forEach(el => {
-      if (el.querySelector('button, textarea, input')) return;
+      if (el.querySelector('button, textarea, input') || el.classList.contains('entero')) return;
       const txt = el.textContent.trim(); if (txt.length <= 110) return;
       const m = txt.match(/^.{20,110}?[.:](?=\s)/); el.title = txt; el.textContent = m ? m[0].replace(/:$/, '.') : txt.slice(0, 100) + '…';
     });
+  }
+  /* Significado de cada etiqueta (B.GLOSARIO) como mensaje emergente. Si la etiqueta ya tiene mensaje, la definición se
+     antepone solo en las entradas marcadas con «+». En una fila sin valor, el motivo se añade también a la etiqueta. */
+  const CLASES_GLOS = [['label.campo > span:first-child', 'campo'], ['.dato > span:first-child', 'dato'], ['td.rn', 'fila'], ['tr.grupo th, tr.grupo td:first-child', 'grupo'], ['thead th', 'cab'],
+    ['.bloque > .etq', 'bloque'], ['h3', 'tarjeta'], ['h2', 'paso'], ['figcaption', 'grafico'], ['.ley', 'leyenda'], ['.pestanas button', 'boton'], ['td.cma-n', 'fila'], ['table.triesgo tbody td:nth-child(2)', 'celda'], ['.estado', 'estado'], ['tbody td:first-child, tfoot td:first-child', 'celda'], ['button, label.btn', 'boton']];
+  const normGlos = t => String(t).replace(/\u00AD/g, '').replace(/\s+/g, ' ').trim().replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/, '').replace(/[:.]$/, '').toLowerCase();
+  function significado(cls, txt) {
+    const k = normGlos(txt); if (!k || k.length > 90) return null;
+    const G = B.GLOSARIO; let d = G[cls + '|' + k] || G[k];
+    if (!d) { const r = B.GLOSARIO_RE.find(([re]) => re.test(k)); d = r && r[1]; }
+    if (!d) { const k2 = k.replace(/[,:].*$/, '').trim(); if (k2 !== k) d = G[cls + '|' + k2] || G[k2]; }
+    return d || null;
+  }
+  function glosario(root) {
+    const visto = new Set();
+    for (const [sel, cls] of CLASES_GLOS) root.querySelectorAll(sel).forEach(el => {
+      if (visto.has(el)) return; visto.add(el);
+      if (cls === 'celda' && el.querySelector('input, select, button')) return;
+      const d = significado(cls, el.textContent); if (!d) return;
+      const mas = d[0] === '+', def = mas ? d.slice(1) : d, tip = el.getAttribute('title');
+      if (!tip) { el.title = def; el.dataset.def = def; } else if (mas && !tip.startsWith(def.split('\n')[0])) { el.title = def + '\n' + tip; el.dataset.def = def; }
+    });
+    // Sin valor: definición y motivo; la nota de cálculo solo si el mensaje sigue siendo corto.
+    const sinValor = (e, motivo) => { if (!e || !motivo || motivo === 'Sin dato.' || (e.title || '').includes(motivo)) return;
+      const fin = 'Sin valor:\n' + motivo, todo = (e.title ? e.title + '\n' : '') + fin;
+      e.title = todo.split('\n').length > 8 && e.dataset.def ? e.dataset.def + '\n' + fin : todo; };
+    root.querySelectorAll('.dato').forEach(d => { const e = d.firstElementChild, v = d.querySelector(':scope > .nd[title]'); if (v && v !== e) sinValor(e, v.title); });
+    root.querySelectorAll('table.truns tbody tr, table.tres tbody tr').forEach(f => { const cs = [...f.children].slice(1); if (!cs.length || !f.children[0].matches('td')) return;
+      if (cs.every(c => c.classList.contains('nd') && c.title && c.title === cs[0].title)) sinValor(f.children[0], cs[0].title); });
   }
   /* Campos consecutivos en una misma rejilla: etiquetas, campos y unidades alineados en columnas. */
   function agruparCampos(root) {
@@ -1986,16 +2092,91 @@
     [S.utillaje, S.utillajeNucleo].forEach(x => { if (x && x.forma && x.land == null) x.land = 0; if (x && x.copa === 'bisel') x.copa = 'plana_bisel'; });
     S.version = 3; guardar();
   }
+  /* ---------- foco y posición de la pantalla entre redibujados ----------
+     Cada cambio redibuja la vista entera. Para que no se pierda el sitio: la pantalla conserva su desplazamiento mientras la
+     vista sea la misma, el campo activo recupera el foco y, al confirmar con Intro, el cursor pasa al campo siguiente (en una
+     tabla, al de la fila siguiente de la misma columna). Con el botón del ratón pulsado, o con un desplegable abierto, el
+     redibujado espera, para que el clic llegue al elemento pulsado. */
+  let vistaPrev = null, focoPend = null, ratonAbajo = false, esperaSelect = null, renderPend = false;
+  const enfocables = () => [...document.querySelectorAll('#app input, #app select, #app textarea, #app button')].filter(el => !el.disabled && el.type !== 'hidden' && el.getClientRects().length);
+  const baseClave = el => { const lab = el.closest('label'), s = lab && lab.firstElementChild;
+    return el.tagName + '|' + (el.type || '') + '|' + String(el.getAttribute('aria-label') || (s && s !== el ? s.textContent : '') || (el.tagName === 'BUTTON' ? el.textContent : '') || el.placeholder || '').trim(); };
+  const claveDe = el => { const l = enfocables(), b = baseClave(el); return { b, k: l.filter(x => baseClave(x) === b).indexOf(el), i: l.indexOf(el), tag: el.tagName }; };
+  const buscaClave = c => { const l = enfocables(), m = l.filter(x => baseClave(x) === c.b); return m[c.k] || m[m.length - 1] || (l[c.i] && l[c.i].tagName === c.tag ? l[c.i] : null); };
+  const esCampo = el => !!el && (el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(checkbox|radio|file|button|submit|hidden)$/.test(el.type)));
+  function campoSiguiente(el) {
+    const td = el.closest('td'), tr = td && td.parentElement;
+    if (tr) {
+      const col = [...tr.children].indexOf(td), en = f => { const c = f.children[col], x = c && c.querySelector('input, select'); return x && esCampo(x) && !x.disabled ? x : null; };
+      for (let f = tr.nextElementSibling; f; f = f.nextElementSibling) { const x = en(f); if (x) return x; }
+      // fin de la columna: primer campo de la columna siguiente de la misma tabla
+      const filas = [...tr.closest('table').querySelectorAll('tbody tr')];
+      for (const f of filas) { const c = f.children[col + 1], x = c && c.querySelector('input, select'); if (x && esCampo(x) && !x.disabled) return x; }
+    }
+    const l = enfocables().filter(x => esCampo(x) && x.closest('main')), i = l.indexOf(el);
+    return i >= 0 && i < l.length - 1 ? l[i + 1] : null;
+  }
+  function ponFoco(f) {
+    let el = buscaClave(f.el);
+    if (el && f.sig) el = campoSiguiente(el) || el;
+    if (!el) return;
+    const pon = () => {
+      if (!el.isConnected || document.activeElement === el) return;
+      el.focus({ preventScroll: true });
+      if ((f.sig || f.todo) && el.select && el.tagName !== 'SELECT') el.select();
+      else if (f.sel && el.setSelectionRange && f.sel[0] != null) { try { el.setSelectionRange(f.sel[0], f.sel[1]); } catch (e) { /* tipo de campo sin selección */ } }
+      if (f.sig || f.ver) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    pon(); setTimeout(pon, 0);
+  }
+  const sueltaRender = () => { if (renderPend && !ratonAbajo && !esperaSelect) setTimeout(() => { if (renderPend && !ratonAbajo && !esperaSelect) render(); }, 0); };
+  document.addEventListener('keydown', e => {
+    const el = e.target;
+    if (esperaSelect && e.key === 'Escape') { esperaSelect = null; sueltaRender(); }
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || !el || !el.closest || !el.closest('#app')) return;
+    if (e.key === 'Enter' && el.tagName === 'INPUT' && esCampo(el) && el.closest('main') && !el.closest('.selmat') && el.type !== 'search') {
+      const c = claveDe(el); focoPend = { el: c, sig: true };
+      // sin cambio en el campo no hay redibujado: el cursor pasa igualmente al campo siguiente
+      setTimeout(() => { if (focoPend && focoPend.el === c) { focoPend = null; ponFoco({ el: c, sig: true }); } }, 0);
+    } else if (e.key === 'Tab') {
+      const l = enfocables(), i = l.indexOf(el), d = l[i + (e.shiftKey ? -1 : 1)];
+      if (i < 0 || !d) return;
+      const c = claveDe(d); focoPend = { el: c, todo: esCampo(d), ver: true };
+      setTimeout(() => { if (focoPend && focoPend.el === c) focoPend = null; }, 0);
+    }
+  }, true);
+  window.addEventListener('pointerdown', e => {
+    const a = document.activeElement, t = e.target;
+    if (!esCampo(a) || !a.closest('#app') || !t || !t.closest || t === a) return;
+    if (t.closest('select')) { esperaSelect = t.closest('select'); return; }
+    ratonAbajo = true;
+  }, true);
+  const sueltaRaton = () => { if (ratonAbajo) { ratonAbajo = false; sueltaRender(); } };
+  window.addEventListener('pointerup', sueltaRaton, true);
+  window.addEventListener('pointercancel', sueltaRaton, true);
+  window.addEventListener('blur', sueltaRaton);
+  window.addEventListener('mousemove', e => { if (ratonAbajo && e.buttons === 0) sueltaRaton(); }, true);
+  const sueltaSelect = e => { if (esperaSelect && e.target === esperaSelect) { esperaSelect = null; sueltaRender(); } };
+  document.addEventListener('change', sueltaSelect, true);
+  document.addEventListener('focusout', sueltaSelect, true);
+  const CAJAS = '#app .runs, #app .registro, #app .tcma-wrap, #app .tan-cont, #app nav.pasos';
   function render() {
+    if (ratonAbajo || esperaSelect) { renderPend = true; return; }
+    renderPend = false;
     sincRun(); migrarEnsayo();
     const app = $('#app');
+    const claveV = vista + '/' + (vista === 'pasos' ? paso : vista === 'bib' ? pestBD : ''), misma = claveV === vistaPrev; vistaPrev = claveV;
+    const act = document.activeElement, enApp = !!act && act !== document.body && app.contains(act);
+    const foco = focoPend || (misma && enApp ? { el: claveDe(act), sel: esCampo(act) && act.tagName !== 'SELECT' ? (() => { try { return [act.selectionStart, act.selectionEnd]; } catch (e) { return null; } })() : null } : null);
+    focoPend = null;
+    const sx = window.scrollX, sy = window.scrollY, cajas = misma ? [...document.querySelectorAll(CAJAS)].map(c => [c.scrollLeft, c.scrollTop]) : [];
     app.innerHTML = '';
     const cab = h('header', { class: 'cab' },
       h('div', { class: 'marca' }, h('h1', null, 'Simulador de compresión')),
       h('div', { class: 'proy' }, h('input', { value: S.nombre, title: 'Nombre del producto', 'aria-label': 'Nombre del producto', onchange: e => { S.nombre = e.target.value; guardar(); } }),
       h('div', { class: 'zoom', title: 'Tamaño del texto' }, h('button', { class: 'peq', 'aria-label': 'Reducir', onclick: () => { zoom -= 0.1; aplicarZoom(); } }, '−'), h('span', { id: 'zoomv' }, Math.round(zoom * 100) + ' %'), h('button', { class: 'peq', 'aria-label': 'Ampliar', onclick: () => { zoom += 0.1; aplicarZoom(); } }, '+')),
       (window.extrasCabecera || []).map(f => f())));
-    const pasos = h('nav', { class: 'pasos' }, h('ol', null, PASOS.map((t, i) => h('li', null, h('button', { 'aria-label': t, class: (vista === 'pasos' && paso === i + 1 ? 'act' : '') + (hecho(i + 1) ? ' hecho' : ''), onclick: () => { vista = 'pasos'; paso = i + 1; render(); } }, h('span', { class: 'n' }, i + 1), h('span', { class: 't' }, t))))),
+    const pasos = h('nav', { class: 'pasos' }, h('ol', null, PASOS.map((t, i) => h('li', null, h('button', { 'aria-label': t, title: (significado('paso', t) || '').replace(/^\+/, '') || null, class: (vista === 'pasos' && paso === i + 1 ? 'act' : '') + (hecho(i + 1) ? ' hecho' : ''), onclick: () => { vista = 'pasos'; paso = i + 1; render(); } }, h('span', { class: 'n' }, i + 1), h('span', { class: 't' }, t))))),
       h('div', { class: 'extra' }, h('button', { class: vista === 'bib' || vista === 'nuevo' ? 'prim' : '', onclick: () => { vista = 'bib'; render(); }, title: 'Materias primas, comprimidoras y punzones' }, 'Bases de datos')));
     let cont;
     if (vista === 'analisis') vista = 'pasos';
@@ -2010,9 +2191,32 @@
     app.append(cab, h('div', { class: 'cuerpo' }, pasos, h('main', { class: 'principal' }, cont)));
     app.querySelectorAll('.principal figure.fig').forEach(f => { if (!f.parentElement.classList.contains('graficos')) { const g = h('div', { class: 'graficos' }); f.replaceWith(g); g.append(f); } });
     const ppal = app.querySelector('.principal');
-    aViñetas(ppal); agruparCampos(ppal); subindices(ppal);
+    aViñetas(ppal); glosario(ppal); agruparCampos(ppal); subindices(ppal);
     const fijar = () => { document.documentElement.style.setProperty('--cabH', cab.offsetHeight + 'px'); const t = app.querySelector('.principal > h2'); document.documentElement.style.setProperty('--h2H', (t ? t.offsetHeight : 0) + 'px'); };
     fijar(); requestAnimationFrame(fijar);
+    enlazaRuns(ppal);
+    if (misma) { [...document.querySelectorAll(CAJAS)].forEach((c, i) => { const p = cajas[i]; if (p) { c.scrollLeft = p[0]; c.scrollTop = p[1]; } }); window.scrollTo({ left: sx, top: sy, behavior: 'instant' }); }
+    else window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
+    if (foco) ponFoco(foco);
+  }
+  /* Tablas con una columna por run de una misma vista: misma anchura de la primera columna (la de la etiqueta más larga, si
+     cabe) y de las columnas de run, para que cada run quede en la misma vertical en todas las tarjetas; se desplazan juntas
+     en horizontal. */
+  function enlazaRuns(root) {
+    const ts = [...root.querySelectorAll('.runs > table.porrun')];
+    if (ts.length) {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, cr = 6.5 * rem;
+      ts.forEach(t => t.classList.add('mide'));
+      const nat = Math.max(...ts.map(t => Math.max(...[...t.rows].map(f => (f.cells.length > 1 ? f.cells[0].offsetWidth : 0)))));
+      ts.forEach(t => t.classList.remove('mide'));
+      const nMax = Math.max(...ts.map(t => t.querySelectorAll('col.cr').length)), disp = Math.min(...ts.map(t => t.parentElement.clientWidth));
+      const w0 = Math.max(Math.min(11 * rem, nat), Math.min(Math.ceil(nat) + 1, disp - nMax * cr));
+      ts.forEach(t => { const n = t.querySelectorAll('col.cr').length; t.querySelector('col.c0').style.width = w0 + 'px'; t.querySelectorAll('col.cr').forEach(c => { c.style.width = cr + 'px'; });
+        t.style.width = (w0 + n * cr) + 'px'; t.classList.add('fija'); });
+    }
+    const cs = [...root.querySelectorAll('.runs')]; if (cs.length < 2) return;
+    let ocupado = false;
+    cs.forEach(c => c.addEventListener('scroll', () => { if (ocupado) return; ocupado = true; cs.forEach(o => { if (o !== c && o.scrollLeft !== c.scrollLeft) o.scrollLeft = c.scrollLeft; }); ocupado = false; }, { passive: true }));
   }
   let tRedim = null, anchoPrevio = document.documentElement.clientWidth;
   window.addEventListener('resize', () => { clearTimeout(tRedim); tRedim = setTimeout(() => {

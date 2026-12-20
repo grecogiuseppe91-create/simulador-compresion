@@ -819,4 +819,17 @@ table.treg.conpie th:first-child, table.treg.conpie td:first-child { width: 10.5
 .tarjeta table.truns th, .tarjeta table.truns td { white-space: nowrap !important; overflow-wrap: normal; word-break: normal; }
 .tarjeta table.truns td.rn, .tarjeta table.truns thead th:first-child { white-space: normal !important; min-width: 11rem; }
 .tarjeta .runs table.truns { max-width: none; }
-@container (max-width: 40rem) { .tarjeta .runs table.truns:not(.tcma):not(.tcomp) { table-layout: auto !important; width: auto !important; } }
+@container (max-width: 40rem) { .tarjeta .runs table.truns:not(.tcma):not(.tcomp):not(.porrun) { table-layout: auto !important; width: auto !important; } }
+/* El campo que recibe el foco no queda bajo la cabecera fija ni pegado al borde inferior. */
+main.principal input, main.principal select, main.principal textarea { scroll-margin-top: calc(var(--cabH, 3.5rem) + var(--h2H, 3rem) + 1rem); scroll-margin-bottom: 1.5rem; }
+/* Tablas con una columna por run: columnas de anchura fija e igual en todas las tarjetas de la vista (interfaz.js, enlazaRuns). */
+table.truns.porrun.fija { table-layout: fixed !important; }
+table.truns.porrun.mide { table-layout: auto !important; width: auto !important; }
+table.truns.porrun.mide td.rn, table.truns.porrun.mide thead th:first-child { white-space: nowrap !important; }
+table.truns.porrun td.c-real, table.truns.porrun td.v, table.truns.porrun td.nd, table.truns.porrun th.v { min-width: 0; }
+main table.truns.porrun td.c-real input.num, main table.truns.porrun td.c-real select { width: 100% !important; max-width: 6.2rem; }
+table.truns.tipc td.rn.un { color: var(--suave); padding-left: .75rem; }
+table.truns.tipc tr.est td.rn { padding-left: .75rem; }
+table.truns.tipc tr.est td { border-bottom-color: #f3f4f6; padding-top: .18rem; padding-bottom: .18rem; }
+/* Ajuste que no se puede calcular: lo que falta, a la vista, una idea por línea. */
+.aviso.entero { white-space: pre-line; margin: .25rem 0 .5rem; }
