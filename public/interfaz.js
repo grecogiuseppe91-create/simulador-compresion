@@ -318,7 +318,10 @@
       ['Densidad aparente (g/mL)', 'g/mL', 3, sinRegla, () => c.rhoB, v => { c.rhoB = v; }, 'rhoB'],
       ['Densidad compactada (g/mL)', 'g/mL', 3, sinRegla, () => c.rhoTap, v => { c.rhoTap = v; }, 'rhoTap']
     ];
-    const celdaPred = (r, dec) => r && r.v != null ? h('td', { class: 'v' }, nf(r.v, dec)) : h('td', { class: 'nd', title: r && r.motivo || null }, '—');
+    // Sin predicción: se muestra qué materia prima carece del CMA (el motivo completo queda en la viñeta)
+    const celdaPred = (r, dec) => r && r.v != null ? h('td', { class: 'v' }, nf(r.v, dec))
+      : r && /^Falta el dato de: /.test(r.motivo || '') ? h('td', { class: 'nd falta', title: r.motivo }, 'Faltan CMA (' + r.motivo.replace(/^Falta el dato de: /, '').split(', ').length + ')')
+      : h('td', { class: 'nd', title: r && r.motivo || null }, '—');
     const usado = (r, real, dec) => pos(real) || real === 0 ? h('td', { class: 'v' }, nf(real, dec), ' ', h('span', { class: 'og medido' }, 'Real'))
       : r && r.v != null ? h('td', { class: 'v' }, nf(r.v, dec), ' ', h('span', { class: 'og calculado' }, 'Predicho')) : h('td', { class: 'nd' }, '—');
     const derivada = (nombre, r, dec, k) => h('tr', null, h('td', { class: 'cma-n', title: k ? DEF_CMA[k] : null }, nombre), h('td', { class: 'nd', title: sinRegla.motivo }, '—'), r && r.v != null ? h('td', { class: 'c-real v-calc' }, typeof r.v === 'string' ? r.v : nf(r.v, dec)) : h('td', { class: 'c-real nd', title: 'Se calcula con las densidades aparente y compactada reales.' }, '—'));

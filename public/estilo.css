@@ -526,3 +526,4 @@ input.num.calc { background: #f3f4f6 !important; box-shadow: none !important; co
   table.tcomp td, table.tcomp th { border-bottom: 0 !important; }
   table.tcomp td.c-mat, table.tcomp th:first-child { flex: 1 0 100%; min-width: 0; max-width: none; }
 }
+table.tcqa td.nd.falta { font-size: var(--t4, .875rem); color: var(--suave); white-space: nowrap; cursor: help; }
