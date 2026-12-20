@@ -266,7 +266,8 @@
   function tarjetaCMA(c) {
     if (!c.comps.length) return null;
     const ms = c.comps.map(x => ({ x, m: mat(x.id) }));
-    const celda = (m, k) => { const v = m && m.props ? m.props[k] : null; const ref = m && (m.fuentes || m.fuente);
+    const celda = (m, k) => { const v = m && m.props ? m.props[k] : null; const o = m && m.origenProp && m.origenProp[k];
+      const ref = o ? (B.REF[o.ref] ? B.REF[o.ref].cita : o.ref) + '\n' + o.det + (o.nivel === 'material' ? '\nValor del material, no medido en este grado.' : '') : m && (m.fuentes || m.fuente);
       return typeof v === 'number' ? h('td', { class: 'v', title: ref ? 'Referencia: ' + ref : null }, nf(v, Math.abs(v) < 10 ? 3 : Math.abs(v) < 1000 ? 1 : 0)) : h('td', { class: 'nd' }, '—'); };
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Atributos críticos de las materias primas (CMA)'),
       h('div', { class: 'tcma-wrap' }, h('table', { class: 'tcma' },

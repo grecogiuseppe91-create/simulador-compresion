@@ -47,6 +47,9 @@
     pheur297: { cita: 'European Pharmacopoeia. 2.9.7 Friability of uncoated tablets (pérdida de peso media máxima del 1,0 % aceptable para la mayoría de los productos).' },
     pheurTab: { cita: 'European Pharmacopoeia. Monografía Tablets (0478): los comprimidos no recubiertos se disgregan en 15 min según 2.9.1.' },
     usp1174: { cita: 'United States Pharmacopeia. General Chapter <1174> Powder Flow; European Pharmacopoeia 2.9.36 Powder flow.' },
+    hancock2003: { cita: 'Hancock, B. C., Colvin, J. T., Mullarney, M. P. y Zinchuk, A. V. (2003). The relative densities of pharmaceutical powders, blends, dry granulations, and immediate-release tablets. Pharmaceutical Technology, abril de 2003, págs. 64–80 (tabla I).' },
+    nofrerias2018: { cita: 'Nofrerias, I., Nardi, A., Suñé-Pou, M. et al. (2018). Optimization of the Cohesion Index in the SeDeM Diagram Expert System and application of SeDeM Diagram. PLoS ONE, 13(9), e0203846 (tabla 3).', doi: '10.1371/journal.pone.0203846' },
+    wunsch2019: { cita: 'Wünsch, I., Finke, J. H., John, E., Juhnke, M. y Kwade, A. (2019). A mathematical approach to consider solid compressibility in the compression of pharmaceutical powders. Pharmaceutics, 11(3), 121.', doi: '10.3390/pharmaceutics11030121' },
     usp1062: { cita: 'United States Pharmacopeia. General Chapter <1062> Tablet Compression Characterization.' }
   };
 
@@ -102,6 +105,18 @@
     for (const k of Object.keys(exc)) if (k in props) { propsExcluidas[k] = { v: props[k], motivo: exc[k] }; delete props[k]; }
     return Object.assign({}, m, { props, propsExcluidas, nombre: `${m.grado} — ${m.excipiente}`, clase: 'excipiente', heckel: HECKEL[m.id] || [], verificado: ver });
   });
+
+  /* CMA de literatura abierta (cma-literatura.js): solo rellenan huecos, con referencia y detalle por valor. */
+  const LIT = (typeof globalThis !== 'undefined' && globalThis.CmaLiteratura) ? globalThis.CmaLiteratura
+    : (typeof require === 'function' ? (() => { try { return require('./cma-literatura.js'); } catch (e) { return { valores: [] }; } })() : { valores: [] });
+  const porId = new Map(MATERIALES.map(m => [m.id, m]));
+  for (const r of LIT.valores || []) for (const id of r.ids) {
+    const m = porId.get(id);
+    if (!m || typeof m.props[r.clave] === 'number' || (m.propsExcluidas && r.clave in m.propsExcluidas)) continue;
+    m.props[r.clave] = r.v;
+    m.origenProp = m.origenProp || {};
+    m.origenProp[r.clave] = { ref: r.ref, det: r.det, nivel: r.nivel };
+  }
 
   /* Criterios de aceptación con fuente. */
   const CRITERIOS = {
