@@ -21,6 +21,16 @@ describe('geometría del utillaje', () => {
     expect(g.Vc / ex).toBeCloseTo(1, 3);
     expect(N.tensionDesdeFuerza(100, g, 4, 3).v).toBeNull();
   });
+  it('copa redonda de doble ángulo: volumen exacto (dos anillos cónicos + cilindro central)', () => {
+    const r = 5, h1 = 0.3, c = 0.8, w1 = h1 / Math.tan(40 * Math.PI / 180), w2 = (c - h1) / Math.tan(15 * Math.PI / 180);
+    const g = N.geometria({ forma: 'round', D: 10, c, copa: 'bisel', aW: 40, h1, bW: 15 });
+    expect(g.ok).toBe(true);
+    // V = 2π ∫0^r z(r−ρ) ρ dρ, por tramos con integral exacta de polinomios
+    const I = (f, a, b, n = 20000) => { let s = 0; for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + 0.5) / n; s += f(x); } return s * (b - a) / n; };
+    const z = d => d < w1 ? h1 * d / w1 : d < w1 + w2 ? h1 + (c - h1) * (d - w1) / w2 : c;
+    const ex = 2 * Math.PI * I(p => z(r - p) * p, 0, r);
+    expect(g.Vc / ex).toBeCloseTo(1, 3);
+  });
   it('bisel más ancho que la semianchura: no se calcula', () => {
     expect(N.geometria({ forma: 'round', D: 10, c: 2, copa: 'bisel', aW: 10 }).ok).toBe(false);
   });

@@ -25,14 +25,12 @@
     for (let i = 0; i < n; i++) { const m = 0.5 * (a + b), fm = f(m); if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m; }
     return 0.5 * (a + b);
   }
-  /* Comprobación de los radios de copa del plano frente a la profundidad: si no cuadran, se avisa (no se corrige). */
-  function copaAvisos(u, c, b, a, forma) {
-    const av = [];
-    if (!(c > 0)) return av;
-    const chk = (Rp, semi, eje) => { if (pos(Rp)) { const Rcalc = (semi * semi + c * c) / (2 * c); if (Math.abs(Rp - Rcalc) / Rcalc > 0.01) av.push(`El radio de copa del eje ${eje} del plano (${Rp} mm) no corresponde a la profundidad ${c.toFixed(3).replace('.', ',')} mm: con esa profundidad sería ${Rcalc.toFixed(2).replace('.', ',')} mm. Revise el plano (puede haber un radio de unión o un borde plano no declarado).`); } };
-    chk(u.RW, b, 'menor');
-    if (forma !== 'round' && forma !== 'capsule') chk(u.RL, a, 'mayor');
-    return av;
+  /* Profundidad de una copa angular a la distancia d del borde (tramo exterior w1 hasta h1, interior w2 hasta c, centro plano). */
+  function perfilAngular(d, w1, w2, h1, c) {
+    if (d <= 0) return 0;
+    if (d < w1) return h1 * d / w1;
+    if (w2 > 0 && d < w1 + w2) return h1 + (c - h1) * (d - w1) / w2;
+    return c;
   }
   function geometria(u) {
     const forma = ['round', 'capsule', 'oblong', 'ellipse', 'modcap'].includes(u && u.forma) ? u.forma : null;
@@ -40,13 +38,16 @@
     if (!forma) falta.push('forma del punzón');
     if (!pos(u && u.D)) falta.push(forma === 'round' ? 'diámetro' : 'eje menor (anchura)');
     if (forma && forma !== 'round' && !pos(u.L)) falta.push('eje mayor (longitud)');
-    if (u && u.copa !== 'bisel' && !(esNum(u.c) && u.c >= 0) && pos(u.RW) && pos(u.D) && u.RW > u.D / 2) u = Object.assign({}, u, { c: u.RW - Math.sqrt(u.RW * u.RW - u.D * u.D / 4) });
     const bisel = u && u.copa === 'bisel';
-    if (!(u && esNum(u.c) && u.c >= 0)) falta.push(bisel ? 'profundidad del bisel' : 'profundidad de copa (0 si es plana) o radio de copa del eje menor');
-    if (bisel && !(u.aW > 0 && u.aW < 90)) falta.push(forma === 'round' ? 'ángulo del bisel' : 'ángulo del bisel en el eje menor');
-    if (bisel && forma && forma !== 'round' && !(u.aL > 0 && u.aL < 90)) falta.push('ángulo del bisel en el eje mayor');
-    if ((forma === 'modcap' || forma === 'oblong') && !pos(u.rSide)) falta.push('radio lateral');
-    if ((forma === 'modcap' || forma === 'oblong') && !pos(u.rEnd)) falta.push('radio de extremo');
+    if (!(u && esNum(u.c) && u.c >= 0)) falta.push('profundidad de copa (0 si es plana)');
+    const ang = v => v > 0 && v < 90, unEje = forma === 'round' || forma === 'capsule';
+    if (bisel && !ang(u.aW)) falta.push(unEje ? 'ángulo exterior' : 'ángulo exterior del eje menor');
+    if (bisel && forma && !unEje && !ang(u.aL)) falta.push('ángulo exterior del eje mayor');
+    const doble = bisel && (pos(u.h1) || pos(u.bW) || pos(u.bL));
+    if (doble && !pos(u.h1)) falta.push('profundidad del cambio de ángulo');
+    if (doble && !ang(u.bW)) falta.push(unEje ? 'ángulo interior' : 'ángulo interior del eje menor');
+    if (doble && forma && !unEje && !ang(u.bL)) falta.push('ángulo interior del eje mayor');
+    if (doble && pos(u.h1) && esNum(u.c) && !(u.h1 < u.c)) falta.push('la profundidad del cambio de ángulo debe ser menor que la profundidad total');
     if (falta.length) return { ok: false, falta };
     const W = u.D, L = forma === 'round' ? W : u.L;
     if (L < W) return { ok: false, falta: ['el eje mayor debe ser igual o mayor que el menor'] };
@@ -109,24 +110,28 @@
         Vc *= 4;
       }
     }
-    /* Cara plana con bisel (flat-face bevel edge, Natoli 2008, tabla 2 y fig. de configuraciones de copa): en cada eje, el bisel
-       sube desde el borde con el ángulo del plano (medido desde el plano de la cara) hasta la profundidad c y el centro es plano.
-       Anchura del bisel w = c/tan(ángulo). Entre ejes, la anchura del bisel se interpola de forma elíptica en la dirección
-       polar (construcción geométrica declarada); el volumen se integra numéricamente: V = ∫θ∫ρ min(c, (r − ρ)·c/w(θ)) ρ dρ dθ. */
-    let wW = null, wL = null;
+    /* Copa angular (Natoli 2008, configuraciones de copa: flat-face bevel edge y variantes): en cada eje, el perfil sube desde el
+       borde en línea recta con el ángulo exterior (medido desde el plano de la cara) hasta la profundidad del cambio de ángulo h1;
+       después, con el ángulo interior, hasta la profundidad total c; el centro es plano. Con un solo ángulo, h1 = c.
+       Anchuras de los tramos: w1 = h1/tan(α1), w2 = (c − h1)/tan(α2). Entre los ejes, cada anchura se interpola de forma elíptica
+       en la dirección polar (construcción geométrica declarada); el volumen se integra numéricamente. */
+    let ejes = null;
     if (bisel) {
-      const ang = forma === 'round' || forma === 'capsule' ? [u.aW, u.aW] : [u.aW, u.aL];
-      wW = c > 0 ? c / Math.tan(ang[0] * Math.PI / 180) : 0; wL = c > 0 ? c / Math.tan(ang[1] * Math.PI / 180) : 0;
-      if (c > 0 && wW > b) return { ok: false, falta: [`con ese ángulo el bisel del eje menor (${wW.toFixed(2).replace('.', ',')} mm) supera la semianchura: aumente el ángulo o reduzca la profundidad`] };
-      if (c > 0 && wL > a) return { ok: false, falta: [`con ese ángulo el bisel del eje mayor (${wL.toFixed(2).replace('.', ',')} mm) supera el semieje mayor`] };
+      const tg = x => Math.tan(x * Math.PI / 180), dob = pos(u.h1) && u.h1 < c;
+      const h1 = dob ? u.h1 : c;
+      const eje = (a1, a2) => ({ w1: c > 0 ? h1 / tg(a1) : 0, w2: dob ? (c - h1) / tg(a2) : 0, a1, a2: dob ? a2 : null });
+      ejes = { h1, W: eje(u.aW, u.bW), L: unEje ? eje(u.aW, u.bW) : eje(u.aL, u.bL) };
+      if (c > 0 && ejes.W.w1 + ejes.W.w2 > b) return { ok: false, falta: [`con esos ángulos el perfil del eje menor ocupa ${(ejes.W.w1 + ejes.W.w2).toFixed(2).replace('.', ',')} mm y supera la semianchura (${b.toFixed(2).replace('.', ',')} mm)`] };
+      if (c > 0 && ejes.L.w1 + ejes.L.w2 > a) return { ok: false, falta: [`con esos ángulos el perfil del eje mayor ocupa ${(ejes.L.w1 + ejes.L.w2).toFixed(2).replace('.', ',')} mm y supera el semieje mayor (${a.toFixed(2).replace('.', ',')} mm)`] };
       Vc = 0;
       if (c > 0) {
         const pol = q0.map(([x, y]) => [Math.atan2(y, x), Math.hypot(x, y)]).sort((m, n) => m[0] - n[0]);
         const rho = th => { let i = 1; while (i < pol.length - 1 && pol[i][0] < th) i++; const [t0, r0] = pol[i - 1], [t1, r1] = pol[i]; return t1 > t0 ? r0 + (r1 - r0) * (th - t0) / (t1 - t0) : r1; };
-        const n = 720, m = 200;
+        const el = (th, kW, kL) => kW > 0 && kL > 0 ? 1 / Math.hypot(Math.cos(th) / kL, Math.sin(th) / kW) : 0;
+        const n = 720, m = 240;
         for (let i = 0; i < n; i++) {
-          const th = (i + 0.5) / n * Math.PI / 2, r = rho(th), w = 1 / Math.hypot(Math.cos(th) / wL, Math.sin(th) / wW);
-          let acc = 0; for (let j = 0; j < m; j++) { const p = (j + 0.5) / m * r; acc += Math.min(c, (r - p) * c / w) * p * (r / m); }
+          const th = (i + 0.5) / n * Math.PI / 2, r = rho(th), w1 = el(th, ejes.W.w1, ejes.L.w1), w2 = el(th, ejes.W.w2, ejes.L.w2);
+          let acc = 0; for (let j = 0; j < m; j++) { const p = (j + 0.5) / m * r; acc += perfilAngular(r - p, w1, w2, h1, c) * p * (r / m); }
           Vc += acc * (Math.PI / 2 / n);
         }
         Vc *= 4;
@@ -135,7 +140,7 @@
     const RW = c > 0 ? (b * b + c * c) / (2 * c) : Infinity, RL = c > 0 ? (forma === 'capsule' ? RW : (a * a + c * c) / (2 * c)) : Infinity;
     // contorno completo (cuatro cuadrantes) para dibujar la planta
     const cont = q0 ? [...q0, ...q0.slice().reverse().map(([x, y]) => [-x, y]), ...q0.map(([x, y]) => [-x, -y]), ...q0.slice().reverse().map(([x, y]) => [x, -y])] : [];
-    return { ok: true, forma, copa: bisel ? 'bisel' : 'concava', aW: bisel ? u.aW : null, aL: bisel ? (forma === 'round' || forma === 'capsule' ? u.aW : u.aL) : null, wW, wL, W, L, c, Rc: bisel ? Infinity : Rc, RW: bisel ? null : RW, RL: bisel ? null : RL, A, per, Vc, Dh: 4 * A / per, contorno: cont, redonda: forma === 'round', avisos: bisel ? [] : copaAvisos(u, c, b, a, forma) };
+    return { ok: true, forma, copa: bisel ? 'bisel' : 'concava', ejes, W, L, c, Rc: bisel ? Infinity : Rc, RW: bisel ? null : RW, RL: bisel ? null : RL, A, per, Vc, Dh: 4 * A / per, contorno: cont, redonda: forma === 'round', avisos: [] };
   }
 
   /* ---------------- Mezcla ----------------
@@ -254,7 +259,7 @@
   function fuerzaRotura(sig, g, t, W) {
     if (!pos(sig)) return VACIO('Falta la resistencia a la tracción.');
     if (!g || !g.ok) return VACIO('Falta la geometría del tooling.');
-    if (g.copa === 'bisel' && g.c > 0) return VACIO('Sin ecuación publicada verificada para caras planas con bisel (Pitt et al., 1988, y Pitt y Heasley, 2013, son para caras cóncavas).');
+    if (g.copa === 'bisel' && g.c > 0) return VACIO('Sin ecuación publicada verificada para copas angulares (Pitt et al., 1988, y Pitt y Heasley, 2013, son para copas cóncavas).');
     if (g.forma === 'capsule') {
       const k = 2.84 * t / g.W - 0.126 * t / W + 3.15 * W / g.W + 0.01;
       return R(sig * Math.PI * g.W * g.W * k / 10 * 1.5, 'calculado', 'F = σt · π · d² · k / (10 · 2/3), d = anchura (Pitt y Heasley, 2013)', ['pittheasley2013']);
@@ -269,7 +274,7 @@
   }
   function tensionDesdeFuerza(F, g, t, W) {
     if (!pos(F) || !pos(t) || !g || !g.ok) return VACIO('Faltan datos.');
-    if (g.copa === 'bisel' && g.c > 0) return VACIO('Sin ecuación publicada verificada para caras planas con bisel (Pitt et al., 1988, y Pitt y Heasley, 2013, son para caras cóncavas).');
+    if (g.copa === 'bisel' && g.c > 0) return VACIO('Sin ecuación publicada verificada para copas angulares (Pitt et al., 1988, y Pitt y Heasley, 2013, son para copas cóncavas).');
     if (g.forma === 'capsule') {
       const k = 2.84 * t / g.W - 0.126 * t / W + 3.15 * W / g.W + 0.01;
       return R((2 / 3) * 10 * F / (Math.PI * g.W * g.W) / k, 'calculado', 'σt = (2/3)·10F/(π·d²·k), d = anchura', ['pittheasley2013']);
@@ -883,7 +888,7 @@
   }
 
   return {
-    geometria, mezcla, flujo, CLASES_FLUJO, heckelSF, heckelP, kawakitaSF, rdSigma, fuerzaRotura, tensionDesdeFuerza,
+    geometria, perfilAngular, mezcla, flujo, CLASES_FLUJO, heckelSF, heckelP, kawakitaSF, rdSigma, fuerzaRotura, tensionDesdeFuerza,
     prensa, cinematica, capa, comprimido, regresion, ajusteHeckel, ajusteKawakita, ajusteRD, srs, bisect, ajusteGurnham, porosidadMezcla, presionMezclaParaSF, curvaComp, intervaloComun, analisisCompresion, perfilCompresion, registroCompresion, tsMezclaBinaria, presionEyeccion, riesgos, tiempos, propsMezcla
   };
 }));

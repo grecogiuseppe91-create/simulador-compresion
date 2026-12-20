@@ -809,9 +809,9 @@
       if (!redonda) { const xb = cx + g.L / 2 * esc + 22; s += L_(xb, cy - g.W / 2 * esc, xb, cy + g.W / 2 * esc, { m: 1 }) + `<text x="${xb + 14}" y="${cy}" font-size="12" fill="#3b4047" text-anchor="middle" transform="rotate(-90 ${xb + 14} ${cy})">${f2(g.W)} mm</text>`; }
     }
     // secciones: perfil de la copa z(s) desde el borde de la banda
-    const bis = g.copa === 'bisel', tg = a => Math.tan(a * Math.PI / 180);
-    const zMenor = y => bis ? Math.min(g.c, Math.max(0, g.W / 2 - Math.abs(y)) * tg(g.aW)) : g.c > 0 ? Math.sqrt(Math.max(0, g.RW * g.RW - y * y)) - (g.RW - g.c) : 0;
-    const zMayor = x => { if (!(g.c > 0)) return 0; if (bis) return Math.min(g.c, Math.max(0, g.L / 2 - Math.abs(x)) * tg(g.aL)); if (g.forma === 'capsule') { const e = Math.max(0, Math.abs(x) - (g.L - g.W) / 2); return Math.sqrt(Math.max(0, g.RW * g.RW - e * e)) - (g.RW - g.c); } return Math.sqrt(Math.max(0, g.RL * g.RL - x * x)) - (g.RL - g.c); };
+    const bis = g.copa === 'bisel', zA = (e, semi, s) => N.perfilAngular(semi - Math.abs(s), e.w1, e.w2, g.ejes.h1, g.c);
+    const zMenor = y => bis ? zA(g.ejes.W, g.W / 2, y) : g.c > 0 ? Math.sqrt(Math.max(0, g.RW * g.RW - y * y)) - (g.RW - g.c) : 0;
+    const zMayor = x => { if (!(g.c > 0)) return 0; if (bis) return zA(g.ejes.L, g.L / 2, x); if (g.forma === 'capsule') { const e = Math.max(0, Math.abs(x) - (g.L - g.W) / 2); return Math.sqrt(Math.max(0, g.RW * g.RW - e * e)) - (g.RW - g.c); } return Math.sqrt(Math.max(0, g.RL * g.RL - x * x)) - (g.RL - g.c); };
     const seccion = (k, semi, zf, radio) => {
       const [cx, cy] = pos0(k), n = 80, X = v => cx + v * esc, Y = v => cy - v * esc, top = Tt / 2 + pTip;
       let cara = []; for (let i = 0; i <= n; i++) { const t = -semi + 2 * semi * i / n; cara.push([t, bh / 2 + Math.max(0, zf(t))]); }
@@ -840,13 +840,12 @@
         const xl = X(-semi - dw) - 12;
         t += L_(xl, Y(bh / 2), xl, Y(bh / 2 + g.c), {}) + L_(xl - 4, Y(bh / 2), X(-semi), Y(bh / 2), { c: '#9aa0a7', d: '2 2' }) + L_(xl - 4, Y(bh / 2 + g.c), X(0), Y(bh / 2 + g.c), { c: '#9aa0a7', d: '2 2' });
         t += T(xl - 4, Y(bh / 2 + g.c / 2) + 4, `c ${f3(g.c)}`, { a: 'end', fs: 11 });
-        t += T(X(0), y0(k) + 38, bis ? `Bisel ${nf(radio, 1)}°` : `R copa ${f2(radio)} mm`, { fs: 12, c: '#15171a' });
+        t += T(X(0), y0(k) + 38, bis ? (radio.a2 != null ? `Ángulos ${nf(radio.a1, 1)}° y ${nf(radio.a2, 1)}°` : `Ángulo ${nf(radio.a1, 1)}°`) : `R copa ${f2(radio)} mm`, { fs: 12, c: '#15171a' });
       } else t += T(X(0), y0(k) + 38, 'Cara plana', { fs: 12, c: '#15171a' });
-      if (!bh) t += T(X(0), cy + 4, 'banda: se calcula en Resultados', { fs: 10.5, c: '#6b7178' });
       return t;
     };
-    s += seccion('menor', g.W / 2, zMenor, bis ? g.aW : g.RW);
-    if (!redonda) s += seccion('mayor', g.L / 2, zMayor, bis ? g.aL : g.forma === 'capsule' ? g.RW : g.RL);
+    s += seccion('menor', g.W / 2, zMenor, bis ? g.ejes.W : g.RW);
+    if (!redonda) s += seccion('mayor', g.L / 2, zMayor, bis ? g.ejes.L : g.forma === 'capsule' ? g.RW : g.RL);
     return h('div', { class: 'dibujo', html: s + '</svg>' });
   }
 
@@ -871,22 +870,27 @@
       campoU(u.forma === 'round' ? 'Diámetro' : 'Anchura', 'D', u.forma === 'round' ? null : 'Eje menor del contorno.'),
       u.forma && u.forma !== 'round' ? campoU('Longitud', 'L', 'Eje mayor del contorno.') : null,
       h('label', { class: 'campo' }, h('span', null, 'Tipo de copa'), h('select', { onchange: e => { u.copa = e.target.value; guardar(); render(); } },
-        [['concava', 'Cóncava'], ['bisel', 'Plana con bisel']].map(([v, t]) => h('option', { value: v, selected: (u.copa || 'concava') === v }, t))), h('span')),
+        [['concava', 'Cóncava'], ['bisel', 'Angular']].map(([v, t]) => h('option', { value: v, selected: (u.copa || 'concava') === v }, t))), h('span')),
       u.copa === 'bisel'
-        ? [campoU('Profundidad del bisel', 'c', 'Altura del bisel, del borde de la banda al plano central de la cara.'),
-          campoU(u.forma === 'round' || u.forma === 'capsule' || !u.forma ? 'Ángulo del bisel' : 'Ángulo del bisel, eje menor', 'aW', 'Ángulo del bisel medido desde el plano de la cara, según el plano del tooling.', '°'),
-          u.forma && u.forma !== 'round' && u.forma !== 'capsule' ? campoU('Ángulo del bisel, eje mayor', 'aL', 'Ángulo del bisel en los extremos, medido desde el plano de la cara.', '°') : null]
+        ? (() => { const dos = u.forma && u.forma !== 'round' && u.forma !== 'capsule';
+          return [campoU('Profundidad de copa', 'c', 'Profundidad total, del borde de la banda al centro de la cara.'),
+            campoU(dos ? 'Ángulo exterior, eje menor' : 'Ángulo exterior', 'aW', 'Ángulo del tramo que parte del borde, medido desde el plano de la cara, según el plano del tooling.', '°'),
+            dos ? campoU('Ángulo exterior, eje mayor', 'aL', 'Ángulo del tramo que parte del borde en los extremos, medido desde el plano de la cara.', '°') : null,
+            campoU('Profundidad del cambio de ángulo', 'h1', 'Profundidad a la que termina el tramo exterior. Vacío si la copa tiene un solo ángulo.'),
+            campoU(dos ? 'Ángulo interior, eje menor' : 'Ángulo interior', 'bW', 'Ángulo del segundo tramo, medido desde el plano de la cara. Vacío si la copa tiene un solo ángulo.', '°'),
+            dos ? campoU('Ángulo interior, eje mayor', 'bL', 'Ángulo del segundo tramo en los extremos. Vacío si la copa tiene un solo ángulo.', '°') : null]; })()
         : campoU('Profundidad de copa', 'c', '0 para caras planas.'),
       u.forma === 'modcap' || u.forma === 'oblong' ? [campoU('Radio lateral', 'rSide', 'Radio de los lados, centrado sobre el eje menor.'), campoU('Radio de extremo', 'rEnd', 'Radio de los extremos, centrado sobre el eje mayor.')] : null,
-      u.copa !== 'bisel' && u.forma && u.forma !== 'round' && u.forma !== 'capsule' ? [campoU('Radio de copa, eje menor', 'RW', 'Opcional: sin profundidad de copa, se calcula de él; con ella, se comprueba.'), campoU('Radio de copa, eje mayor', 'RL', 'Opcional: se comprueba frente a la profundidad.')] : null,
       g.ok ? (g.avisos || []).map(a => h('div', { class: 'aviso' }, a)) : null,
       dib,
       g.ok ? tablaR([
         filaR('Área de la cara', { v: g.A, origen: 'calculado', eq: 'geometría exacta del contorno' }, 'mm²'),
         filaR('Perímetro', { v: g.per, origen: 'calculado', eq: 'geometría exacta del contorno' }, 'mm'),
-        filaR('Volumen de una copa', { v: g.Vc, origen: 'calculado', eq: g.copa === 'bisel' ? 'cara plana con bisel: integración numérica del perfil' : g.forma === 'round' ? 'casquete esférico: π·c·(3a² + c²)/6' : g.forma === 'capsule' ? 'casquetes esféricos + segmento circular × tramo recto' : 'copa de doble radio: arco de círculo en cada dirección, integrado' }, 'mm³', 2),
-        g.c > 0 && g.copa === 'bisel' ? filaR(g.redonda ? 'Anchura del bisel' : 'Anchura del bisel, eje menor', { v: g.wW, origen: 'calculado', eq: 'w = c / tan(ángulo)' }, 'mm', 3) : null,
-        g.c > 0 && g.copa === 'bisel' && !g.redonda ? filaR('Anchura del bisel, eje mayor', { v: g.wL, origen: 'calculado', eq: 'w = c / tan(ángulo)' }, 'mm', 3) : null,
+        filaR('Volumen de una copa', { v: g.Vc, origen: 'calculado', eq: g.copa === 'bisel' ? 'copa angular: integración numérica del perfil' : g.forma === 'round' ? 'casquete esférico: π·c·(3a² + c²)/6' : g.forma === 'capsule' ? 'casquetes esféricos + segmento circular × tramo recto' : 'copa de doble radio: arco de círculo en cada dirección, integrado' }, 'mm³', 2),
+        g.c > 0 && g.copa === 'bisel' ? filaR(g.redonda ? 'Anchura del tramo exterior' : 'Anchura del tramo exterior, eje menor', { v: g.ejes.W.w1, origen: 'calculado', eq: 'w1 = h1 / tan(α1)' }, 'mm', 3) : null,
+        g.c > 0 && g.copa === 'bisel' && g.ejes.W.a2 != null ? filaR(g.redonda ? 'Anchura del tramo interior' : 'Anchura del tramo interior, eje menor', { v: g.ejes.W.w2, origen: 'calculado', eq: 'w2 = (c − h1) / tan(α2)' }, 'mm', 3) : null,
+        g.c > 0 && g.copa === 'bisel' && !g.redonda ? filaR('Anchura del tramo exterior, eje mayor', { v: g.ejes.L.w1, origen: 'calculado', eq: 'w1 = h1 / tan(α1)' }, 'mm', 3) : null,
+        g.c > 0 && g.copa === 'bisel' && !g.redonda && g.ejes.L.a2 != null ? filaR('Anchura del tramo interior, eje mayor', { v: g.ejes.L.w2, origen: 'calculado', eq: 'w2 = (c − h1) / tan(α2)' }, 'mm', 3) : null,
         g.c > 0 && g.copa !== 'bisel' ? filaR(g.redonda ? 'Radio de la copa' : 'Radio de copa, eje menor', { v: g.RW, origen: 'calculado', eq: 'R = (b² + c²)/(2c), b = semieje menor' }, 'mm') : null,
         g.c > 0 && g.copa !== 'bisel' && !g.redonda ? filaR('Radio de copa, eje mayor', { v: g.RL, origen: 'calculado', eq: g.forma === 'capsule' ? 'cápsula: extremos esféricos del mismo radio y tramo central recto' : 'R = (a² + c²)/(2c), a = semieje mayor' }, 'mm') : null])
         : null);
