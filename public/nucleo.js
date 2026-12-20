@@ -612,7 +612,7 @@
     if (S.modo === 'posicion' && n === 1 && g.ok && pos(S.hIn) && out.capas[0]) {
       const r = out.capas[0], m = masaDe(capas[0]), rt = r.rhoT && r.rhoT.v;
       r.bandaIn = R(S.hIn, 'usuario', 'Distancia entre puntas en compresión principal');
-      if (pos(m) && pos(rt)) { const D = m / rt / (g.A * S.hIn + 2 * g.Vc); r.SFin = D < 1 ? R(D, 'calculado', 'D = m/(ρt·(A·h + 2·Vcopa)) con la distancia entre puntas') : VACIO('Con esa distancia entre puntas la fracción sólida en matriz superaría 1: el peso no cabe.'); }
+      if (pos(m) && pos(rt)) { const D = m / rt / (g.A * S.hIn + 2 * g.Vc); r.SFin = D < 1 ? R(D, 'calculado', 'D = m/(ρt·(A·h + 2·Vcopa)) con la distancia entre puntas') : VACIO('Con esa distancia entre puntas la fracción sólida\nen matriz superaría 1: el peso no cabe.'); }
     }
     if (S.modo === 'posicion' && !pos(real.F) && !out.Fprev.v) out.capas.forEach(r => { ['SFout', 'bandaOut', 'sigma'].forEach(k => { r[k] = VACIO(out.Fprev.motivo); }); });
     // Espesor real medido (monocapa): manda sobre el previsto en la fracción sólida y la resistencia del comprimido.
@@ -666,7 +666,7 @@
       }
     }
     const hMax = Math.max(...pts.map(p => p[1])) + S.hIn, hMin = Math.min(...pts.map(p => p[1])) + S.hIn;
-    return VACIO(`Con esa distancia entre puntas la presión queda fuera del intervalo válido de las curvas de compactación (altura alcanzable entre ${hMin.toFixed(3).replace('.', ',')} y ${hMax.toFixed(3).replace('.', ',')} mm).`);
+    return VACIO(`Con esa distancia entre puntas la presión queda fuera\ndel intervalo de las curvas de compactación.\nDistancia alcanzable: de ${hMin.toFixed(3).replace('.', ',')} a ${hMax.toFixed(3).replace('.', ',')} mm.`);
   }
 
   /* Comprimido con núcleo (tablet-in-tablet): balance de volumen y de peso exacto. La distribución de presión entre núcleo y

@@ -53,6 +53,15 @@
     const ap = m[1].replace(/\s*\(eds?\.\)/, '').split(/,\s+|\s+y\s+/).filter(x => x && !/^([A-ZÀ-Ý]\.[\s-]?)+$/.test(x.trim()));
     return (ap.length > 2 ? ap[0] + ' et al.' : ap.join(' y ')) + ' (' + m[2] + ')';
   };
+  /* Viñetas de referencia: cortas, una idea por línea, sin fórmulas, sin DOI ni direcciones (la cita completa está en Informe y referencias). */
+  const detBreve = (ref, det) => {
+    const cita = B.REF[ref] ? citaBreve(ref) : (ref || null); let d = String(det || '').trim();
+    if (cita && d.startsWith(cita)) d = d.slice(cita.length).replace(/^[,:;.\s]+/, '');
+    d = d.split(/;\s+/).filter(Boolean).map(x => x.charAt(0).toUpperCase() + x.slice(1)).map(x => (/[.»]$/.test(x) ? x : x + '.')).join('\n');
+    return [cita, d].filter(Boolean).join('\n');
+  };
+  const fuentesBreves = t => String(t || '').split(/;\s*/).map(x => x.replace(/\s*\((?:doi:|https?:\/\/)?[^\s()]*[./][^\s()]*\)/g, '').trim()).filter(Boolean).join('\n');
+  const lugarRef = (ref, det) => { const c = B.REF[ref] ? citaBreve(ref) : null, l = (String(det || '').match(/\b(?:tabla|fig\.|sección)\s+[IVXLC\d]+/i) || [])[0]; return c ? c + (l ? ', ' + l : '') + '.' : null; };
   /* Símbolo con subíndice: la primera letra es la magnitud y lo que sigue la califica (h de altura, t de total). */
   const sim = (a, b) => h('span', { class: 'sim' }, a, h('sub', null, b));
   const guardarPropios = () => { cacheMat = null; try { localStorage.setItem(CLAVE_PROPIOS, JSON.stringify(propios)); } catch (e) { } };
@@ -336,8 +345,8 @@
     if (!c.comps.length) return null;
     const ms = c.comps.map(x => ({ x, m: mat(x.id) }));
     const celda = (m, k) => { const v = m && m.props ? m.props[k] : null; const o = m && m.origenProp && m.origenProp[k];
-      const ref = o ? (B.REF[o.ref] ? citaBreve(o.ref) : o.ref) + '\n' + o.det + (o.nivel === 'material' ? '\nValor del material, no determinado en este grado.' : '') : m && (m.fuentes || m.fuente);
-      return typeof v === 'number' ? h('td', { class: 'v', title: ref ? 'Referencia: ' + ref : null }, nf(v, Math.abs(v) < 10 ? 3 : Math.abs(v) < 1000 ? 1 : 0)) : h('td', { class: 'nd' }, '—'); };
+      const ref = o ? detBreve(o.ref, o.det) + (o.nivel === 'material' ? '\nValor del material, no determinado en este grado.' : '') : m && fuentesBreves(m.fuentes || m.fuente);
+      return typeof v === 'number' ? h('td', { class: 'v', title: ref ? 'Referencia:\n' + ref : null }, nf(v, Math.abs(v) < 10 ? 3 : Math.abs(v) < 1000 ? 1 : 0)) : h('td', { class: 'nd' }, '—'); };
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Atributos críticos de las materias primas (CMA)'),
       h('div', { class: 'tcma-wrap' }, h('table', { class: 'tcma' },
         h('thead', null, h('tr', null, h('th', null, 'Atributo'), ms.map(({ x, m }) => h('th', { class: 'v' }, m ? m.grado || m.nombre : x.id)))),
@@ -823,12 +832,13 @@
       h('thead', null, h('tr', null, h('th', null, 'Componente'), h('th', { class: 'v' }, '% p/p'), h('th', { class: 'txt', title: 'Curva de porosidad del componente puro frente a la presión.' }, 'Compresibilidad'), h('th', { class: 'v', title: 'Presión de fluencia media de Heckel del componente puro.' }, 'Presión de fluencia Py (MPa)'), h('th', { class: 'v', title: 'Intervalo de presión de la curva: fuera de él no se calcula.' }, 'Intervalo de presión (MPa)'), h('th', { class: 'txt', title: 'Resistencia a la tracción del componente puro frente a la porosidad (Ryshkewitch–Duckworth).' }, 'Resistencia'))),
       h('tbody', null, pred.map(p => {
         const cu = N.curvaComp(p), hk = p.hk, rd = p.rd;
-        const refHk = hk ? (B.REF[hk.ref] ? citaBreve(hk.ref) : '') + '\n' + hk.det : p.gur ? 'Ajuste de Gurnham de su ensayo del componente puro.' : null;
+        const refHk = hk ? [lugarRef(hk.ref, hk.det), 'Heckel ' + (hk.medio || 'fuera de matriz') + '.', pos(hk.Pmin) && pos(hk.Pmax) ? `Ajuste de ${nf(hk.Pmin, 0)} a ${nf(hk.Pmax, 0)} MPa.` : null].filter(Boolean).join('\n') : p.gur ? 'Ajuste de Gurnham del ensayo del componente puro.' : null;
+        const refRd = rd ? (rd.ref && B.REF[rd.ref] ? [lugarRef(rd.ref, rd.det), rd.epsMin != null && rd.epsMax != null ? `Porosidad de ${nf(rd.epsMin, 2)} a ${nf(rd.epsMax, 2)}.` : null, /sin lubricante/i.test(rd.det || '') ? 'Comprimidos sin lubricante.' : null].filter(Boolean).join('\n') : 'Ajuste de los datos experimentales del componente puro.') : null;
         return h('tr', null, h('td', { class: 'cma-n' }, p.nombre), h('td', { class: 'v' }, nf(p.w, 1)),
           h('td', { class: 'txt', title: refHk }, fuenteCurva(p) || h('span', { class: 'vacio-txt' }, 'Sin curva publicada')),
           h('td', { class: 'v', title: refHk }, hk ? nf(hk.Py, 1) : '—'),
           h('td', { class: 'v' }, cu ? nf(cu.Pmin, 0) + '–' + nf(cu.Pmax, 0) : '—'),
-          h('td', { class: 'txt', title: rd ? (rd.ref && B.REF[rd.ref] ? citaBreve(rd.ref) + '\n' + rd.det : 'Ajuste de los datos experimentales del componente puro.') : null }, rd ? (rd.origen === 'literatura' ? 'Datos publicados' : 'Datos experimentales') : h('span', { class: 'vacio-txt' }, 'Sin ajuste publicado')));
+          h('td', { class: 'txt', title: refRd }, rd ? (rd.origen === 'literatura' ? 'Datos publicados' : 'Datos experimentales') : h('span', { class: 'vacio-txt' }, 'Sin ajuste publicado')));
       })));
     let res = null;
     const iv = N.intervaloComun(pred);
@@ -877,7 +887,7 @@
       par([campo(['Presión de fluencia ', sim('P', 'y'), ' a velocidad lenta'], sr.lenta, 'MPa', v => { sr.lenta = v; }), campo('Velocidad lenta del punzón', sr.vLenta, 'mm/s', v => { sr.vLenta = v; })],
         [campo(['Presión de fluencia ', sim('P', 'y'), ' a velocidad rápida'], sr.rapida, 'MPa', v => { sr.rapida = v; }), campo('Velocidad rápida del punzón', sr.vRapida, 'mm/s', v => { sr.vRapida = v; })]),
       par(datoR('Sensibilidad a la velocidad de deformación', r, '%', 1, 'Aumento relativo de la presión de fluencia\nde la velocidad lenta a la rápida.'),
-        rl ? datoR('Valor publicado de la materia prima', rl, '%', 1, `Presión de fluencia lenta ${nf(lib.props.pyLento, 1)} MPa\ny rápida ${nf(lib.props.pyRapido, 1)} MPa.\n${lib.fuentes || ''}`) : null));
+        rl ? datoR('Valor publicado de la materia prima', rl, '%', 1, `Presión de fluencia lenta ${nf(lib.props.pyLento, 1)} MPa\ny rápida ${nf(lib.props.pyRapido, 1)} MPa.\n${fuentesBreves(lib.fuentes)}`) : null));
   }
 
   /* Dibujo del tooling a escala (mm): planta de la punta y secciones por el eje menor y por el eje mayor, con punzón superior,
