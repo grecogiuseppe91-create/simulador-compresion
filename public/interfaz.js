@@ -278,25 +278,31 @@
      y valor usado. El valor real tiene prioridad en todos los cálculos (decisión del usuario, 2026-12-19). */
   /* Gráfico de CQA de la mezcla: por atributo, valores de los componentes (base de datos), predicho y real en la misma escala. */
   function graficoCQAMezcla(filas) {
-    const fs = filas.filter(f => f.pred != null || f.real != null || f.comp.some(x => x.v != null));
-    if (!fs.length) return marcoVacio('CQA de la mezcla', 'Valor', 'Atributo', 'Sin valores: faltan los datos de los componentes en la base de datos o los valores reales.');
-    const W = 640, fila = 54, top = 12, L = 250, Rr = W - 70, H = top + fs.length * fila + 34;
+    /* Conformidad con la especificación de la mezcla: banda entre los límites que fija el desarrollador, valor predicho
+       (anillo) y valor real (punto). Solo se dibujan los CQA con algún límite y algún valor: sin límites no hay gráfico. */
+    const lim = x => x != null && Number.isFinite(x);
+    const fs = filas.filter(f => (lim(f.min) || lim(f.max)) && (f.pred != null || f.real != null));
+    if (!fs.length) return null;
+    const W = 640, fila = 54, top = 12, L = 250, Rr = W - 120, H = top + fs.length * fila + 8;
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    let s = `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="CQA de la mezcla: componentes, predicho y real">`;
+    let s = `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="CQA de la mezcla frente a su especificación">`;
     fs.forEach((f, i) => {
-      const vals = [f.pred, f.real].concat(f.comp.map(x => x.v)).filter(v => v != null);
-      const mx = Math.max(...vals) * 1.12 || 1, sx = v => L + v / mx * (Rr - L), y = top + i * fila + fila / 2;
+      const vals = [f.pred, f.real, f.min, f.max].filter(lim);
+      let a = Math.min(...vals), b = Math.max(...vals); const m = (b - a) * 0.25 || Math.abs(b) * 0.1 || 1; a = Math.max(0, a - m); b = b + m;
+      const sx = v => L + (v - a) / (b - a) * (Rr - L), y = top + i * fila + fila / 2;
+      const v = f.real != null ? f.real : f.pred, ok = (!lim(f.min) || v >= f.min) && (!lim(f.max) || v <= f.max);
       s += `<text x="0" y="${y + 4}" font-size="13" fill="#15171a">${esc(f.nombre)}</text>`;
       s += `<line x1="${L}" y1="${y}" x2="${Rr}" y2="${y}" stroke="#d5d8dc"/>`;
-      for (const t of ticks(0, mx, 4)) s += `<line x1="${sx(t)}" y1="${y - 4}" x2="${sx(t)}" y2="${y + 4}" stroke="#c3c7cd"/><text x="${sx(t)}" y="${y + 18}" font-size="10.5" fill="#6b7179" text-anchor="middle">${nf(t, t >= 10 ? 0 : t >= 1 ? 1 : 2)}</text>`;
-      f.comp.filter(x => x.v != null).forEach(x => { s += `<circle cx="${sx(x.v)}" cy="${y}" r="3.5" fill="#c3c7cd"><title>${esc(x.nombre)}: ${nf(x.v, f.dec)}</title></circle>`; });
+      const x0 = sx(lim(f.min) ? f.min : a), x1 = sx(lim(f.max) ? f.max : b);
+      s += `<rect x="${x0}" y="${y - 9}" width="${Math.max(1, x1 - x0)}" height="18" fill="#eceef1"/>`;
+      if (lim(f.min)) s += `<line x1="${x0}" y1="${y - 13}" x2="${x0}" y2="${y + 13}" stroke="#15171a" stroke-dasharray="3 2"/><text x="${x0}" y="${y + 25}" font-size="10.5" fill="#3b4047" text-anchor="middle">${nf(f.min, f.dec)}</text>`;
+      if (lim(f.max)) s += `<line x1="${x1}" y1="${y - 13}" x2="${x1}" y2="${y + 13}" stroke="#15171a" stroke-dasharray="3 2"/><text x="${x1}" y="${y + 25}" font-size="10.5" fill="#3b4047" text-anchor="middle">${nf(f.max, f.dec)}</text>`;
       if (f.pred != null) s += `<circle cx="${sx(f.pred)}" cy="${y}" r="6.5" fill="#fff" stroke="#3b4047" stroke-width="2"><title>Predicho: ${nf(f.pred, f.dec)}</title></circle>`;
       if (f.real != null) s += `<circle cx="${sx(f.real)}" cy="${y}" r="6.5" fill="#c8ff00" stroke="#15171a" stroke-width="1.5"><title>Real: ${nf(f.real, f.dec)}</title></circle>`;
-      const v = f.real != null ? f.real : f.pred;
-      if (v != null) s += `<text x="${W}" y="${y + 4}" font-size="13" text-anchor="end" fill="#15171a" font-weight="600">${nf(v, f.dec)}</text>`;
+      s += `<text x="${W}" y="${y + 4}" font-size="13" text-anchor="end" fill="#15171a" font-weight="600">${ok ? 'Conforme' : 'No conforme'}</text>`;
     });
     s += '</svg>';
-    const ley = [['#c3c7cd', 'Componentes'], ['#fff', 'Predicho'], ['#c8ff00', 'Real']].map(([c, n]) => h('span', { class: 'ley' }, h('i', { style: `background:${c};border:1px solid #3b4047` }), n));
+    const ley = [['#eceef1', 'Especificación'], ['#fff', 'Predicho'], ['#c8ff00', 'Real']].map(([c, n]) => h('span', { class: 'ley' }, h('i', { style: `background:${c};border:1px solid #3b4047` }), n));
     return h('figure', { class: 'fig' }, h('div', { html: s }), h('div', { class: 'leyenda' }, ley));
   }
   function tarjetaCQAMezcla(c) {
@@ -308,6 +314,7 @@
     const pred = k => { const f = pm.find(x => x.clave === k); return f ? f.r : { v: null, motivo: completa ? 'Sin dato.' : 'La composición debe sumar 100 %.' }; };
     const sinRegla = { v: null, motivo: 'Propiedad no aditiva: no existe una regla publicada para predecirla desde la composición. Se mide.' };
     const fl = N.flujo(c.rhoB, c.rhoTap);
+    const espec = k => (c.espec && c.espec[k]) || {};
     // [nombre, unidad, decimales, predicho, get real, set real]
     const filas = [
       ['Densidad verdadera (g/cm³)', 'g/cm³', 3, pred('rhoT'), () => c.rhoTmedida, v => { c.rhoTmedida = v; }, 'rhoT'],
@@ -324,17 +331,21 @@
       : h('td', { class: 'nd', title: r && r.motivo || null }, '—');
     const usado = (r, real, dec) => pos(real) || real === 0 ? h('td', { class: 'v' }, nf(real, dec), ' ', h('span', { class: 'og medido' }, 'Real'))
       : r && r.v != null ? h('td', { class: 'v' }, nf(r.v, dec), ' ', h('span', { class: 'og calculado' }, 'Predicho')) : h('td', { class: 'nd' }, '—');
-    const derivada = (nombre, r, dec, k) => h('tr', null, h('td', { class: 'cma-n', title: k ? DEF_CMA[k] : null }, nombre), h('td', { class: 'nd', title: sinRegla.motivo }, '—'), r && r.v != null ? h('td', { class: 'c-real v-calc' }, typeof r.v === 'string' ? r.v : nf(r.v, dec)) : h('td', { class: 'c-real nd', title: 'Se calcula con las densidades aparente y compactada reales.' }, '—'));
+    const derivada = (nombre, r, dec, k) => h('tr', null, h('td', { class: 'cma-n', title: k ? DEF_CMA[k] : null }, nombre), h('td', { class: 'nd', title: sinRegla.motivo }, '—'), r && r.v != null ? h('td', { class: 'c-real v-calc' }, typeof r.v === 'string' ? r.v : nf(r.v, dec)) : h('td', { class: 'c-real nd', title: 'Se calcula con las densidades aparente y compactada reales.' }, '—'), h('td', { class: 'c-real nd', title: 'Límites publicados: escala de USP <1174> y Ph. Eur. 2.9.36, debajo.' }, '—'), h('td', { class: 'c-real nd', title: 'Límites publicados: escala de USP <1174> y Ph. Eur. 2.9.36, debajo.' }, '—'));
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA de la mezcla'),
       h('table', { class: 'tcqa' },
-        h('colgroup', null, h('col', { class: 'k-mat' }), h('col', { class: 'k-num' }), h('col', { class: 'k-num' })),
+        h('colgroup', null, h('col', { class: 'k-mat' }), h('col', { class: 'k-num' }), h('col', { class: 'k-num' }), h('col', { class: 'k-num' }), h('col', { class: 'k-num' })),
         h('thead', null, h('tr', null, h('th', null, 'CQA'), h('th', { class: 'v', title: 'Calculado a partir de la composición y de los CMA de la base de datos' }, 'Predicho'),
-          h('th', { class: 'c-real', title: 'Valor medido en la mezcla. Tiene prioridad sobre el predicho en todos los cálculos.' }, 'Real'))),
+          h('th', { class: 'c-real', title: 'Valor medido en la mezcla. Tiene prioridad sobre el predicho en todos los cálculos.' }, 'Real'),
+          h('th', { class: 'c-real', title: 'Límite inferior de la especificación de la mezcla. Lo fija el desarrollador para su producto (ICH Q6A, ICH Q8): no existe un límite general publicado para estos atributos.' }, 'Límite inferior'),
+          h('th', { class: 'c-real', title: 'Límite superior de la especificación de la mezcla. Lo fija el desarrollador para su producto (ICH Q6A, ICH Q8).' }, 'Límite superior'))),
         h('tbody', null, filas.map(([n, u, dec, r, get, set, k]) => h('tr', null, h('td', { class: 'cma-n', title: DEF_CMA[k] || null }, n), celdaPred(r, dec),
           h('td', { class: 'c-real' }, h('input', { class: 'num', inputmode: 'decimal', 'aria-label': n + ' real', value: get() == null ? '' : String(get()).replace('.', ','), onchange: e => { set(lee(e.target.value)); guardar(); render(); } })),
+          ['min', 'max'].map(lado => h('td', { class: 'c-real' }, h('input', { class: 'num', inputmode: 'decimal', 'aria-label': n + (lado === 'min' ? ' límite inferior' : ' límite superior'),
+            value: espec(k)[lado] == null ? '' : String(espec(k)[lado]).replace('.', ','), onchange: e => { c.espec = c.espec || {}; c.espec[k] = Object.assign({}, c.espec[k], { [lado]: lee(e.target.value) }); guardar(); render(); } })))
           )),
           derivada('Razón de Hausner (–)', fl.hr, 3, 'hr'), derivada('Índice de Carr (%)', fl.ci, 1, 'ci'), fl.clase ? derivada('Clase de flujo', fl.clase, 0) : null)),
-      graficoCQAMezcla(filas.slice(0, 5).map(([n, u, dec, r, get, set, k]) => { const f = pm.find(x => x.clave === k); const rv = get(); return { nombre: n, dec, pred: r && r.v != null ? r.v : null, real: pos(rv) || rv === 0 ? rv : null, comp: f ? f.comp : [] }; })),
+      graficoCQAMezcla(filas.map(([n, u, dec, r, get, set, k]) => { const rv = get(); return { nombre: n, dec, pred: r && r.v != null ? r.v : null, real: pos(rv) || rv === 0 ? rv : null, min: espec(k).min, max: espec(k).max }; })),
       h('h4', null, 'Flujo (USP <1174>)'), escalaFlujo(fl.ci.v));
   }
   function paso2() {
