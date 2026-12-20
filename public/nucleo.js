@@ -43,6 +43,10 @@
     const ang = v => v > 0 && v < 90, unEje = forma === 'round' || forma === 'capsule';
     if (bisel && !ang(u.aW)) falta.push(unEje ? 'ángulo exterior' : 'ángulo exterior del eje menor');
     if (bisel && forma && !unEje && !ang(u.aL)) falta.push('ángulo exterior del eje mayor');
+    const comp = u && u.copa === 'compuesta';
+    if (comp && forma && forma !== 'round') falta.push('la copa compuesta de dos radios solo está definida para punta redonda');
+    if (comp && !pos(u.R1)) falta.push('radio central de la copa');
+    if (comp && !pos(u.R2)) falta.push('radio de borde de la copa');
     const doble = bisel && (pos(u.h1) || pos(u.bW) || pos(u.bL));
     if (doble && !pos(u.h1)) falta.push('profundidad del cambio de ángulo');
     if (doble && !ang(u.bW)) falta.push(unEje ? 'ángulo interior' : 'ángulo interior del eje menor');
@@ -137,10 +141,32 @@
         Vc *= 4;
       }
     }
+    /* Copa compuesta de dos radios (compound cup, Natoli 2008, tabla 2): arco central de radio R1 con el fondo a la profundidad c,
+       y arco de borde de radio R2 tangente al central que llega al borde de la punta. El centro del arco de borde está a R1 − R2 del
+       centro del arco central (tangencia interior); su posición angular se obtiene por bisección para que el arco pase por el borde.
+       Volumen por revolución: V = 2π ∫ r·z(r) dr (integración numérica). */
+    let compuesta = null;
+    if (comp) {
+      const R1 = u.R1, R2 = u.R2;
+      if (!(c > 0)) return { ok: false, falta: ['la copa compuesta necesita profundidad mayor que 0'] };
+      if (!(R2 < R1)) return { ok: false, falta: ['el radio de borde debe ser menor que el radio central'] };
+      if (R1 < c) return { ok: false, falta: ['el radio central debe ser mayor que la profundidad de copa'] };
+      const zc = c - R1, d = R1 - R2;
+      const err = ph => { const x2 = d * Math.sin(ph), z2 = zc + d * Math.cos(ph); return (b - x2) ** 2 + z2 * z2 - R2 * R2; };
+      // err(0) > 0 si el arco central no alcanza el borde con R2; se busca el primer cambio de signo en (0, π/2)
+      let ph = null, prev = err(0);
+      for (let i = 1; i <= 400 && ph == null; i++) { const t = Math.PI / 2 * i / 400, e = err(t); if ((prev > 0) !== (e > 0)) ph = bisect(err, Math.PI / 2 * (i - 1) / 400, t); prev = e; }
+      if (ph == null) return { ok: false, falta: ['con esos radios y esa profundidad la copa no cierra en el borde de la punta: revise los radios del plano'] };
+      const x2 = d * Math.sin(ph), z2 = zc + d * Math.cos(ph), rt = R1 * Math.sin(ph);
+      const zf = r => r <= rt ? zc + Math.sqrt(Math.max(0, R1 * R1 - r * r)) : z2 + Math.sqrt(Math.max(0, R2 * R2 - (r - x2) ** 2));
+      compuesta = { R1, R2, rt, x2, z2, zc };
+      let V = 0; const n = 4000; for (let i = 0; i < n; i++) { const r = (i + 0.5) / n * b; V += 2 * Math.PI * r * Math.max(0, zf(r)) * (b / n); }
+      Vc = V;
+    }
     const RW = c > 0 ? (b * b + c * c) / (2 * c) : Infinity, RL = c > 0 ? (forma === 'capsule' ? RW : (a * a + c * c) / (2 * c)) : Infinity;
     // contorno completo (cuatro cuadrantes) para dibujar la planta
     const cont = q0 ? [...q0, ...q0.slice().reverse().map(([x, y]) => [-x, y]), ...q0.map(([x, y]) => [-x, -y]), ...q0.slice().reverse().map(([x, y]) => [x, -y])] : [];
-    return { ok: true, forma, copa: bisel ? 'bisel' : 'concava', ejes, W, L, c, Rc: bisel ? Infinity : Rc, RW: bisel ? null : RW, RL: bisel ? null : RL, A, per, Vc, Dh: 4 * A / per, contorno: cont, redonda: forma === 'round', avisos: [] };
+    return { ok: true, forma, copa: bisel ? 'bisel' : comp ? 'compuesta' : 'concava', ejes, compuesta, W, L, c, Rc: bisel ? Infinity : Rc, RW: bisel ? null : RW, RL: bisel ? null : RL, A, per, Vc, Dh: 4 * A / per, contorno: cont, redonda: forma === 'round', avisos: [] };
   }
 
   /* ---------------- Mezcla ----------------
@@ -259,6 +285,7 @@
   function fuerzaRotura(sig, g, t, W) {
     if (!pos(sig)) return VACIO('Falta la resistencia a la tracción.');
     if (!g || !g.ok) return VACIO('Falta la geometría del tooling.');
+    if (g.copa === 'compuesta') return VACIO('Sin ecuación publicada verificada para copas compuestas de dos radios (Pitt et al., 1988, es para copa de radio único).');
     if (g.copa === 'bisel' && g.c > 0) return VACIO('Sin ecuación publicada verificada para copas angulares (Pitt et al., 1988, y Pitt y Heasley, 2013, son para copas cóncavas).');
     if (g.forma === 'capsule') {
       const k = 2.84 * t / g.W - 0.126 * t / W + 3.15 * W / g.W + 0.01;
@@ -274,6 +301,7 @@
   }
   function tensionDesdeFuerza(F, g, t, W) {
     if (!pos(F) || !pos(t) || !g || !g.ok) return VACIO('Faltan datos.');
+    if (g.copa === 'compuesta') return VACIO('Sin ecuación publicada verificada para copas compuestas de dos radios (Pitt et al., 1988, es para copa de radio único).');
     if (g.copa === 'bisel' && g.c > 0) return VACIO('Sin ecuación publicada verificada para copas angulares (Pitt et al., 1988, y Pitt y Heasley, 2013, son para copas cóncavas).');
     if (g.forma === 'capsule') {
       const k = 2.84 * t / g.W - 0.126 * t / W + 3.15 * W / g.W + 0.01;
@@ -464,6 +492,27 @@
     return o;
   }
 
+  /* ---------------- Distribución granulométrica (difracción láser) ----------------
+     filas: [[x (µm, límite superior de la clase), q (% en volumen de la clase)], …] ordenadas por tamaño. El límite inferior de la
+     primera clase sigue la progresión geométrica de la escala (x0 = x1²/x2). Percentiles x10, x50, x90 por interpolación lineal de
+     la curva acumulada frente a log x (Ph. Eur. 2.9.31). Momentos en volumen sobre el tamaño medio geométrico de cada clase:
+     D[4,3] = Σq·x̄ / Σq; D[3,2] = Σq / Σ(q/x̄) (ISO 9276-2). Span = (x90 − x10)/x50. Uniformidad = Σ q·|x50 − x̄| / (x50·Σq)
+     (definición de los informes de difracción láser de Malvern Panalytical). */
+  function psd(filas) {
+    const f = (filas || []).filter(r => pos(r[0]) && esNum(r[1]) && r[1] >= 0).sort((a, b) => a[0] - b[0]);
+    if (f.length < 3) return null;
+    const tot = f.reduce((t, r) => t + r[1], 0);
+    if (!(tot > 0)) return null;
+    const lo = i => i === 0 ? f[0][0] * f[0][0] / f[1][0] : f[i - 1][0];
+    const xm = f.map((r, i) => Math.sqrt(lo(i) * r[0]));
+    const cum = []; let a = 0; f.forEach((r, i) => { cum.push([lo(i), a]); a += r[1] / tot * 100; }); cum.push([f[f.length - 1][0], 100]);
+    const pct = p => { for (let i = 1; i < cum.length; i++) if (cum[i][1] >= p) { const [x0, c0] = cum[i - 1], [x1, c1] = cum[i]; return c1 > c0 ? Math.exp(Math.log(x0) + (Math.log(x1) - Math.log(x0)) * (p - c0) / (c1 - c0)) : x1; } return null; };
+    const d10 = pct(10), d50 = pct(50), d90 = pct(90);
+    const d43 = f.reduce((t, r, i) => t + r[1] * xm[i], 0) / tot, d32 = tot / f.reduce((t, r, i) => t + r[1] / xm[i], 0);
+    const unif = f.reduce((t, r, i) => t + r[1] * Math.abs(d50 - xm[i]), 0) / (d50 * tot);
+    return { d10, d50, d90, d43, d32, span: (d90 - d10) / d50, unif, sumaQ: tot, cum };
+  }
+
   /* ---------------- Capa: presión, fracción sólida, espesor y resistencia ----------------
      Volumen del sólido: m/ρt (mg ÷ g/cm³ = mm³). Volumen del comprimido = Vsólido / D.
      Altura de banda = (V − volumen de las copas que delimita esta capa) / área. */
@@ -551,27 +600,92 @@
     const n = capas.length;
     if (S.tipo === 'tit') return tabletInTablet(S, g, out);
     if (n > 1) out.supuestos.push('Compresión final: todas las capas soportan la misma fuerza axial (equilibrio en serie, sin fricción con la pared de la matriz).');
-    capas.forEach((c, i) => {
+    const real = n === 1 ? (S.real || {}) : {};
+    const masaDe = c => n === 1 && pos(real.peso) ? real.peso : c.masa;
+    const calc = F => capas.map((c, i) => {
       const mz = mezcla(c.comps);
       const rhoT = pos(c.rhoTmedida) ? c.rhoTmedida : mz.rhoT.v;
       const copas = n === 1 ? 2 : (i === 0 || i === n - 1 ? 1 : 0);
-      const r = capa({ g, masa: c.masa, rhoT, modo: S.modo, F: S.F, SF: c.SF, heckel: c.heckel, er: c.er, rd: c.rd, copas, pred: c.pred });
+      const r = capa({ g, masa: masaDe(c), rhoT, modo: S.modo === 'posicion' ? 'fuerza' : S.modo, F, SF: c.SF, heckel: c.heckel, er: c.er, rd: c.rd, copas, pred: c.pred });
       r.mezcla = mz; r.rhoT = pos(c.rhoTmedida) ? R(c.rhoTmedida, 'medido', 'Densidad verdadera medida de la mezcla') : mz.rhoT;
       r.flujo = flujo(c.rhoB, c.rhoTap);
       r.nombre = c.nombre || `Capa ${i + 1}`;
-      out.capas.push(r);
+      return r;
     });
+    let Fuso = S.F;
+    if (S.modo === 'posicion') {
+      /* Posición de los punzones definida: la separación entre los bordes de las puntas en el punto de máxima penetración
+         fija la altura de banda en matriz. Se busca la fuerza con la que la suma de las alturas de banda previstas en matriz
+         (Heckel en matriz) es igual a esa separación; en monocapa con curva fuera de matriz, la separación se pasa a altura
+         fuera de matriz con la recuperación elástica medida, h_fuera = h_dentro·(1 + ER/100) (Zakowiecki et al., 2025). */
+      out.Fprev = buscarFuerzaPosicion(S, g, calc, n);
+      Fuso = out.Fprev.v;
+    }
+    if (pos(real.F)) Fuso = real.F;
+    out.capas = calc(Fuso);
+    if (S.modo === 'posicion' || pos(real.F)) out.capas.forEach(r => {
+      if (pos(real.F)) { r.F = R(real.F, 'medido', 'Fuerza de compresión medida (dato real)'); if (S.modo === 'posicion') r.Fprev = out.Fprev; }
+      else if (out.Fprev.v) r.F = R(out.Fprev.v, 'calculado', 'Fuerza con la que la altura de banda prevista es igual a la separación entre puntas indicada', r.SFin && r.SFin.ref);
+      else { r.F = out.Fprev; r.P = VACIO(out.Fprev.motivo); }
+    });
+    if (S.modo === 'posicion' && n === 1 && g.ok && pos(S.hIn) && out.capas[0]) {
+      const r = out.capas[0], m = masaDe(capas[0]), rt = r.rhoT && r.rhoT.v;
+      r.bandaIn = R(S.hIn, 'usuario', 'Separación entre puntas en compresión principal');
+      if (pos(m) && pos(rt)) { const D = m / rt / (g.A * S.hIn + 2 * g.Vc); r.SFin = D < 1 ? R(D, 'calculado', 'D = m/(ρt·(A·h + 2·Vcopa)) con la separación entre puntas') : VACIO('Con esa separación entre puntas la fracción sólida en matriz superaría 1: el peso no cabe.'); }
+    }
+    if (S.modo === 'posicion' && !pos(real.F) && !out.Fprev.v) out.capas.forEach(r => { ['SFout', 'bandaOut', 'sigma'].forEach(k => { r[k] = VACIO(out.Fprev.motivo); }); });
+    // Espesor real medido (monocapa): manda sobre el previsto en la fracción sólida y la resistencia del comprimido.
+    if (n === 1 && pos(real.espesor) && g.ok && out.capas[0]) {
+      const r = out.capas[0], c = capas[0], b = real.espesor - 2 * g.c;
+      if (b > 0 && pos(masaDe(c)) && r.rhoT && pos(r.rhoT.v)) {
+        r.bandaOut = R(b, 'medido', 'Espesor medido − 2 × profundidad de copa');
+        const D = masaDe(c) / r.rhoT.v / (g.A * b + 2 * g.Vc);
+        r.SFout = R(D, 'calculado', 'D = m/(ρt·V) con el espesor medido');
+        r.sigma = c.rd ? rdSigma(1 - D, c.rd) : c.pred ? tsMezclaBinaria(1 - D, c.pred) : VACIO('Sin ajuste de Ryshkewitch–Duckworth medido ni curvas publicadas para la resistencia.');
+      }
+    }
     const bIn = out.capas.map(r => r.bandaIn && r.bandaIn.v), bOut = out.capas.map(r => r.bandaOut && r.bandaOut.v);
     out.bandaIn = bIn.every(pos) ? R(bIn.reduce((s, x) => s + x, 0), 'calculado', 'Σ alturas de banda de las capas') : VACIO('Falta la altura de alguna capa.');
     out.bandaOut = bOut.every(pos) ? R(bOut.reduce((s, x) => s + x, 0), 'calculado', 'Σ alturas de banda fuera de matriz') : VACIO('Falta la altura fuera de matriz de alguna capa.');
     out.espesor = out.bandaOut.v && g.ok ? R(out.bandaOut.v + 2 * g.c, 'calculado', 'banda + 2 × profundidad de copa') : VACIO(out.bandaOut.motivo || 'Falta la geometría.');
-    out.masa = capas.every(c => pos(c.masa)) ? R(capas.reduce((s, c) => s + c.masa, 0), 'usuario', 'Σ masas de las capas') : VACIO('Falta la masa de alguna capa.');
+    out.masa = n === 1 && pos(real.peso) ? R(real.peso, 'medido', 'Peso medio medido (dato real)') : capas.every(c => pos(c.masa)) ? R(capas.reduce((s, c) => s + c.masa, 0), 'usuario', 'Σ masas de las capas') : VACIO('Falta la masa de alguna capa.');
     // Resistencia del comprimido: solo monocapa (en multicapa la rotura depende de la interfase, sin modelo publicado aplicable).
     if (n === 1 && out.capas[0] && out.capas[0].sigma && out.capas[0].sigma.v && out.bandaOut.v) {
       out.rotura = fuerzaRotura(out.capas[0].sigma.v, g, out.espesor.v, out.bandaOut.v);
     } else if (n > 1) out.rotura = VACIO('En comprimidos multicapa la resistencia depende de la adhesión entre capas; no existe un modelo publicado validado para predecirla. Introduzca el valor medido en el análisis de datos.');
     else out.rotura = VACIO(out.capas[0] ? (out.capas[0].sigma && out.capas[0].sigma.motivo) || 'Falta la resistencia a la tracción.' : 'Sin capas.');
     return out;
+  }
+
+  /* Fuerza que corresponde a una separación entre puntas: barrido logarítmico de la fuerza (0,05–200 kN) solo con los puntos
+     en que todas las capas tienen predicción válida (dentro del intervalo de sus ajustes) y bisección en el tramo que contiene
+     la solución. La altura de banda disminuye con la fuerza. */
+  function buscarFuerzaPosicion(S, g, calc, n) {
+    if (!g.ok) return VACIO('Falta la geometría del tooling.');
+    if (!pos(S.hIn)) return VACIO('Falta la separación entre puntas en la compresión principal.');
+    const c0 = (S.capas || [])[0] || {};
+    const altura = F => {
+      const cs = calc(F);
+      const bi = cs.map(r => r.bandaIn && r.bandaIn.v);
+      if (bi.every(pos)) return bi.reduce((a, b) => a + b, 0) - S.hIn;
+      if (n === 1 && cs[0].bandaOut && pos(cs[0].bandaOut.v) && esNum(c0.er) && c0.er >= 0) return cs[0].bandaOut.v - ((S.hIn + 2 * g.c) * (1 + c0.er / 100) - 2 * g.c);
+      return null;
+    };
+    const pts = []; for (let i = 0; i <= 160; i++) { const F = 0.05 * Math.pow(4000, i / 160), v = altura(F); if (v != null) pts.push([F, v]); }
+    if (!pts.length) {
+      const cs = calc(10), r = cs[0] || {};
+      const sinIn = !(r.bandaIn && r.bandaIn.v != null) && r.bandaOut && r.bandaOut.v != null;
+      return VACIO(sinIn ? (n === 1 ? 'Las curvas disponibles son fuera de matriz: para pasar la separación entre puntas a altura del comprimido falta la recuperación elástica medida (paso 6), o un Heckel en matriz medido en el registro de la comprimidora.' : 'En multicapa se necesita el Heckel en matriz de cada capa (registro de la comprimidora, paso 5).') : ((r.bandaIn && r.bandaIn.motivo) || (r.bandaOut && r.bandaOut.motivo) || 'Sin curva de compactación aplicable.'));
+    }
+    for (let i = 1; i < pts.length; i++) {
+      const [Fa, va] = pts[i - 1], [Fb, vb] = pts[i];
+      if (va >= 0 && vb <= 0 && Fb / Fa < 1.2) {
+        let a = Fa, b = Fb; for (let k = 0; k < 50; k++) { const m = Math.sqrt(a * b), vm = altura(m); if (vm == null) break; if (vm > 0) a = m; else b = m; }
+        return R(Math.sqrt(a * b), 'calculado', 'Fuerza con la que la altura de banda prevista es igual a la separación entre puntas indicada');
+      }
+    }
+    const hMax = Math.max(...pts.map(p => p[1])) + S.hIn, hMin = Math.min(...pts.map(p => p[1])) + S.hIn;
+    return VACIO(`Con esa separación entre puntas la presión queda fuera del intervalo válido de las curvas de compactación (altura alcanzable entre ${hMin.toFixed(3).replace('.', ',')} y ${hMax.toFixed(3).replace('.', ',')} mm).`);
   }
 
   /* Comprimido con núcleo (tablet-in-tablet): balance de volumen y de peso exacto. La distribución de presión entre núcleo y
@@ -888,7 +1002,7 @@
   }
 
   return {
-    geometria, perfilAngular, mezcla, flujo, CLASES_FLUJO, heckelSF, heckelP, kawakitaSF, rdSigma, fuerzaRotura, tensionDesdeFuerza,
+    psd, geometria, perfilAngular, mezcla, flujo, CLASES_FLUJO, heckelSF, heckelP, kawakitaSF, rdSigma, fuerzaRotura, tensionDesdeFuerza,
     prensa, cinematica, capa, comprimido, regresion, ajusteHeckel, ajusteKawakita, ajusteRD, srs, bisect, ajusteGurnham, porosidadMezcla, presionMezclaParaSF, curvaComp, intervaloComun, analisisCompresion, perfilCompresion, registroCompresion, tsMezclaBinaria, presionEyeccion, riesgos, tiempos, propsMezcla
   };
 }));

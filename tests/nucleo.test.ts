@@ -31,6 +31,23 @@ describe('geometría del utillaje', () => {
     const ex = 2 * Math.PI * I(p => z(r - p) * p, 0, r);
     expect(g.Vc / ex).toBeCloseTo(1, 3);
   });
+  it('copa de dos radios con radios casi iguales: tiende a la copa de radio único', () => {
+    const b = 5, c = 0.8, Rs = (b * b + c * c) / (2 * c);
+    const g1 = N.geometria({ forma: 'round', D: 10, c, copa: 'compuesta', R1: Rs + 0.001, R2: Rs - 0.001 });
+    const g0 = N.geometria({ forma: 'round', D: 10, c });
+    expect(g1.ok).toBe(true);
+    expect(g1.Vc / g0.Vc).toBeCloseTo(1, 3);
+  });
+  it('distribución granulométrica log-normal: x10, x50, x90, D[4,3] y D[3,2] exactos', () => {
+    const erf = (x: number) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+    const sg = Math.log(1.5), F = (x: number) => 0.5 * (1 + erf(Math.log(x / 100) / sg / Math.SQRT2));
+    const rows: number[][] = []; let prev = F(5); for (let x = 5 * 1.05; x < 2000; x *= 1.05) { rows.push([x, (F(x) - prev) * 100]); prev = F(x); }
+    const r = N.psd(rows);
+    expect(r.d50).toBeCloseTo(100, 0);
+    expect(r.d10 / (100 * Math.exp(-1.28155 * sg))).toBeCloseTo(1, 2);
+    expect(r.d43 / (100 * Math.exp(0.5 * sg * sg))).toBeCloseTo(1, 2);
+    expect(r.d32 / (100 * Math.exp(-0.5 * sg * sg))).toBeCloseTo(1, 2);
+  });
   it('bisel más ancho que la semianchura: no se calcula', () => {
     expect(N.geometria({ forma: 'round', D: 10, c: 2, copa: 'bisel', aW: 10 }).ok).toBe(false);
   });

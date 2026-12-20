@@ -602,3 +602,4 @@ table.tcomp .c-suma { white-space: nowrap; }
 .grafico { max-width: none !important; width: 100%; }
 .graficos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); }
 .graficos > .ancha { grid-column: 1 / -1; }
+.ley-m { display: inline-block; vertical-align: middle; margin-right: .35rem; line-height: 0; }

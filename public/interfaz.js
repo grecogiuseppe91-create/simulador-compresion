@@ -124,9 +124,17 @@
     });
     return out;
   }
+  /* Datos reales del comprimido (monocapa): la media de las unidades medidas manda sobre el valor escrito a mano, y ambos sobre el previsto. */
+  function realComp() {
+    if (S.tipo !== 'mono') return {};
+    const U = S.unidades || {}, filas = filasTexto(U.txt);
+    const media = j => { const a = filas.map(r => r[j]).filter(pos); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; };
+    const r = S.realComp || {};
+    return { F: pos(r.F) ? r.F : null, peso: media(0) || (pos(r.peso) ? r.peso : null), espesor: media(1) || (pos(r.espesor) ? r.espesor : null) };
+  }
   function entrada() {
     return {
-      tipo: S.tipo, modo: S.modo, utillaje: S.utillaje, utillajeNucleo: S.utillajeNucleo, F: S.F, Fnucleo: S.Fnucleo, bandaTotal: S.bandaTotal,
+      tipo: S.tipo, modo: S.modo, utillaje: S.utillaje, utillajeNucleo: S.utillajeNucleo, F: S.F, Fnucleo: S.Fnucleo, bandaTotal: S.bandaTotal, hIn: S.hIn, real: realComp(),
       capas: S.capas.map(c => ({
         nombre: c.nombre, masa: c.masa, rhoTmedida: c.rhoTmedida, rhoB: c.rhoB, rhoTap: c.rhoTap, SF: c.SF, er: c.er,
         comps: c.comps.map(x => { const m = mat(x.id); return { nombre: m ? m.grado || m.nombre : x.id, w: x.w, rhoT: rhoTde(m) }; }),
@@ -150,7 +158,8 @@
       h('h3', null, 'Planteamiento del cálculo'),
       h('div', { class: 'opciones' },
         op('fuerza', 'Fuerza de compresión definida', 'Entrada: fuerza de compresión. Resultado: fracción sólida, espesor y resistencia a la tracción.', 'modo'),
-        op('sf', 'Fracción sólida objetivo', 'Entrada: fracción sólida objetivo. Resultado: presión y fuerza de compresión necesarias.', 'modo')),
+        op('sf', 'Fracción sólida objetivo', 'Entrada: fracción sólida objetivo. Resultado: presión y fuerza de compresión necesarias.', 'modo'),
+        op('posicion', 'Posición de los punzones definida', 'Entrada: separación entre las puntas de los punzones en la compresión principal. Resultado: fuerza, fracción sólida, espesor y resistencia previstos; con los datos reales, mandan los reales.', 'modo')),
       S.tipo === 'tit' ? h('div', { class: 'info' }, 'En el tablet in tablet no existe un modelo publicado validado del reparto de presión entre núcleo y cubierta. El simulador calcula el núcleo como un comprimido propio y, para la cubierta, solo el balance de volumen y de peso.') : null
     ];
   }
@@ -224,6 +233,8 @@
     d50: 'Mediana en volumen de la distribución de tamaño (difracción láser, Ph. Eur. 2.9.31 / USP <429>). Tamaño representativo del material.',
     d90: 'Diámetro por debajo del cual se encuentra el 90 % del volumen de partículas (Ph. Eur. 2.9.31 / USP <429>). Indica la fracción gruesa.',
     span: 'Anchura relativa de la distribución de tamaño. Distribuciones anchas empaquetan más denso pero favorecen la segregación.',
+    d43: 'Diámetro medio ponderado en volumen, D[4,3] (De Brouckere). Sensible a la fracción gruesa (ISO 9276-2).',
+    unif: 'Uniformidad de la distribución: desviación absoluta media ponderada en volumen respecto a la mediana, relativa a la mediana. Cuanto menor, más homogéneo el tamaño. Se calcula de la distribución completa.',
     d32: 'Diámetro medio superficie-volumen (Sauter). Es el tamaño que gobierna la superficie específica geométrica del polvo.',
     finos50: 'Porcentaje de partículas menores de 50 µm. Los finos empeoran el flujo y aumentan la adherencia a punzones y la segregación.',
     ssa: 'Superficie específica por adsorción de gas, método BET (Ph. Eur. 2.9.26 / USP <846>). Incluye la porosidad interna. Superficie disponible para el enlace y para el recubrimiento por el lubricante.',
@@ -284,9 +295,9 @@
     /* Conformidad de la mezcla con sus límites calculados (monografías, equipo, Ph. Eur. 2.9.36): banda entre límites, valor predicho
        (anillo) y valor real (punto). Solo se dibujan los CQA con algún límite y algún valor: sin límites no hay gráfico. */
     const lim = x => x != null && Number.isFinite(x);
-    const fs = filas.filter(f => (lim(f.min) || lim(f.max)) && (f.pred != null || f.real != null));
+    const fs = filas.filter(f => f.pred != null || f.real != null);
     if (!fs.length) return null;
-    const W = Math.round(anchoGrafico(true) / zoom), fila = 54, top = 12, L = Math.min(250, Math.round(W * 0.4)), Rr = W - 120, H = top + fs.length * fila + 8;
+    const W = Math.round(anchoGrafico(true) / zoom), mx = 20, fila = 54, top = 24, L = mx + Math.min(250, Math.round(W * 0.4)), Rr = W - mx - 130, H = top + fs.length * fila + 8;
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     let s = `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="CQA de la mezcla frente a su especificación">`;
     fs.forEach((f, i) => {
@@ -294,18 +305,23 @@
       let a = Math.min(...vals), b = Math.max(...vals); const m = (b - a) * 0.25 || Math.abs(b) * 0.1 || 1; a = Math.max(0, a - m); b = b + m;
       const sx = v => L + (v - a) / (b - a) * (Rr - L), y = top + i * fila + fila / 2;
       const v = f.real != null ? f.real : f.pred, ok = (!lim(f.min) || v >= f.min) && (!lim(f.max) || v <= f.max);
-      s += `<text x="0" y="${y + 4}" font-size="13" fill="#15171a">${esc(f.nombre)}</text>`;
+      s += `<text x="${mx}" y="${y + 4}" font-size="13" fill="#15171a">${esc(f.nombre)}</text>`;
       s += `<line x1="${L}" y1="${y}" x2="${Rr}" y2="${y}" stroke="#d5d8dc"/>`;
-      const x0 = sx(lim(f.min) ? f.min : a), x1 = sx(lim(f.max) ? f.max : b);
-      s += `<rect x="${x0}" y="${y - 9}" width="${Math.max(1, x1 - x0)}" height="18" fill="#eceef1"/>`;
+      const conLim = lim(f.min) || lim(f.max), x0 = sx(lim(f.min) ? f.min : a), x1 = sx(lim(f.max) ? f.max : b);
+      if (conLim) s += `<rect x="${x0}" y="${y - 9}" width="${Math.max(1, x1 - x0)}" height="18" fill="#dfe2e6"/>`;
       if (lim(f.min)) s += `<line x1="${x0}" y1="${y - 13}" x2="${x0}" y2="${y + 13}" stroke="#15171a" stroke-dasharray="3 2"/><text x="${x0}" y="${y + 25}" font-size="10.5" fill="#3b4047" text-anchor="middle">${nf(f.min, f.dec)}</text>`;
       if (lim(f.max)) s += `<line x1="${x1}" y1="${y - 13}" x2="${x1}" y2="${y + 13}" stroke="#15171a" stroke-dasharray="3 2"/><text x="${x1}" y="${y + 25}" font-size="10.5" fill="#3b4047" text-anchor="middle">${nf(f.max, f.dec)}</text>`;
       if (f.pred != null) s += `<circle cx="${sx(f.pred)}" cy="${y}" r="6.5" fill="#fff" stroke="#3b4047" stroke-width="2"><title>Predicho: ${nf(f.pred, f.dec)}</title></circle>`;
       if (f.real != null) s += `<circle cx="${sx(f.real)}" cy="${y}" r="6.5" fill="#c8ff00" stroke="#15171a" stroke-width="1.5"><title>Real: ${nf(f.real, f.dec)}</title></circle>`;
-      s += `<text x="${W}" y="${y + 4}" font-size="13" text-anchor="end" fill="#15171a" font-weight="600">${ok ? 'Conforme' : 'No conforme'}</text>`;
+      if (f.real != null) s += `<text x="${sx(f.real)}" y="${y - 12}" font-size="11" text-anchor="middle" fill="#15171a">${nf(f.real, f.dec)}</text>`;
+      if (f.pred != null && (f.real == null || Math.abs(sx(f.pred) - sx(f.real)) > 44)) s += `<text x="${sx(f.pred)}" y="${y - 12}" font-size="11" text-anchor="middle" fill="#6b7178">${nf(f.pred, f.dec)}</text>`;
+      s += `<text x="${W - mx}" y="${y + 4}" font-size="13" text-anchor="end" fill="#15171a" font-weight="600">${!conLim ? 'Sin límite' : ok ? 'Conforme' : 'No conforme'}</text>`;
     });
     s += '</svg>';
-    const ley = [['#eceef1', 'Especificación'], ['#fff', 'Predicho'], ['#c8ff00', 'Real']].map(([c, n]) => h('span', { class: 'ley' }, h('i', { style: `background:${c};border:1px solid #3b4047` }), n));
+    const mk = svg => h('span', { class: 'ley-m', html: `<svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true">${svg}</svg>` });
+    const ley = [[mk('<rect x="1" y="3" width="24" height="12" fill="#dfe2e6"/>'), 'Rango de aceptación'],
+      [mk('<circle cx="13" cy="9" r="6.5" fill="#fff" stroke="#3b4047" stroke-width="2"/>'), 'Predicho'],
+      [mk('<circle cx="13" cy="9" r="6.5" fill="#c8ff00" stroke="#15171a" stroke-width="1.5"/>'), 'Real']].map(([m, n]) => h('span', { class: 'ley' }, m, n));
     return h('figure', { class: 'fig ancha' }, h('div', { html: s }), h('div', { class: 'leyenda' }, ley));
   }
   function tarjetaCQAMezcla(c) {
@@ -317,6 +333,10 @@
     const pred = k => { const f = pm.find(x => x.clave === k); return f ? f.r : { v: null, motivo: completa ? 'Sin dato.' : 'La composición debe sumar 100 %.' }; };
     const sinRegla = { v: null, motivo: 'Propiedad no aditiva: no existe una regla publicada para predecirla desde la composición. Se mide.' };
     const fl = N.flujo(c.rhoB, c.rhoTap);
+    const dist = N.psd(filasTexto(c.real.psd));
+    const sinPSD = { v: null, motivo: 'La distribución de la mezcla es la suma de las distribuciones completas de sus componentes ponderadas por su fracción en volumen; con solo x10, x50 y x90 de cada materia prima no puede calcularse sin suponer una forma de distribución. Se mide.' };
+    const rx = k => dist ? dist[k] : c.real[k];
+    const span = pos(rx('d10')) && pos(rx('d50')) && pos(rx('d90')) ? (rx('d90') - rx('d10')) / rx('d50') : null;
     // Límites calculados, nunca introducidos: agua por suma ponderada de los límites de monografía (propiedad aditiva en masa),
     // densidad aparente mínima por capacidad de llenado de la matriz, flujo por la escala de la Ph. Eur. 2.9.36.
     const SIN_LIM = 'Sin límite de aceptación: atributo propio de la composición, se compara el valor real con el predicho.';
@@ -335,7 +355,7 @@
       if (!pos(c.masa)) return { motivo: 'Falta el peso nominal de la capa (paso 2).' };
       return { min: c.masa / (g.A * pr.llenadoMax + g.Vc), motivo: 'Densidad aparente mínima = peso nominal / (área de la punta × profundidad máxima de llenado + volumen de la copa inferior). Con una densidad menor el peso nominal no cabe en la matriz.' };
     };
-    const LIM = { lod: limAgua('lod'), kf: limAgua('kf'), rhoB: limRhoB(), rhoT: { motivo: SIN_LIM }, ssa: { motivo: SIN_LIM }, ssaLD: { motivo: SIN_LIM }, rhoTap: { motivo: 'Sin límite propio: interviene a través de la razón de Hausner y del índice de Carr.' } };
+    const LIM = { reposo: { max: 40, motivo: 'Extremo del carácter «Fair» (flujo sin ayuda) de la escala del ángulo de reposo. ' + B.REF.pheur2936.cita }, tFlujo: { motivo: 'La Ph. Eur. 2.9.16 describe el método sin criterio de aceptación.' }, lod: limAgua('lod'), kf: limAgua('kf'), rhoB: limRhoB(), rhoT: { motivo: SIN_LIM }, ssa: { motivo: SIN_LIM }, ssaLD: { motivo: SIN_LIM }, rhoTap: { motivo: 'Sin límite propio: interviene a través de la razón de Hausner y del índice de Carr.' } };
     const espec = k => LIM[k] || {};
     const celdaLim = (k, lado, dec) => { const L = espec(k), v = L[lado]; return v != null ? h('td', { class: 'v lim', title: L.motivo }, nf(v, dec)) : h('td', { class: 'nd', title: L.motivo || null }, '—'); };
     // [nombre, unidad, decimales, predicho, get real, set real]
@@ -346,7 +366,11 @@
       ['Superficie específica BET (m²/g)', 'm²/g', 3, pred('ssa'), () => c.real.ssa, v => { c.real.ssa = v; }, 'ssa'],
       ['Superficie específica por difracción láser (m²/g)', 'm²/g', 3, pred('ssaLD'), () => c.real.ssaLD, v => { c.real.ssaLD = v; }, 'ssaLD'],
       ['Densidad aparente (g/mL)', 'g/mL', 3, sinRegla, () => c.rhoB, v => { c.rhoB = v; }, 'rhoB'],
-      ['Densidad compactada (g/mL)', 'g/mL', 3, sinRegla, () => c.rhoTap, v => { c.rhoTap = v; }, 'rhoTap']
+      ['Densidad compactada (g/mL)', 'g/mL', 3, sinRegla, () => c.rhoTap, v => { c.rhoTap = v; }, 'rhoTap'],
+      ...[['d10', 'x10 (µm)'], ['d50', 'x50 (µm)'], ['d90', 'x90 (µm)'], ['d43', 'D[4,3] (µm)'], ['d32', 'D[3,2] (µm)']].map(([k, n]) =>
+        [n, 'µm', 1, sinPSD, () => dist ? dist[k] : c.real[k], v => { if (!dist) c.real[k] = v; }, k, !!dist]),
+      ['Ángulo de reposo (°)', '°', 1, sinRegla, () => c.real.reposo, v => { c.real.reposo = v; }, 'reposo'],
+      ['Tiempo de flujo por embudo (s/100 g)', 's', 1, sinRegla, () => c.real.tFlujo, v => { c.real.tFlujo = v; }, 'tFlujo']
     ];
     // Sin predicción: se muestra qué materia prima carece del CMA (el motivo completo queda en la viñeta)
     const celdaPred = (r, dec) => r && r.v != null ? h('td', { class: 'v' }, nf(r.v, dec))
@@ -354,7 +378,7 @@
       : h('td', { class: 'nd', title: r && r.motivo || null }, '—');
     const usado = (r, real, dec) => pos(real) || real === 0 ? h('td', { class: 'v' }, nf(real, dec), ' ', h('span', { class: 'og medido' }, 'Real'))
       : r && r.v != null ? h('td', { class: 'v' }, nf(r.v, dec), ' ', h('span', { class: 'og calculado' }, 'Predicho')) : h('td', { class: 'nd' }, '—');
-    const derivada = (nombre, r, dec, k, lim) => h('tr', null, h('td', { class: 'cma-n', title: k ? DEF_CMA[k] : null }, nombre), h('td', { class: 'nd', title: sinRegla.motivo }, '—'), r && r.v != null ? h('td', { class: 'c-real v-calc' }, typeof r.v === 'string' ? r.v : nf(r.v, dec)) : h('td', { class: 'c-real nd', title: 'Se calcula con las densidades aparente y compactada reales.' }, '—'), h('td', { class: 'nd', title: 'Sin límite inferior: cuanto menor, mejor flujo.' }, '—'), lim != null ? h('td', { class: 'v lim', title: 'Extremo del carácter «Fair» (flujo sin ayuda) de la escala de Carr. ' + B.REF.pheur2936.cita }, nf(lim, dec)) : h('td', { class: 'nd' }, '—'));
+    const derivada = (nombre, r, dec, k, lim, psdRow) => h('tr', null, h('td', { class: 'cma-n', title: k ? DEF_CMA[k] : null }, nombre), h('td', { class: 'nd', title: psdRow ? sinPSD.motivo : sinRegla.motivo }, '—'), r && r.v != null ? h('td', { class: 'c-real v-calc' }, typeof r.v === 'string' ? r.v : nf(r.v, dec)) : h('td', { class: 'c-real nd', title: psdRow ? (k === 'unif' ? 'Se calcula de la distribución granulométrica completa.' : 'Se calcula con x10, x50 y x90 reales: (x90 − x10)/x50.') : 'Se calcula con las densidades aparente y compactada reales.' }, '—'), h('td', { class: 'nd', title: psdRow ? 'Sin límite publicado: se compara el valor real con el de lotes de referencia.' : 'Sin límite inferior: cuanto menor, mejor flujo.' }, '—'), lim != null ? h('td', { class: 'v lim', title: 'Extremo del carácter «Fair» (flujo sin ayuda) de la escala de Carr. ' + B.REF.pheur2936.cita }, nf(lim, dec)) : h('td', { class: 'nd' }, '—'));
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA de la mezcla'),
       h('table', { class: 'tcqa' },
         h('colgroup', null, h('col', { class: 'k-mat' }), h('col', { class: 'k-num' }), h('col', { class: 'k-num' }), h('col', { class: 'k-num' }), h('col', { class: 'k-num' })),
@@ -362,13 +386,14 @@
           h('th', { class: 'c-real', title: 'Valor medido en la mezcla. Tiene prioridad sobre el predicho en todos los cálculos.' }, 'Real'),
           h('th', { class: 'v', title: 'Calculado a partir de la composición, de las monografías de sus materias primas y del equipo. Cada valor explica su cálculo.' }, 'Límite inferior'),
           h('th', { class: 'v', title: 'Calculado a partir de la composición, de las monografías de sus materias primas y de la Ph. Eur. 2.9.36.' }, 'Límite superior'))),
-        h('tbody', null, filas.map(([n, u, dec, r, get, set, k]) => h('tr', null, h('td', { class: 'cma-n', title: DEF_CMA[k] || null }, n), celdaPred(r, dec),
-          h('td', { class: 'c-real' }, h('input', { class: 'num', inputmode: 'decimal', 'aria-label': n + ' real', value: get() == null ? '' : String(get()).replace('.', ','), onchange: e => { set(lee(e.target.value)); guardar(); render(); } })),
+        h('tbody', null, filas.map(([n, u, dec, r, get, set, k, ro]) => h('tr', null, h('td', { class: 'cma-n', title: DEF_CMA[k] || null }, n), celdaPred(r, dec),
+          ro ? h('td', { class: 'c-real v-calc', title: 'Calculado de la distribución granulométrica introducida.' }, nf(get(), dec)) : h('td', { class: 'c-real' }, h('input', { class: 'num', inputmode: 'decimal', 'aria-label': n + ' real', value: get() == null ? '' : String(get()).replace('.', ','), onchange: e => { set(lee(e.target.value)); guardar(); render(); } })),
           celdaLim(k, 'min', dec), celdaLim(k, 'max', dec)
           )),
+          derivada('Span (–)', span != null ? { v: span } : null, 3, 'span', null, true), derivada('Uniformidad (–)', dist ? { v: dist.unif } : null, 3, 'unif', null, true),
           derivada('Razón de Hausner (–)', fl.hr, 3, 'hr', 1.25), derivada('Índice de Carr (%)', fl.ci, 1, 'ci', 20), fl.clase ? derivada('Clase de flujo', fl.clase, 0) : null)),
       graficoCQAMezcla(filas.map(([n, u, dec, r, get, set, k]) => { const rv = get(); return { nombre: n, dec, pred: r && r.v != null ? r.v : null, real: pos(rv) || rv === 0 ? rv : null, min: espec(k).min, max: espec(k).max }; })
-        .concat([['Razón de Hausner (–)', fl.hr, 3, 1.25], ['Índice de Carr (%)', fl.ci, 1, 20]].map(([n, r, dec, mx]) => ({ nombre: n, dec, pred: null, real: r && typeof r.v === 'number' ? r.v : null, min: null, max: mx })))),
+        .concat([['Span (–)', span != null ? { v: span } : null, 3, null], ['Uniformidad (–)', dist ? { v: dist.unif } : null, 3, null], ['Razón de Hausner (–)', fl.hr, 3, 1.25], ['Índice de Carr (%)', fl.ci, 1, 20]].map(([n, r, dec, mx]) => ({ nombre: n, dec, pred: null, real: r && typeof r.v === 'number' ? r.v : null, min: null, max: mx })))),
       h('h4', null, 'Flujo (USP <1174>)'), escalaFlujo(fl.ci.v));
   }
   function paso2() {
@@ -588,9 +613,25 @@
       cmp('Peso individual del comprimido', 'm', 'mg'),
       res);
   }
+  /* Distribución granulométrica de la mezcla por difracción láser: se pega la tabla de clases del equipo (límite superior de
+     la clase y % en volumen) y se calculan x10, x50, x90, D[4,3], D[3,2], span y uniformidad (Nucleo.psd). */
+  function tarjetaPSD(c) {
+    c.real = c.real || {};
+    const d = N.psd(filasTexto(c.real.psd));
+    const lg = x => Math.log10(x);
+    const figs = d ? [
+      grafico([{ pts: d.cum.map(([x, q]) => [lg(x), q]), tipo: 'linea', nombre: 'Acumulada' }], 'log₁₀ tamaño (µm)', '% en volumen acumulado', { titulo: 'Distribución acumulada', refX: [{ v: lg(d.d10), nombre: 'x10' }, { v: lg(d.d50), nombre: 'x50' }, { v: lg(d.d90), nombre: 'x90' }] }),
+      grafico([{ pts: filasTexto(c.real.psd).filter(r => pos(r[0]) && r[1] != null).sort((a, b) => a[0] - b[0]).map(r => [lg(r[0]), r[1]]), tipo: 'linea', nombre: '% en volumen de la clase' }], 'log₁₀ tamaño (µm)', '% en volumen de la clase', { titulo: 'Distribución por clases' })
+    ] : [marcoVacio('Distribución acumulada', 'log₁₀ tamaño (µm)', '% en volumen acumulado', 'Pegue la tabla de clases del equipo.'), marcoVacio('Distribución por clases', 'log₁₀ tamaño (µm)', '% en volumen de la clase', 'Pegue la tabla de clases del equipo.')];
+    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Distribución granulométrica de la mezcla'),
+      tablaDatos(c.real.psd, [['Tamaño, límite superior de la clase', 'µm', 'Columna de tamaños del informe de difracción láser (Ph. Eur. 2.9.31), en orden creciente.'], ['Volumen de la clase', '%', 'Porcentaje en volumen de cada clase.']], t => { c.real.psd = t; }),
+      d && Math.abs(d.sumaQ - 100) > 1 ? h('div', { class: 'aviso' }, `Las clases suman ${nf(d.sumaQ, 1)} %: se normalizan a 100 %.`) : null,
+      h('div', { class: 'graficos' }, figs),
+      campo('Diámetro del orificio del embudo', c.real.orificio, 'mm', v => { c.real.orificio = v; }, 'Orificio con el que se midió el tiempo de flujo (Ph. Eur. 2.9.16: 10, 15 o 25 mm).'));
+  }
   function paso3() {
     if (!S.tipo) return [h('h2', null, 'CQA Mezcla final'), h('div', { class: 'aviso' }, 'Falta el tipo de comprimido (paso 1).')];
-    return [h('h2', null, 'CQA Mezcla final'), pestanasCapas(), tarjetaCQAMezcla(S.capas[capaAct])];
+    return [h('h2', null, 'CQA Mezcla final'), pestanasCapas(), tarjetaCQAMezcla(S.capas[capaAct]), tarjetaPSD(S.capas[capaAct])];
   }
   /* Datos de compresión de la capa (Heckel, recuperación elástica, adherencia, ensayo de comprimidos): atributos de los comprimidos, paso 6. */
   function bloqueCompresion() {
@@ -810,7 +851,8 @@
     }
     // secciones: perfil de la copa z(s) desde el borde de la banda
     const bis = g.copa === 'bisel', zA = (e, semi, s) => N.perfilAngular(semi - Math.abs(s), e.w1, e.w2, g.ejes.h1, g.c);
-    const zMenor = y => bis ? zA(g.ejes.W, g.W / 2, y) : g.c > 0 ? Math.sqrt(Math.max(0, g.RW * g.RW - y * y)) - (g.RW - g.c) : 0;
+    const cmp = g.compuesta, zCmp = y => { const r = Math.abs(y); return Math.max(0, r <= cmp.rt ? cmp.zc + Math.sqrt(Math.max(0, cmp.R1 * cmp.R1 - r * r)) : cmp.z2 + Math.sqrt(Math.max(0, cmp.R2 * cmp.R2 - (r - cmp.x2) ** 2))); };
+    const zMenor = y => cmp ? zCmp(y) : bis ? zA(g.ejes.W, g.W / 2, y) : g.c > 0 ? Math.sqrt(Math.max(0, g.RW * g.RW - y * y)) - (g.RW - g.c) : 0;
     const zMayor = x => { if (!(g.c > 0)) return 0; if (bis) return zA(g.ejes.L, g.L / 2, x); if (g.forma === 'capsule') { const e = Math.max(0, Math.abs(x) - (g.L - g.W) / 2); return Math.sqrt(Math.max(0, g.RW * g.RW - e * e)) - (g.RW - g.c); } return Math.sqrt(Math.max(0, g.RL * g.RL - x * x)) - (g.RL - g.c); };
     const seccion = (k, semi, zf, radio) => {
       const [cx, cy] = pos0(k), n = 80, X = v => cx + v * esc, Y = v => cy - v * esc, top = Tt / 2 + pTip;
@@ -840,7 +882,7 @@
         const xl = X(-semi - dw) - 12;
         t += L_(xl, Y(bh / 2), xl, Y(bh / 2 + g.c), {}) + L_(xl - 4, Y(bh / 2), X(-semi), Y(bh / 2), { c: '#9aa0a7', d: '2 2' }) + L_(xl - 4, Y(bh / 2 + g.c), X(0), Y(bh / 2 + g.c), { c: '#9aa0a7', d: '2 2' });
         t += T(xl - 4, Y(bh / 2 + g.c / 2) + 4, `c ${f3(g.c)}`, { a: 'end', fs: 11 });
-        t += T(X(0), y0(k) + 38, bis ? (radio.a2 != null ? `Ángulos ${nf(radio.a1, 1)}° y ${nf(radio.a2, 1)}°` : `Ángulo ${nf(radio.a1, 1)}°`) : `R copa ${f2(radio)} mm`, { fs: 12, c: '#15171a' });
+        t += T(X(0), y0(k) + 38, cmp ? `R central ${f2(cmp.R1)} mm · R borde ${f2(cmp.R2)} mm` : bis ? (radio.a2 != null ? `Ángulos ${nf(radio.a1, 1)}° y ${nf(radio.a2, 1)}°` : `Ángulo ${nf(radio.a1, 1)}°`) : `R copa ${f2(radio)} mm`, { fs: 12, c: '#15171a' });
       } else t += T(X(0), y0(k) + 38, 'Cara plana', { fs: 12, c: '#15171a' });
       return t;
     };
@@ -870,7 +912,7 @@
       campoU(u.forma === 'round' ? 'Diámetro' : 'Anchura', 'D', u.forma === 'round' ? null : 'Eje menor del contorno.'),
       u.forma && u.forma !== 'round' ? campoU('Longitud', 'L', 'Eje mayor del contorno.') : null,
       h('label', { class: 'campo' }, h('span', null, 'Tipo de copa'), h('select', { onchange: e => { u.copa = e.target.value; guardar(); render(); } },
-        [['concava', 'Cóncava'], ['bisel', 'Angular']].map(([v, t]) => h('option', { value: v, selected: (u.copa || 'concava') === v }, t))), h('span')),
+        [['concava', 'Cóncava de un radio'], ...(u.forma === 'round' || !u.forma ? [['compuesta', 'Cóncava de dos radios']] : []), ['bisel', 'Angular, uno o dos ángulos']].map(([v, t]) => h('option', { value: v, selected: (u.copa || 'concava') === v }, t))), h('span')),
       u.copa === 'bisel'
         ? (() => { const dos = u.forma && u.forma !== 'round' && u.forma !== 'capsule';
           return [campoU('Profundidad de copa', 'c', 'Profundidad total, del borde de la banda al centro de la cara.'),
@@ -879,6 +921,7 @@
             campoU('Profundidad del cambio de ángulo', 'h1', 'Profundidad a la que termina el tramo exterior. Vacío si la copa tiene un solo ángulo.'),
             campoU(dos ? 'Ángulo interior, eje menor' : 'Ángulo interior', 'bW', 'Ángulo del segundo tramo, medido desde el plano de la cara. Vacío si la copa tiene un solo ángulo.', '°'),
             dos ? campoU('Ángulo interior, eje mayor', 'bL', 'Ángulo del segundo tramo en los extremos. Vacío si la copa tiene un solo ángulo.', '°') : null]; })()
+        : u.copa === 'compuesta' ? [campoU('Profundidad de copa', 'c', 'Profundidad total, del borde de la banda al fondo de la copa.'), campoU('Radio central', 'R1', 'Radio del arco central de la copa, según el plano del tooling.'), campoU('Radio de borde', 'R2', 'Radio del arco que une el arco central con el borde de la punta, según el plano del tooling.')]
         : campoU('Profundidad de copa', 'c', '0 para caras planas.'),
       u.forma === 'modcap' || u.forma === 'oblong' ? [campoU('Radio lateral', 'rSide', 'Radio de los lados, centrado sobre el eje menor.'), campoU('Radio de extremo', 'rEnd', 'Radio de los extremos, centrado sobre el eje mayor.')] : null,
       g.ok ? (g.avisos || []).map(a => h('div', { class: 'aviso' }, a)) : null,
@@ -886,13 +929,14 @@
       g.ok ? tablaR([
         filaR('Área de la cara', { v: g.A, origen: 'calculado', eq: 'geometría exacta del contorno' }, 'mm²'),
         filaR('Perímetro', { v: g.per, origen: 'calculado', eq: 'geometría exacta del contorno' }, 'mm'),
-        filaR('Volumen de una copa', { v: g.Vc, origen: 'calculado', eq: g.copa === 'bisel' ? 'copa angular: integración numérica del perfil' : g.forma === 'round' ? 'casquete esférico: π·c·(3a² + c²)/6' : g.forma === 'capsule' ? 'casquetes esféricos + segmento circular × tramo recto' : 'copa de doble radio: arco de círculo en cada dirección, integrado' }, 'mm³', 2),
+        filaR('Volumen de una copa', { v: g.Vc, origen: 'calculado', eq: g.copa === 'compuesta' ? 'copa de dos radios: volumen de revolución, integración numérica' : g.copa === 'bisel' ? 'copa angular: integración numérica del perfil' : g.forma === 'round' ? 'casquete esférico: π·c·(3a² + c²)/6' : g.forma === 'capsule' ? 'casquetes esféricos + segmento circular × tramo recto' : 'copa de doble radio: arco de círculo en cada dirección, integrado' }, 'mm³', 2),
         g.c > 0 && g.copa === 'bisel' ? filaR(g.redonda ? 'Anchura del tramo exterior' : 'Anchura del tramo exterior, eje menor', { v: g.ejes.W.w1, origen: 'calculado', eq: 'w1 = h1 / tan(α1)' }, 'mm', 3) : null,
         g.c > 0 && g.copa === 'bisel' && g.ejes.W.a2 != null ? filaR(g.redonda ? 'Anchura del tramo interior' : 'Anchura del tramo interior, eje menor', { v: g.ejes.W.w2, origen: 'calculado', eq: 'w2 = (c − h1) / tan(α2)' }, 'mm', 3) : null,
         g.c > 0 && g.copa === 'bisel' && !g.redonda ? filaR('Anchura del tramo exterior, eje mayor', { v: g.ejes.L.w1, origen: 'calculado', eq: 'w1 = h1 / tan(α1)' }, 'mm', 3) : null,
         g.c > 0 && g.copa === 'bisel' && !g.redonda && g.ejes.L.a2 != null ? filaR('Anchura del tramo interior, eje mayor', { v: g.ejes.L.w2, origen: 'calculado', eq: 'w2 = (c − h1) / tan(α2)' }, 'mm', 3) : null,
-        g.c > 0 && g.copa !== 'bisel' ? filaR(g.redonda ? 'Radio de la copa' : 'Radio de copa, eje menor', { v: g.RW, origen: 'calculado', eq: 'R = (b² + c²)/(2c), b = semieje menor' }, 'mm') : null,
-        g.c > 0 && g.copa !== 'bisel' && !g.redonda ? filaR('Radio de copa, eje mayor', { v: g.RL, origen: 'calculado', eq: g.forma === 'capsule' ? 'cápsula: extremos esféricos del mismo radio y tramo central recto' : 'R = (a² + c²)/(2c), a = semieje mayor' }, 'mm') : null])
+        g.copa === 'compuesta' ? filaR('Radio de transición entre arcos', { v: g.compuesta.rt, origen: 'calculado', eq: 'punto de tangencia entre el arco central y el de borde' }, 'mm', 3) : null,
+        g.c > 0 && g.copa === 'concava' ? filaR(g.redonda ? 'Radio de la copa' : 'Radio de copa, eje menor', { v: g.RW, origen: 'calculado', eq: 'R = (b² + c²)/(2c), b = semieje menor' }, 'mm') : null,
+        g.c > 0 && g.copa === 'concava' && !g.redonda ? filaR('Radio de copa, eje mayor', { v: g.RL, origen: 'calculado', eq: g.forma === 'capsule' ? 'cápsula: extremos esféricos del mismo radio y tramo central recto' : 'R = (a² + c²)/(2c), a = semieje mayor' }, 'mm') : null])
         : null);
   }
   function paso4() {
@@ -910,6 +954,8 @@
         S.modo === 'fuerza' ? [
           campo(S.tipo === 'tit' ? 'Fuerza de compresión final' : S.capas.length > 1 ? 'Fuerza de compresión final (todas las capas)' : 'Fuerza de compresión', S.F, 'kN', v => { S.F = v; }),
           S.tipo === 'tit' ? campo('Fuerza de compresión del núcleo', S.Fnucleo, 'kN', v => { S.Fnucleo = v; }) : null]
+          : S.modo === 'posicion' ? (S.tipo === 'tit' ? h('div', { class: 'aviso' }, 'En Tablet in tablet la compresión final no tiene modelo publicado del reparto de presión entre núcleo y cubierta: use la fuerza de compresión definida para el núcleo.')
+            : campo('Separación entre puntas en compresión principal', S.hIn, 'mm', v => { S.hIn = v; }, 'Distancia entre los bordes de las puntas de los punzones superior e inferior en el punto de máxima penetración, según el ajuste de espesor de la comprimidora. Es la altura de banda en matriz.'))
           : S.capas.map(c => campo('Fracción sólida objetivo — ' + c.nombre, c.SF, '—', v => { c.SF = v; }, 'Entre 0 y 1. Se interpreta en el mismo sentido que el Heckel elegido (en matriz o fuera de matriz).')),
         S.tipo === 'tit' ? campo('Altura de banda del comprimido final', S.bandaTotal, 'mm', v => { S.bandaTotal = v; }, 'Dato de diseño para el balance de volumen de la cubierta.') : null),
       tarjetaPrensa(p),
@@ -1024,6 +1070,7 @@
     S.capas.forEach((c, i) => { const t = tarjetaPrediccion(c); if (t) { if (S.capas.length > 1) t.querySelector('h3').textContent += ' — ' + c.nombre; out.push(t); } });
     out.push(graficosUSP(R));
     out.push(cqaGraficos(R));
+    if (S.tipo === 'mono') out.push(tarjetaRealComp(R));
     const crit = B.CRITERIOS.sigmaMin;
     const sig = R.capas.length === 1 ? R.capas[0].sigma.v : null;
     out.push(h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Comprimido'), tablaR([
@@ -1035,6 +1082,30 @@
     return out;
   }
 
+  /* Comprimido previsto y real (monocapa): la fuerza, el peso medio y el espesor reales mandan sobre los previstos en todos los
+     cálculos (fracción sólida, resistencia, fuerza de rotura). El peso y el espesor reales salen de las unidades medidas si las hay. */
+  function tarjetaRealComp(R) {
+    const r = S.realComp = S.realComp || {}, rc = realComp();
+    const e0 = entrada(); e0.real = {};
+    let P0 = null; try { P0 = N.comprimido(e0); } catch (e) { /* sin datos */ }
+    const c0 = P0 && P0.capas[0] || {}, c1 = R.capas[0] || {};
+    const desdeU = (S.unidades && filasTexto(S.unidades.txt).length) ? 'Media de las unidades medidas (tarjeta CQA de los comprimidos fabricados).' : null;
+    const fila = (n, pred, dec, real, k, auto) => h('tr', null, h('td', { class: 'cma-n' }, n),
+      pred && pred.v != null ? h('td', { class: 'v', title: pred.eq || null }, nf(pred.v, dec)) : h('td', { class: 'nd', title: pred && pred.motivo || null }, '—'),
+      k && !(auto && rc[k] != null && !pos(r[k])) ? h('td', { class: 'c-real' }, h('input', { class: 'num', inputmode: 'decimal', 'aria-label': n + ' real', value: r[k] == null ? '' : String(r[k]).replace('.', ','), onchange: e => { r[k] = lee(e.target.value); guardar(); render(); } }))
+        : real != null ? h('td', { class: 'c-real v-calc', title: desdeU }, nf(real, dec)) : h('td', { class: 'c-real nd' }, '—'));
+    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'CQA del comprimido: predicho y real'),
+      h('table', { class: 'tcqa' },
+        h('thead', null, h('tr', null, h('th', null, 'CQA'), h('th', { class: 'v' }, 'Predicho'), h('th', { class: 'c-real', title: 'Valor medido. Tiene prioridad sobre el predicho en todos los cálculos.' }, 'Real'))),
+        h('tbody', null,
+          fila('Fuerza de compresión (kN)', S.modo === 'posicion' ? (R.Fprev || c0.F) : c0.F, 2, rc.F, 'F'),
+          fila('Presión de compactación (MPa)', c0.P, 1, c1.P && c1.F && c1.F.origen === 'medido' ? c1.P.v : null),
+          fila('Peso medio (mg)', P0 && P0.masa, 1, rc.peso, 'peso', true),
+          fila('Espesor (mm)', P0 && P0.espesor, 3, rc.espesor, 'espesor', true),
+          fila('Fracción sólida', c0.SFout, 4, rc.espesor != null || rc.peso != null || rc.F != null ? c1.SFout && c1.SFout.v : null),
+          fila('Resistencia a la tracción (MPa)', c0.sigma, 2, rc.espesor != null || rc.peso != null || rc.F != null ? c1.sigma && c1.sigma.v : null),
+          fila('Fuerza de rotura diametral (N)', P0 && P0.rotura, 0, rc.espesor != null || rc.peso != null || rc.F != null ? R.rotura && R.rotura.v : null))));
+  }
   /* CQA de los comprimidos fabricados: valores individuales medidos frente a los criterios de la Ph. Eur. y a lo previsto. */
   function tarjetaUnidades(R) {
     const U = S.unidades = S.unidades || {};
@@ -1358,7 +1429,12 @@
   function hecho(i) {
     if (i === 1) return !!(S.tipo && S.modo);
     if (i === 2) return S.capas.length && S.capas.every(c => c.comps.length && Math.abs(c.comps.reduce((s, x) => s + (x.w || 0), 0) - 100) < 0.01 && c.masa);
-    if (i === 4) return N.geometria(S.utillaje).ok;
+    if (i === 3) return S.capas.length && S.capas.every((c, j) => { let rt = c.rhoTmedida; try { rt = rt || N.mezcla(entrada().capas[j].comps).rhoT.v; } catch (e) { /* sin composición */ } return pos(c.rhoB) && pos(c.rhoTap) && pos(rt); });
+    if (i === 4) return N.geometria(S.utillaje).ok && (S.tipo !== 'tit' || N.geometria(S.utillajeNucleo).ok);
+    if (i === 5) { const p = S.prensa || {};
+      const proc = S.modo === 'fuerza' ? pos(S.F) && (S.tipo !== 'tit' || pos(S.Fnucleo)) : S.modo === 'sf' ? S.capas.every(c => pos(c.SF)) : S.modo === 'posicion' ? pos(S.hIn) : false;
+      return !!(proc && ['estaciones', 'rpm', 'pcd', 'rodSup', 'rodInf', 'plano', 'r2'].every(k => pos(p[k]))); }
+    if (i >= 6) { try { const R = N.comprimido(entrada()); return S.tipo === 'tit' ? !!(R.tit && R.tit.nucleo && R.tit.nucleo.SFout && R.tit.nucleo.SFout.v) : !!(R.espesor && R.espesor.v && R.capas.every(c => c.sigma && c.sigma.v)); } catch (e) { return false; } }
     return false;
   }
   /* Sin descripciones ni subtítulos a la vista: su texto pasa a viñeta emergente (title) del elemento al que acompaña. */
