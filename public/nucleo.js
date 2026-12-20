@@ -776,6 +776,47 @@
     out.d = d;
     return out;
   }
+  /* Registro de la comprimidora instrumentada o del simulador de compactación (un ciclo, un comprimido).
+     Columnas: t (ms), posición del punzón superior (mm), posición del punzón inferior (mm), fuerza superior (kN) y, opcional,
+     fuerza inferior (kN). Posiciones de las puntas en el mismo eje vertical (positivo hacia arriba), de modo que
+     separación = z_sup − z_inf + s0, con s0 = separación entre puntas cuando ambas lecturas son cero (calibración).
+     Corrección opcional de la deformación elástica del tooling: h = separación + F/k, con k medida en calibración.
+     h es la distancia entre los bordes de las puntas (altura de la banda): V = A·h + 2·Vcopa; D = m/(ρt·V); P = F/A.
+     ER en matriz: Schönfeld et al. (2022), ec. 5: (V a presión mínima tras la descompresión − V a separación mínima)/V a presión mínima × 100. */
+  function registroCompresion(o) {
+    const g = o.g, out = { avisos: [] };
+    if (!g || !g.ok) return { motivo: 'Falta la geometría del tooling (paso 4).' };
+    if (!esNum(o.s0)) return { motivo: 'Falta la separación entre puntas con las lecturas de posición a cero (calibración de la comprimidora).' };
+    const d = (o.filas || []).filter(f => f.length >= 4 && f.slice(0, 4).every(esNum)).sort((a, b) => a[0] - b[0]);
+    if (d.length < 10) return { motivo: 'Se necesitan al menos 10 registros con t, posición superior, posición inferior y fuerza superior.' };
+    const k = pos(o.k) ? o.k : null, u = esNum(o.umbral) ? o.umbral : 0;
+    const pts = d.map(f => { const F = f[3], sep = f[1] - f[2] + o.s0, h = sep + (k ? F / k : 0);
+      return { t: f[0], F, Fi: f.length >= 5 && esNum(f[4]) ? f[4] : null, sep, h, P: F * 1000 / g.A, V: g.A * h + 2 * g.Vc }; });
+    const iC = pts.findIndex(p => p.F > u); let jC = -1; for (let i = pts.length - 1; i >= 0; i--) if (pts[i].F > u) { jC = i; break; }
+    if (iC < 0) return { motivo: 'Ningún registro supera el umbral de fuerza.' };
+    let iMin = iC, iFmax = iC; for (let i = iC; i <= jC; i++) { if (pts[i].h < pts[iMin].h) iMin = i; if (pts[i].F > pts[iFmax].F) iFmax = i; }
+    out.pts = pts; out.iC = iC; out.jC = jC; out.iMin = iMin; out.iFmax = iFmax;
+    out.Fmax = R(pts[iFmax].F, 'medido', 'Fuerza máxima del punzón superior'); out.Pmax = R(pts[iFmax].P, 'calculado', 'P = F/A');
+    out.hMin = R(pts[iMin].h, 'medido', k ? 'Separación mínima corregida por la deformación del tooling' : 'Separación mínima entre puntas (sin corrección de deformación)');
+    const conI = pts.slice(iC, jC + 1).filter(p => p.Fi != null);
+    if (conI.length) { const fi = Math.max(...conI.map(p => p.Fi)); out.transmision = R(fi / pts[iFmax].F, 'calculado', 'Fuerza inferior máxima / fuerza superior máxima'); }
+    else out.transmision = VACIO('Sin columna de fuerza inferior.');
+    const t = perfilCompresion(pts.map(p => [p.t, p.F, p.h]), u);
+    Object.assign(out, { contacto: t.contacto, consolidacion: t.consolidacion, descompresion: t.descompresion, dwell: t.dwell });
+    if (pos(o.rhoT) && pos(o.m)) {
+      pts.forEach(p => { p.D = p.V > 0 ? o.m / (o.rhoT * p.V) : null; });
+      out.Dmax = R(pts[iMin].D, 'calculado', 'D = m/(ρt·(A·h + 2·Vcopa)) a la separación mínima');
+      if (pts[iMin].D >= 1) out.avisos.push('La fracción sólida en matriz llega a 1 o más: revise la calibración de posiciones (s0), la corrección de deformación o la densidad verdadera.');
+      const carga = pts.slice(iC, iMin + 1).filter(p => p.D > 0 && p.D < 1 && p.P > 0);
+      const hk = ajusteHeckel(carga.map(p => p.P), carga.map(p => p.D), o.Pmin, o.Pmax);
+      out.heckel = hk ? Object.assign(hk, { tipo: 'in-die', intervaloDado: esNum(o.Pmin) || esNum(o.Pmax) }) : null;
+      out.carga = carga;
+    } else out.motivoD = !pos(o.m) ? 'Falta el peso individual del comprimido.' : 'Falta la densidad verdadera de la mezcla.';
+    const Vmin = pts[iMin].V, Vfin = pts[jC].V;
+    out.erIn = Vfin > 0 ? R((Vfin - Vmin) / Vfin * 100, 'calculado', 'ER en matriz = (V a presión mínima tras la descompresión − V a separación mínima)/V a presión mínima × 100', ['schonfeld2022']) : VACIO('Volumen no válido.');
+    out.Vmin = Vmin; out.Vfin = Vfin;
+    return out;
+  }
   function tsMezclaBinaria(eps, comps) {
     // comps: 2 × {nombre, w, rhoT, rd:{s0, b, epsMin, epsMax}, dcpa:bool, d50}
     const cs = (comps || []).filter(c => pos(c.w));
@@ -795,6 +836,6 @@
 
   return {
     geometria, mezcla, flujo, CLASES_FLUJO, heckelSF, heckelP, kawakitaSF, rdSigma, fuerzaRotura, tensionDesdeFuerza,
-    prensa, cinematica, capa, comprimido, regresion, ajusteHeckel, ajusteKawakita, ajusteRD, srs, bisect, ajusteGurnham, porosidadMezcla, presionMezclaParaSF, analisisCompresion, perfilCompresion, tsMezclaBinaria, presionEyeccion, riesgos, tiempos, propsMezcla
+    prensa, cinematica, capa, comprimido, regresion, ajusteHeckel, ajusteKawakita, ajusteRD, srs, bisect, ajusteGurnham, porosidadMezcla, presionMezclaParaSF, analisisCompresion, perfilCompresion, registroCompresion, tsMezclaBinaria, presionEyeccion, riesgos, tiempos, propsMezcla
   };
 }));

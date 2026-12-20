@@ -343,3 +343,23 @@ describe('análisis de datos de compresión (modo manual)', () => {
     expect(p.sMin.v).toBe(3);
   });
 });
+
+describe('registro de la comprimidora (posiciones y fuerzas)', () => {
+  const g = N.geometria({ forma: 'round', D: 10, c: 0 });
+  // Ciclo sintético de prueba: bajada lineal de 6 a 3 mm, subida elástica a 3,15 mm; fuerza solo mientras hay contacto
+  const filas = [];
+  for (let i = 0; i <= 60; i++) { const t = i; const sep = i <= 30 ? 6 - 0.1 * i : Math.min(3.15, 3 + 0.01 * (i - 30));
+    const F = i <= 30 ? Math.max(0, (i - 5) * 0.4) : Math.max(0, 10 - (i - 30) * 1); filas.push([t, sep, 0, F, F * 0.9]); }
+  it('calcula ER en matriz, separación mínima y transmisión', () => {
+    const r = N.registroCompresion({ g, filas, s0: 0, m: 300, rhoT: 1.5 });
+    expect(r.hMin.v).toBeCloseTo(3, 6);
+    const Vmin = g.A * 3, Vfin = g.A * r.pts[r.jC].h;
+    expect(r.erIn.v).toBeCloseTo((Vfin - Vmin) / Vfin * 100, 6);
+    expect(r.transmision.v).toBeCloseTo(0.9, 6);
+    expect(r.Dmax.v).toBeCloseTo(300 / (1.5 * g.A * 3), 6);
+    expect(r.heckel).not.toBeNull();
+  });
+  it('sin calibración s0 no calcula', () => {
+    expect(N.registroCompresion({ g, filas, m: 300, rhoT: 1.5 }).motivo).toMatch(/calibración/);
+  });
+});

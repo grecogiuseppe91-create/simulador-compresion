@@ -461,6 +461,52 @@
   }
   const tablaNum = txt => String(txt || '').split(/\n/).map(l => l.trim()).filter(Boolean).map(l => l.split(/[\t;]+|\s{1,}/).map(lee)).filter(r => r.every(v => v != null));
 
+  /* Registro de la comprimidora instrumentada o del simulador de compactación: posiciones de punzones y fuerzas de un ciclo.
+     Da Heckel en matriz del tramo de carga, ER en matriz (Schönfeld et al., 2022, ec. 5), tiempos y CQA del comprimido;
+     los resultados pasan a la capa con los botones (Heckel, ER) o al ensayo de comprimidos (USP <1062>). */
+  function tarjetaRegistro(c, g, rhoT) {
+    const rg = c.reg = c.reg || {};
+    const filas = tablaNum(rg.txt).filter(r => r.length >= 4);
+    const R0 = filas.length ? N.registroCompresion({ g, filas, s0: rg.s0, k: rg.k, umbral: rg.umbral, m: rg.m, rhoT, Pmin: rg.Pmin, Pmax: rg.Pmax }) : null;
+    const cmp = (etq, k, u, ayuda) => campo(etq, rg[k], u, v => { rg[k] = v; }, ayuda);
+    let res = null;
+    if (R0 && R0.motivo) res = h('div', { class: 'aviso' }, R0.motivo);
+    else if (R0) {
+      const P = R0.pts, carga = R0.carga || [], hk = R0.heckel;
+      const sel = P.slice(R0.iC, R0.jC + 1);
+      res = [
+        R0.avisos.length ? h('div', { class: 'aviso' }, R0.avisos.join(' ')) : null,
+        tablaR([filaR('Fuerza máxima (punzón superior)', R0.Fmax, 'kN', 2), filaR('Presión máxima', R0.Pmax, 'MPa', 1),
+          filaR('Separación mínima entre puntas', R0.hMin, 'mm', 3), filaR('Fracción sólida en matriz a la separación mínima', R0.Dmax || { v: null, motivo: R0.motivoD }, '', 4),
+          filaR('Recuperación elástica en matriz', R0.erIn, '%', 2), filaR('Relación de transmisión de fuerza (inferior/superior)', R0.transmision, '', 3),
+          filaR('Tiempo de contacto', R0.contacto, 'ms', 2), filaR('Tiempo de consolidación', R0.consolidacion, 'ms', 2),
+          filaR('Tiempo de permanencia (dwell)', R0.dwell, 'ms', 2), filaR('Tiempo de descompresión', R0.descompresion, 'ms', 2)]),
+        h('div', { class: 'graficos' },
+          grafico([{ pts: P.map(p => [p.t, p.F]), tipo: 'linea', nombre: 'Superior' }].concat(P.some(p => p.Fi != null) ? [{ pts: P.filter(p => p.Fi != null).map(p => [p.t, p.Fi]), tipo: 'linea', nombre: 'Inferior' }] : []), 'Tiempo (ms)', 'Fuerza (kN)', { titulo: 'Fuerza de los punzones' }),
+          grafico([{ pts: P.map(p => [p.t, p.h]), tipo: 'linea' }], 'Tiempo (ms)', 'Separación entre puntas (mm)', { titulo: 'Separación entre punzones' }),
+          grafico([{ pts: sel.map(p => [p.h, p.F]), tipo: 'linea' }], 'Separación entre puntas (mm)', 'Fuerza (kN)', { titulo: 'Fuerza frente a desplazamiento' }),
+          carga.length ? grafico([{ pts: carga.map(p => [p.P, Math.log(1 / (1 - p.D))]), nombre: 'Carga' }].concat(hk ? [{ pts: [[hk.Pmin, hk.Pmin / hk.Py + hk.A], [hk.Pmax, hk.Pmax / hk.Py + hk.A]], tipo: 'linea', nombre: 'Ajuste' }] : []), 'Presión (MPa)', 'ln[1/(1 − D)]', { titulo: 'Heckel en matriz' }) : null),
+        carga.length ? h('div', { class: 'fila', style: 'margin-top:1rem' }, h('span', null, 'Intervalo lineal de Heckel:'),
+          h('input', { class: 'num', placeholder: 'P mín', value: rg.Pmin == null ? '' : String(rg.Pmin).replace('.', ','), onchange: e => { rg.Pmin = lee(e.target.value); guardar(); render(); } }),
+          h('input', { class: 'num', placeholder: 'P máx', value: rg.Pmax == null ? '' : String(rg.Pmax).replace('.', ','), onchange: e => { rg.Pmax = lee(e.target.value); guardar(); render(); } }), 'MPa') : null,
+        hk ? h('div', { class: 'tarjeta' }, h('b', null, 'Heckel en matriz: '), `Py = ${nf(hk.Py, 1)} ± ${nf(hk.sePy, 1)} MPa; A = ${nf(hk.A, 4)}; R² = ${nf(hk.r2, 4)}; n = ${hk.n}; intervalo ${nf(hk.Pmin, 0)}–${nf(hk.Pmax, 0)} MPa${hk.intervaloDado ? '' : ' (todo el tramo de carga: fije el intervalo lineal)'}. `,
+          h('button', { class: 'prim', onclick: () => { c.heckelFuente = 'medido'; c.heckelMed = { Py: hk.Py, A: hk.A, Pmin: hk.Pmin, Pmax: hk.Pmax, tipo: 'in-die', r2: hk.r2, n: hk.n }; guardar(); render(); } }, 'Usar este ajuste de Heckel')) : null,
+        R0.erIn && R0.erIn.v != null ? h('div', { class: 'fila' }, h('button', { class: 'prim', onclick: () => { c.erIn = Number(R0.erIn.v.toFixed(3)); guardar(); render(); } }, 'Usar esta recuperación elástica en matriz')) : null,
+        h('h3', null, 'Comprimido expulsado'),
+        cmp('Espesor total tras la expulsión', 'tOut', 'mm'), cmp('Fuerza de rotura diametral', 'Frot', 'N'), cmp('Fuerza de eyección', 'Fej', 'N', 'Opcional. Fuerza máxima registrada durante la expulsión.'),
+        pos(rg.tOut) && pos(rg.Frot) && pos(rg.m) && R0.Pmax.v ? h('div', { class: 'fila' }, h('button', { class: 'prim', onclick: () => {
+          const fila = [Number(R0.Pmax.v.toFixed(2)), rg.m, rg.tOut, rg.Frot].concat(pos(rg.Fej) ? [rg.Fej] : []).map(x => String(x).replace('.', ',')).join('\t');
+          c.ensayo = (c.ensayo ? String(c.ensayo).replace(/\s+$/, '') + '\n' : '') + fila; guardar(); render(); } }, 'Añadir al ensayo de comprimidos (USP <1062>)')) : null
+      ];
+    }
+    return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Registro de la comprimidora instrumentada'),
+      h('textarea', { placeholder: 't (ms)   posición punzón superior (mm)   posición punzón inferior (mm)   fuerza superior (kN)   [fuerza inferior (kN)] — un registro por fila', title: 'Exportación de la comprimidora instrumentada o del simulador de compactación: un ciclo de un comprimido. Posiciones de las puntas en el mismo eje vertical, positivas hacia arriba. Separador: tabulador, punto y coma o espacio.', onchange: e => { rg.txt = e.target.value; guardar(); render(); } }, rg.txt || ''),
+      cmp('Separación entre puntas con las lecturas a cero', 's0', 'mm', 'Calibración de la comprimidora: separación entre las puntas de los punzones cuando las dos lecturas de posición valen cero. Si el equipo ya exporta la separación real, 0.'),
+      cmp('Rigidez axial del tooling', 'k', 'kN/mm', 'Opcional. Medida en la calibración con punzones en contacto; corrige la separación con h = separación + F/k. Sin ella no se corrige la deformación elástica del tooling.'),
+      cmp('Umbral de contacto', 'umbral', 'kN', 'Fuerza por encima de la cual hay contacto con el polvo. Sin valor: 0 (la línea base debe estar a cero).'),
+      cmp('Peso individual del comprimido', 'm', 'mg'),
+      res);
+  }
   function paso3() {
     if (!S.tipo) return [h('h2', null, 'CQA Mezcla final'), h('div', { class: 'aviso' }, 'Falta el tipo de comprimido (paso 1).')];
     const c = S.capas[capaAct];
@@ -559,6 +605,7 @@
         campo('Ángulo de fricción con la pared (acero del punzón)', c.phiW, '°', v => { c.phiW = v; }, 'Ensayo de fricción con la pared sobre una probeta del metal del punzón (reómetro de polvos, celda de cizalla).'),
         campo('Ángulo cinemático de fricción interna', c.phiK, '°', v => { c.phiK = v; }, 'Ensayo de celda de cizalla de la mezcla.'),
         campo('Índice de adherencia (SI)', pos(c.phiW) && pos(c.phiK) ? Number((c.phiW / c.phiK).toFixed(3)) : null, '—', () => {}, 'SI = ángulo de fricción con la pared / ángulo cinemático de fricción interna (Parekh et al., 2026, ec. 5; Patel y Dave, 2021). Calculado: no se introduce.', { readonly: true, tabindex: '-1', class: 'num calc', placeholder: '—' })),
+      tarjetaRegistro(c, g, rhoT),
       h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Ensayo de comprimidos (USP <1062>)'),
         h('p', { class: 'sub' }, 'Medidas directas, cuatro columnas por comprimido: presión de compactación (MPa), peso individual (mg), espesor total (mm) y fuerza de rotura diametral (N). Una quinta columna opcional, la fuerza de eyección registrada por la comprimidora o el simulador de compactación (N), activa el perfil de eyección y el riesgo de eyección. Con el tooling del paso 4, el simulador calcula fracción sólida, porosidad y resistencia a la tracción, dibuja los perfiles de USP <1062> y ajusta Heckel fuera de matriz y Ryshkewitch–Duckworth.'),
         h('textarea', { placeholder: 'P (MPa)   m (mg)   espesor total (mm)   F rotura (N)   [F eyección (N), opcional] — una fila por comprimido', onchange: e => { c.ensayo = e.target.value; guardar(); render(); } }, c.ensayo || ''),
