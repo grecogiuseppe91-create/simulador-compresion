@@ -270,8 +270,28 @@ describe('tiempos de prensa (Muñoz-Ruiz et al., 1992)', () => {
     expect(t.H1.v + t.H2.v).toBeCloseTo(8, 12);
     expect(t.H2.v).toBeLessThan(t.H1.v);
   });
+  it('descompresión: ec. 9 con la expansión en matriz de ER (Schönfeld et al., 2022, ec. 5)', () => {
+    const A = Math.PI * 25, t = N.tiempos({ ...base, erIn: 5, areaPunta: A, vCopa: 0 });
+    const dH = 4 * 5 / 95;
+    expect(t.expansion.v).toBeCloseTo(dH, 12);
+    const r12 = 88.9 + 7.9375, x2 = 6.35, r3 = 114.3, k = 1.047e-4 * 40;
+    const tD = Math.asin((Math.sqrt(r12 ** 2 - (r12 - dH / 2) ** 2) + x2) / r3) / k;
+    expect(t.descompresion.v).toBeCloseTo(tD - Math.asin(x2 / r3) / k, 9);
+    expect(t.contacto.v).toBeCloseTo(t.consolidacion.v + tD, 9);
+  });
+  it('sin ER en matriz no hay descompresión', () => {
+    expect(N.tiempos(base).descompresion.v).toBeNull();
+  });
   it('sin alturas no hay consolidación', () => {
     expect(N.tiempos({ ...base, Hd: null }).consolidacion.v).toBeNull();
+  });
+});
+
+describe('resistencia a la tracción de la cápsula modificada', () => {
+  it('Pitt y Heasley (2013) con la anchura como d', () => {
+    const g = N.geometria({ forma: 'modcap', D: 8, L: 16, c: 1.2, rSide: 20, rEnd: 3.5 });
+    const t = 5, W = t - 2 * 1.2, k = 2.84 * t / 8 - 0.126 * t / W + 3.15 * W / 8 + 0.01;
+    expect(N.tensionDesdeFuerza(150, g, t, W).v).toBeCloseTo((2 / 3) * 10 * 150 / (Math.PI * 64) / k, 9);
   });
 });
 

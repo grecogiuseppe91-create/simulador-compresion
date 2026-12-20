@@ -183,7 +183,7 @@
      Kawakita y Lüdde (1971): C = (V0 − V)/V0 = a·b·P/(1 + b·P). */
   function enIntervalo(x, lo, hi) { return (!esNum(lo) || x >= lo - 1e-9) && (!esNum(hi) || x <= hi + 1e-9); }
   function heckelSF(P, h) {
-    if (!h || !pos(h.Py) || !esNum(h.A)) return VACIO('Faltan Py y A de Heckel (medidos o de la biblioteca).');
+    if (!h || !pos(h.Py) || !esNum(h.A)) return VACIO('Faltan Py y A de Heckel (datos experimentales o publicados).');
     if (!esNum(h.Pmax)) return VACIO('El ajuste de Heckel no indica el intervalo de presión en que se obtuvo' + (h.nota ? ' (' + h.nota + ')' : '') + '. Sin ese intervalo no se puede predecir la fracción sólida sin extrapolar: introduzca un Heckel medido con su intervalo, o pegue sus datos P–D en el paso 3.');
     if (!enIntervalo(P, h.Pmin, h.Pmax)) return VACIO(`La presión (${P.toFixed(0)} MPa) está fuera del intervalo del ajuste de Heckel (${esNum(h.Pmin) ? h.Pmin.toFixed(0) : '?'}–${h.Pmax.toFixed(0)} MPa).`);
     const D = 1 - Math.exp(-(P / h.Py + h.A));
@@ -246,6 +246,12 @@
     if (g.forma === 'capsule' || g.forma === 'oblong') {
       const k = 2.84 * t / g.W - 0.126 * t / W + 3.15 * W / g.W + 0.01;
       return R((2 / 3) * 10 * F / (Math.PI * g.W * g.W) / k, 'calculado', 'σt = (2/3)·10F/(π·d²·k), d = anchura', ['pittheasley2013']);
+    }
+    if (g.forma === 'modcap') {
+      // Cápsula modificada: comprimido alargado de caras convexas; la ecuación de Pitt y Heasley (2013) usa solo espesor total,
+      // banda y anchura, no el radio de la copa. Su validación experimental fue con copa de radio único: se declara.
+      const k = 2.84 * t / g.W - 0.126 * t / W + 3.15 * W / g.W + 0.01;
+      return R((2 / 3) * 10 * F / (Math.PI * g.W * g.W) / k, 'calculado', 'σt = (2/3)·10F/(π·d²·k), d = anchura (Pitt y Heasley, 2013, para comprimidos alargados convexos). La copa compuesta de dos radios no forma parte de su validación y el factor 2/3 es exacto solo para razones longitud/anchura grandes (Razavi, 2017).', ['pittheasley2013', 'razavi2017']);
     }
     if (!g.redonda) return VACIO('Sin ecuación publicada verificada para esta forma.');
     const D = g.W;
@@ -310,7 +316,7 @@
     const x2 = pos(p.plano) ? p.plano / 2 : null, r2 = p.r2, ru = pos(p.rodSup) ? p.rodSup / 2 : null, rl = pos(p.rodInf) ? p.rodInf / 2 : null;
     const falta = [!v && 'Dmt y velocidad', !pos(x2) && 'plano de la cabeza', !pos(r2) && 'radio de curvatura de la cabeza (r2)', !(ru && rl) && 'diámetros de los rodillos', !pos(p.Hd) && 'altura de llenado (Hd)', !pos(p.Ht) && 'altura del comprimido (Ht)'].filter(Boolean);
     const vac = VACIO('Falta: ' + falta.join('; ') + '.');
-    o.consolidacion = o.tPlano = o.aproximacion = o.H1 = o.H2 = o.A = vac;
+    o.consolidacion = o.tPlano = o.aproximacion = o.H1 = o.H2 = o.A = o.expansion = o.descompresion = o.contacto = vac;
     if (falta.length) return o;
     if (!(p.Hd > p.Ht)) { o.consolidacion = o.aproximacion = VACIO('La altura de llenado debe ser mayor que la del comprimido.'); return o; }
     const k = 1.047e-4 * w;                                      // rad/ms
@@ -329,11 +335,29 @@
     o.consolidacion = R(tc, 'calculado', (iguales ? 'tc = arcsen{[√((r1+r2)² − ((r1+r2) − (Hd−Ht)/2)²) + x2]/r3}/(1,047·10⁻⁴·ω) (ec. 9)' : 'tc = arcsen{[√((ru+r2)² − ((ru+r2) − (Hd−Ht)/(1+A))²) + x2]/r3}/(1,047·10⁻⁴·ω) (ec. 19)') + '; medido desde el punzón alineado con el eje del rodillo', ref.concat(['rippie1981']));
     o.tPlano = R(tPl, 'calculado', 't = arcsen(x2/r3)/(1,047·10⁻⁴·ω): del eje del rodillo al inicio del plano (ec. 4 con r3·sen ωt = x2)', ref);
     o.aproximacion = R(tc - tPl, 'calculado', 'tc − t(inicio del plano): del primer contacto con el polvo a la fuerza máxima', ref);
+    /* Descompresión. La ec. 4 (Rippie y Danielson, 1981) es simétrica respecto al eje del rodillo: al salir del plano el punzón
+       se retira siguiendo la misma curva por la que entró. El punzón pierde el contacto cuando su retirada iguala la expansión
+       axial del comprimido en matriz, que se obtiene de la recuperación elástica en matriz medida (ER en matriz, Schönfeld et
+       al., 2022, ec. 5: ER = (V a presión mínima − V a separación mínima)/V a presión mínima × 100). Con esa retirada en lugar de
+       H, la ec. 9 (o la 19 con rodillos distintos) da el tiempo del eje del rodillo al despegue. */
+    o.descompresion = o.contacto = o.expansion = VACIO(esNum(p.erIn) ? 'Faltan el área de la punta y el volumen de copa del tooling (paso 4).' : 'Falta la recuperación elástica en matriz medida (paso 3).');
+    if (esNum(p.erIn) && p.erIn >= 0 && p.erIn < 100 && pos(p.areaPunta) && esNum(p.vCopa)) {
+      const V0 = p.areaPunta * p.Ht + 2 * p.vCopa, dV = V0 * p.erIn / (100 - p.erIn), dH = dV / p.areaPunta;
+      const d1 = dH / (1 + A); o.marcas = { dU: d1, dL: A * d1 };
+      o.expansion = R(dH, 'calculado', 'Δh = (A·Ht + 2·Vcopa)·ER/[(100 − ER)·A], de ER = (Vfinal − Vmín)/Vfinal × 100 (Schönfeld et al., 2022, ec. 5)', ['schonfeld2022']);
+      const argD = (Math.sqrt(ru2 * ru2 - (ru2 - d1) ** 2) + x2) / r3;
+      if (argD <= 1) {
+        const tD = Math.asin(argD) / k;
+        o.descompresion = R(tD - tPl, 'calculado', 'arcsen{[√((ru+r2)² − ((ru+r2) − Δh/(1+A))²) + x2]/r3}/(1,047·10⁻⁴·ω) − t(fin del plano): ec. 9 aplicada a la retirada del punzón por la simetría de la ec. 4', ref.concat(['rippie1981', 'schonfeld2022']));
+        o.contacto = R(tc + tD, 'calculado', 'tc + t(despegue): del primer contacto con el polvo al despegue del punzón', ref);
+        Object.assign(o.marcas, { tc, tPl, tD });
+      } else o.descompresion = o.contacto = VACIO('El argumento del arcoseno supera 1: el despegue ocurriría fuera de la cabeza del punzón.');
+    }
     // Perfil de desplazamiento (ec. 4) del punzón superior e inferior, de −tc a +tc
     const pen = (r, t) => { const off = Math.abs(r3 * Math.sin(k * t)) - x2; return off <= 0 ? 0 : (r + r2) - Math.sqrt(Math.max(0, (r + r2) ** 2 - off * off)); };
     o.perfil = [];
-    for (let i = 0; i <= 200; i++) { const t = -tc + 2 * tc * i / 200; const zu = H1 - pen(ru, t), zl = H2 - pen(rl, t); o.perfil.push({ t, zU: Math.max(0, zu), zL: Math.max(0, zl), sep: p.Ht + Math.max(0, zu) + Math.max(0, zl) }); }
-    o.marcas = { tc, tPl };
+    const tFin = (o.marcas && o.marcas.tD) || tPl; for (let i = 0; i <= 200; i++) { const t = -tc + (tc + tFin) * i / 200; if (t <= 0) { const zu = Math.min(H1, pen(ru, t)), zl = Math.min(H2, pen(rl, t)); o.perfil.push({ t, zU: zu, zL: zl, sep: p.Ht + zu + zl }); } else { const dU = o.marcas && o.marcas.dU || 0, dL = o.marcas && o.marcas.dL || 0, eu = Math.min(pen(ru, t), dU), el = Math.min(pen(rl, t), dL); o.perfil.push({ t, zU: dU - eu, zL: dL - el, sep: p.Ht + eu + el }); } }
+    o.marcas = Object.assign({ tc, tPl }, o.marcas);
     return o;
   }
 
@@ -615,17 +639,18 @@
      si no existe, se dice, y no se inventa un índice. */
   function riesgos(d) {
     const L = [], f = (x, n) => x.toFixed(n).replace('.', ',');
-    const it = (incidencia, estado, valor, umbral, texto, ref) => L.push({ incidencia, estado, valor, umbral, texto, ref: ref || [] });
+    const it = (incidencia, estado, valor, umbral, texto, ref, num) => L.push(Object.assign({ incidencia, estado, valor, umbral, texto, ref: ref || [] }, num || {}));
     // Resistencia mecánica
     if (d.sigma != null) it('Resistencia insuficiente (rotura, friabilidad)', d.sigma >= 1.7 ? 'ok' : 'riesgo', `σt ${f(d.sigma, 2)} MPa`, 'σt ≥ 1,7 MPa',
-      'Resistencia a la tracción prevista a la presión de trabajo frente al criterio de procesado industrial.', ['zakowiecki2025']);
+      'Resistencia a la tracción prevista a la presión de trabajo frente al criterio de procesado industrial.', ['zakowiecki2025'], { num: d.sigma, lim: 1.7, sentido: 'min', unidad: 'MPa', eje: 'σt (MPa)' });
     else it('Resistencia insuficiente (rotura, friabilidad)', 'falta', '—', 'σt ≥ 1,7 MPa', d.sigmaMotivo || 'Sin resistencia a la tracción prevista.', ['zakowiecki2025']);
-    it('Friabilidad > 1 %', 'sin criterio', '—', 'TBI ≤ 150 (Gong y Sun, 2015)', 'La fórmula exacta del TBI no se ha verificado en el original: no se calcula. Mida la friabilidad (Ph. Eur. 2.9.7 / USP <1216>).', ['gong2015', 'paul2017fr']);
+    if (d.friab != null) it('Friabilidad > 1 %', d.friab <= 1 ? 'ok' : 'riesgo', `${f(d.friab, 2)} % (medida)`, '≤ 1,0 %', 'Friabilidad medida frente al criterio de la Ph. Eur. 2.9.7.', ['pheur297'], { num: d.friab, lim: 1, sentido: 'max', unidad: '%' });
+    else it('Friabilidad > 1 %', 'sin criterio', '—', 'TBI ≤ 150 (Gong y Sun, 2015)', 'La fórmula exacta del TBI no se ha verificado en el original: no se calcula. Mida la friabilidad (Ph. Eur. 2.9.7 / USP <1216>).', ['gong2015', 'paul2017fr']);
     // Eyección
     const pe = (d.eyeccion || []).filter(x => x.pej != null);
     if (pe.length) {
       const mx = pe.reduce((a, b) => (b.pej > a.pej ? b : a));
-      it('Eyección difícil (adherencia a la pared, desgaste, defectos)', mx.pej < 3 ? 'ok' : 'riesgo', `Pej máx. ${f(mx.pej, 2)} MPa (a ${f(mx.P, 0)} MPa)`, 'Pej < 3 MPa', 'Presión de eyección medida frente al límite recomendado. Criterio leído en cita secundaria (Mohylyuk et al., 2025).', ['polak2024', 'mohylyuk2025']);
+      it('Eyección difícil (adherencia a la pared, desgaste, defectos)', mx.pej < 3 ? 'ok' : 'riesgo', `Pej máx. ${f(mx.pej, 2)} MPa (a ${f(mx.P, 0)} MPa)`, 'Pej < 3 MPa', 'Presión de eyección medida frente al límite recomendado. Criterio leído en cita secundaria (Mohylyuk et al., 2025).', ['polak2024', 'mohylyuk2025'], { num: mx.pej, lim: 3, sentido: 'max', unidad: 'MPa', eje: 'Pej (MPa)' });
       const ord = pe.slice().sort((a, b) => a.P - b.P);
       const caida = ord.findIndex((x, i) => i > 0 && x.pej < ord[i - 1].pej);
       if (caida > 0) it('Laminación o grieta interna', 'aviso', `Pej baja de ${f(ord[caida - 1].pej, 2)} a ${f(ord[caida].pej, 2)} MPa (${f(ord[caida - 1].P, 0)} → ${f(ord[caida].P, 0)} MPa)`, 'caída de Pej al subir la presión (señal cualitativa)', 'Kim et al. (2024) describen esa caída como síntoma previo a la deslaminación en bicapas; sus valores son de su producto, no un umbral general. Revise esos comprimidos.', ['kim2024']);
@@ -637,9 +662,9 @@
     if (d.srs != null) it('Pérdida de resistencia al subir la velocidad', 'sin criterio', `SRS ${f(d.srs, 1)} %`, 'sin umbral publicado verificado', 'Roberts y Rowe (1985): los materiales plásticos aumentan Py con la velocidad y los que fragmentan apenas cambian. Compare con los tiempos de permanencia y consolidación del paso 5.', ['roberts1985', 'mohylyuk2025']);
     else it('Pérdida de resistencia al subir la velocidad', 'falta', '—', 'sin umbral publicado verificado', 'Faltan Py a dos velocidades (SRS, paso 3).', ['roberts1985']);
     // Sin criterio publicado
-    it('Capping (decapado)', 'sin criterio', '—', 'árbol de decisión de Meynard et al. (2022): umbrales no accesibles', 'Los parámetros únicos e índices de la literatura no predijeron el capping. El árbol usa energía plástica por volumen, recuperación elástica en matriz y presión residual en la pared, medidas en simulador de compactación. La razón entre resistencia al cizallamiento y resistencia diametral fue menor en las formulaciones con capping (Mazel et al., 2017).', ['meynard2022', 'mazel2017']);
+    it('Capping (decapado)', 'sin criterio', d.erIn != null ? `ER en matriz ${f(d.erIn, 1)} %` : '—', 'árbol de decisión de Meynard et al. (2022): umbrales no accesibles', 'Los parámetros únicos e índices de la literatura no predijeron el capping. El árbol usa energía plástica por volumen, recuperación elástica en matriz y presión residual en la pared, medidas en simulador de compactación. La razón entre resistencia al cizallamiento y resistencia diametral fue menor en las formulaciones con capping (Mazel et al., 2017).', ['meynard2022', 'mazel2017']);
     it('Laminación por aire atrapado', 'sin criterio', '—', 'sin umbral numérico publicado', 'Mazel et al. (2015): el aire atrapado puede causar laminación y la presión de laminación baja al aumentar el espesor del compacto.', ['mazel2015']);
-    it('Adherencia a los punzones (sticking)', 'sin criterio', '—', 'sin umbral general publicado', 'Paul et al. (2017) modelan la cantidad de material adherido frente al número de compresiones. Depende del API, del lubricante y de la forma del punzón: requiere ensayo de adherencia.', ['paul2017st']);
+    it('Adherencia a los punzones (sticking)', 'sin criterio', d.si != null ? `SI ${f(d.si, 3)}` : '—', 'sin umbral publicado: el SI ordena formulaciones y metales (mayor SI, mayor propensión)', d.si != null ? 'SI = ángulo de fricción con la pared / ángulo cinemático de fricción interna. Parekh et al. (2026) y Patel y Dave (2021) validan el orden que predice el SI con ensayos de compresión; no fijan un valor límite. Compare formulaciones o aceros con el mismo método.' : 'Mida los ángulos de fricción con la pared y de fricción interna (paso 3) para calcular el índice de adherencia SI. Paul et al. (2017) modelan la cantidad adherida frente al número de compresiones.', ['parekh2026', 'patel2021st', 'paul2017st']);
     if (d.multicapa) it('Separación de capas (bicapa, tricapa)', 'sin criterio', '—', 'sin criterio publicado verificado', 'Mida la resistencia axial de la interfase y vigile la presión de eyección (Kim et al., 2024).', ['kim2024']);
     return L;
   }

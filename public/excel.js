@@ -116,7 +116,7 @@
       D.fila([]); D.fila([{ t: (c.nombre || 'Capa ' + (i + 1)) + ': composición y datos', b: true }]);
       (c.comps || []).forEach((x, j) => {
         dato(`${x.nombre} — fracción en peso (% p/p)`, x.w, '%', 'usuario', '', 'w' + (j + 1) + k);
-        dato(`${x.nombre} — densidad verdadera`, x.rhoT, 'g/cm³', Number.isFinite(x.rhoT) ? 'biblioteca' : 'sin dato', Number.isFinite(x.rhoT) ? 'Base de CMAs de excipientes (fuente por fila)' : '', 'rho' + (j + 1) + k);
+        dato(`${x.nombre} — densidad verdadera`, x.rhoT, 'g/cm³', Number.isFinite(x.rhoT) ? 'base de datos' : 'sin dato', Number.isFinite(x.rhoT) ? 'Base de CMAs de excipientes (fuente por fila)' : '', 'rho' + (j + 1) + k);
       });
       dato('Densidad verdadera medida de la mezcla', c.rhoTmedida, 'g/cm³', c.rhoTmedida ? 'medido' : 'sin dato', '', 'rhoMed' + k);
       dato('Peso nominal de la capa', c.masa, 'mg', 'usuario', '', 'Peso' + k);

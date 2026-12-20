@@ -40,6 +40,12 @@
     meynard2022: { cita: 'Meynard, J., Amado-Becker, F., Tchoreloff, P. y Mazel, V. (2022). International Journal of Pharmaceutics, 623, 121949 (resumen leído).', doi: '10.1016/j.ijpharm.2022.121949' },
     carr1965: { cita: 'Carr, R. L. (1965). Evaluating flow properties of solids. Chemical Engineering, 72(2), 163–168.' },
     hausner1967: { cita: 'Hausner, H. H. (1967). Friction conditions in a mass of metal powder. International Journal of Powder Metallurgy, 3(4), 7–13.' },
+    razavi2017: { cita: 'Modarres Razavi, S. (2017). A framework for developing optimal tensile strength relationships based on characterization tools with focus on particle size, lubricant sensitivity, and tablet shape. Tesis doctoral, Rutgers, The State University of New Jersey. https://rucore.libraries.rutgers.edu/rutgers-lib/55599/' },
+    parekh2026: { cita: 'Parekh, B. V., Saddik, J. S., Shah, H. G. y Dave, R. H. (2026). Predicting and mitigating sticking in high-drug-load acetaminophen tablets using a powder rheology-compression approach: evaluation of glidant type and punch metal selection. Powders, 5(3), 31.', doi: '10.3390/powders5030031' },
+    patel2021st: { cita: 'Patel, D. B. y Dave, R. H. (2021). Predicting lubricants effect on tablet sticking using ketoprofen as model drug and evaluating sticking propensity using different metals and powder rheology. International Journal of Pharmaceutics, 606, 120913 (resumen leído).', doi: '10.1016/j.ijpharm.2021.120913' },
+    pheur295: { cita: 'European Pharmacopoeia. 2.9.5 Uniformity of mass of single-dose preparations (comprimidos no recubiertos y con cubierta pelicular: 10 % hasta 80 mg; 7,5 % entre 80 y 250 mg; 5 % desde 250 mg; de 20 unidades, como máximo 2 fuera del límite y ninguna fuera del doble).' },
+    pheur297: { cita: 'European Pharmacopoeia. 2.9.7 Friability of uncoated tablets (pérdida de peso media máxima del 1,0 % aceptable para la mayoría de los productos).' },
+    pheurTab: { cita: 'European Pharmacopoeia. Monografía Tablets (0478): los comprimidos no recubiertos se disgregan en 15 min según 2.9.1.' },
     usp1174: { cita: 'United States Pharmacopeia. General Chapter <1174> Powder Flow; European Pharmacopoeia 2.9.36 Powder flow.' },
     usp1062: { cita: 'United States Pharmacopeia. General Chapter <1062> Tablet Compression Characterization.' }
   };

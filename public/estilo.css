@@ -502,3 +502,8 @@ table.tcqa td.v, table.tcqa td.nd, table.tcqa td.v-calc, table.tcqa th.v, table.
 table.tcqa td.c-real input.num { width: var(--num-w) !important; text-align: right; }
 .opcion b { white-space: nowrap; }
 .opcion { padding-right: 3.2rem !important; }
+/* Paleta única: grafito y grises; sin azul, verde, ámbar ni rojo en estados y gráficos */
+:root { --acento: #3b4047; --acento-suave: #eceef1; --ok: #3b4047; --ok-suave: #eceef1; --aviso: #3b4047; --aviso-suave: #f3f4f6; --error: #15171a; --error-suave: #eceef1; }
+button.quitar:hover { background: #eceef1 !important; color: #15171a !important; }
+.br { background: #15171a !important; }
+input.num.calc { background: #f3f4f6 !important; box-shadow: none !important; color: #15171a; font-weight: 600; pointer-events: none; }
