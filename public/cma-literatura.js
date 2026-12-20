@@ -379,6 +379,46 @@
    "ref": "nofrerias2018",
    "det": "Calculado del radio SeDeM publicado (tabla 3, lote 51799616150) invirtiendo la conversión de la tabla 2; método tamiz de 50 µm, Ph. Eur. 2.9.12.",
    "nivel": "grado"
+  },
+  {
+   "ids": [
+    "ludiflash-basf"
+   ],
+   "clave": "rhoB",
+   "v": 0.54,
+   "ref": "woyna2023",
+   "det": "Woyna-Orlewicz et al. (2023), tabla IV, media ± DE; lote no declarado. Método ph. eur. 2.9.34.",
+   "nivel": "grado"
+  },
+  {
+   "ids": [
+    "ludiflash-basf"
+   ],
+   "clave": "rhoTap",
+   "v": 0.65,
+   "ref": "woyna2023",
+   "det": "Woyna-Orlewicz et al. (2023), tabla IV, media ± DE; lote no declarado. Método ph. eur. 2.9.34.",
+   "nivel": "grado"
+  },
+  {
+   "ids": [
+    "ludiflash-basf"
+   ],
+   "clave": "ci",
+   "v": 17,
+   "ref": "woyna2023",
+   "det": "Woyna-Orlewicz et al. (2023), tabla IV, media ± DE; lote no declarado. Índice de carr, ph. eur. 2.9.36.",
+   "nivel": "grado"
+  },
+  {
+   "ids": [
+    "ludiflash-basf"
+   ],
+   "clave": "rhoT",
+   "v": 1.439,
+   "ref": "woyna2023",
+   "det": "Woyna-Orlewicz et al. (2023), tabla IV, media ± DE; lote no declarado. Picnometría de gas.",
+   "nivel": "grado"
   }
  ]
 };
