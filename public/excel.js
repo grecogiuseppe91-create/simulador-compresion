@@ -196,7 +196,7 @@
     if (tit && modo !== 'sf') d.dato('Fuerza de compresión del núcleo', S.Fnucleo, 'kN', 2, '', 'Fnucleo_dato');
     if (tit) d.dato('Altura de banda del comprimido final', S.bandaTotal, 'mm', 3, '', 'BandaTotal_mm');
     const conFReal = mono && modo !== 'fuerza';
-    if (conFReal) d.dato('Fuerza de compresión principal medida', real.F, 'kN', 2, '', 'FReal_kN');
+    if (conFReal) d.dato('Fuerza de compresión principal real', real.F, 'kN', 2, '', 'FReal_kN');
     if (modo === 'posicion' && mono && !ci) d.dato('Distancia entre puntas en la compresión principal', S.hIn, 'mm', 3, '', 'Dist_main_mm');
     capas.forEach((cp, i) => {
       const k = '_C' + (i + 1), nombre = cp.nombre || 'Capa ' + (i + 1), h = cp.heckel || {}, rd = cp.rd || {};
@@ -205,7 +205,7 @@
         d.dato(`${x.nombre}: proporción`, x.w, '% p/p', 2, '', 'w' + (j + 1) + k);
         d.dato(`${x.nombre}: densidad verdadera`, x.rhoT, 'g/cm³', 3, num(x.rhoT) ? 'Base de datos de materias primas' : '', 'rho' + (j + 1) + k);
       });
-      d.dato('Densidad verdadera de la mezcla medida', cp.rhoTmedida, 'g/cm³', 3, '', 'rhoMed' + k);
+      d.dato('Densidad verdadera experimental de la mezcla', cp.rhoTmedida, 'g/cm³', 3, '', 'rhoMed' + k);
       d.dato('Peso nominal', cp.masa, 'mg', 1, '', 'Peso' + k);
       d.dato('Densidad aparente', cp.rhoB, 'g/mL', 3, 'Ph. Eur. 2.9.34', 'rhoA' + k);
       d.dato('Densidad compactada', cp.rhoTap, 'g/mL', 3, 'Ph. Eur. 2.9.34', 'rhoC' + k);
@@ -239,7 +239,7 @@
       c.tit(o.titulo);
       // Fuerza y presión
       const fFinal = fPrev => (o.FReal ? `IF(ISNUMBER(${o.FReal}),${o.FReal},${fPrev})` : fPrev);
-      const EQ_FREAL = o.FReal ? '; la fuerza medida tiene prioridad' : '';
+      const EQ_FREAL = o.FReal ? '; la fuerza real tiene prioridad' : '';
       if (h && sf) {
         c.calc('Presión de compactación', pValida(pDe('SFobj' + kb)), val(rc.P), 'MPa', 1, 'Py·[ln(1/(1 − D)) − A], dentro del intervalo del ajuste', HK, Pn);
         c.calc('Fuerza de compresión principal', fFinal(`${Pn}*${A}/1000`), val(rc.F), 'kN', 2, 'presión·área' + EQ_FREAL, null, Fn);
@@ -270,7 +270,7 @@
         }
         hOutP = `IF(ISNUMBER(${ER}),(${hInH}+${kc})*(1+${ER}/100)-(${kc}),"—")`;
         c.calc('Altura de banda fuera de matriz', o.EspReal ? `IF(ISNUMBER(${o.EspReal}),${o.EspReal}-2*${n.c},${hOutP})` : hOutP, val(rc.bandaOut), 'mm', 3,
-          'altura en matriz con las copas·(1 + recuperación elástica/100) − copas' + (o.EspReal ? '; el espesor medido tiene prioridad' : ''), ['zakowiecki2025'], hOut);
+          'altura en matriz con las copas·(1 + recuperación elástica/100) − copas' + (o.EspReal ? '; el espesor real tiene prioridad' : ''), ['zakowiecki2025'], hOut);
         c.calc('Fracción sólida fuera de matriz', `${peso}/${rho}/(${A}*${hOut}+${Vc})`, val(rc.SFout), '', 4, 'peso/(densidad verdadera·volumen)', null, SFout);
       } else {
         if (porPos) {
@@ -287,8 +287,8 @@
           cp.pred ? 'regla de mezcla de los componentes; ' + NUMERICO : 'sin curva de compactación', cp.pred ? ['reynolds2017'] : null, SFoutP);
         hOutP = `(${peso}/(${rho}*${SFoutP})-${Vc})/${A}`;
         c.calc('Altura de banda fuera de matriz', o.EspReal ? `IF(ISNUMBER(${o.EspReal}),${o.EspReal}-2*${n.c},${hOutP})` : hOutP, val(rc.bandaOut), 'mm', 3,
-          '[peso/(densidad verdadera·D) − copas]/área' + (o.EspReal ? '; el espesor medido tiene prioridad' : ''), null, hOut);
-        if (o.EspReal) c.calc('Fracción sólida fuera de matriz', `IF(ISNUMBER(${o.EspReal}),${peso}/${rho}/(${A}*${hOut}+${Vc}),${SFoutP})`, val(rc.SFout), '', 4, 'con el espesor medido: peso/(densidad verdadera·volumen)', null, SFout);
+          '[peso/(densidad verdadera·D) − copas]/área' + (o.EspReal ? '; el espesor real tiene prioridad' : ''), null, hOut);
+        if (o.EspReal) c.calc('Fracción sólida fuera de matriz', `IF(ISNUMBER(${o.EspReal}),${peso}/${rho}/(${A}*${hOut}+${Vc}),${SFoutP})`, val(rc.SFout), '', 4, 'con el espesor real: peso/(densidad verdadera·volumen)', null, SFout);
       }
       // Resistencia a la tracción
       if (cp.rd) c.calc('Resistencia a la tracción', `IF(AND(ISNUMBER(s0${kb}),ISNUMBER(eMin${kb}),ISNUMBER(eMax${kb}),1-${SFout}>=eMin${kb}-1E-9,1-${SFout}<=eMax${kb}+1E-9),s0${kb}*EXP(-bRD${kb}*(1-${SFout})),"fuera del intervalo del ajuste")`,
@@ -300,7 +300,7 @@
       const k = '_C' + (i + 1), comps = cp.comps || [];
       c.tit((cp.nombre || 'Capa ' + (i + 1)) + ': mezcla');
       const sw = comps.map((_, j) => `w${j + 1}${k}`).join('+'), sv = comps.map((_, j) => `w${j + 1}${k}/rho${j + 1}${k}`).join('+');
-      c.calc('Densidad verdadera de la mezcla', comps.length ? `IF(ISNUMBER(rhoMed${k}),rhoMed${k},(${sw})/(${sv}))` : `rhoMed${k}`, val(rc.rhoT), 'g/cm³', 4, 'la medida tiene prioridad; si no, 1/ρ = Σ (proporción/densidad verdadera)', ['vreeman2021'], 'rhoT' + k);
+      c.calc('Densidad verdadera de la mezcla', comps.length ? `IF(ISNUMBER(rhoMed${k}),rhoMed${k},(${sw})/(${sv}))` : `rhoMed${k}`, val(rc.rhoT), 'g/cm³', 4, 'la experimental tiene prioridad; si no, 1/ρ = Σ (proporción/densidad verdadera)', ['vreeman2021'], 'rhoT' + k);
       c.calc('Índice de Carr', `100*(rhoC${k}-rhoA${k})/rhoC${k}`, rc.flujo && val(rc.flujo.ci), '%', 1, '100·(densidad compactada − densidad aparente)/densidad compactada', ['carr1965'], 'Carr' + k);
       c.calc('Razón de Hausner', `rhoC${k}/rhoA${k}`, rc.flujo && val(rc.flujo.hr), '', 2, 'densidad compactada/densidad aparente', ['hausner1967'], 'Hausner' + k);
     };
@@ -332,13 +332,13 @@
       const n0 = cadena(cp, { titulo: 'Objetivo: previsión con el proceso definido', k: '_C1', kb: '_C1', n: gn, copas: 2, peso: 'Peso_C1', rc: r0, F0: 'F_dato', dist });
       comprimidoMono(cp, n0, 'Comprimido objetivo', R0, '_obj');
       c.tit('Datos reales');
-      c.calc('Peso en la matriz', 'IF(ISNUMBER(PesoReal_mg),PesoReal_mg,Peso_C1)', val(R.masa), 'mg', 1, 'el peso medio medido tiene prioridad sobre el nominal', null, 'PesoUso_mg');
+      c.calc('Peso en la matriz', 'IF(ISNUMBER(PesoReal_mg),PesoReal_mg,Peso_C1)', val(R.masa), 'mg', 1, 'el peso medio real tiene prioridad sobre el nominal', null, 'PesoUso_mg');
       c.calc('Hay datos reales', `IF(OR(ISNUMBER(PesoReal_mg),ISNUMBER(EspReal_mm)${conFReal ? ',ISNUMBER(FReal_kN)' : ''}),1,0)`, real.peso != null || real.espesor != null || real.F != null ? 1 : 0, '', 0, '1: sí; 0: no', null, 'HayReal');
-      const n1 = cadena(cp, { titulo: 'Con los datos reales: el valor medido tiene prioridad sobre el previsto', k: '_U1', kb: '_C1', n: gn, copas: 2, peso: 'PesoUso_mg', rc: r1, rc0: r0, F0: 'F_dato', FReal: conFReal ? 'FReal_kN' : null, EspReal: 'EspReal_mm', dist });
+      const n1 = cadena(cp, { titulo: 'Con los datos reales: el valor real tiene prioridad sobre el previsto', k: '_U1', kb: '_C1', n: gn, copas: 2, peso: 'PesoUso_mg', rc: r1, rc0: r0, F0: 'F_dato', FReal: conFReal ? 'FReal_kN' : null, EspReal: 'EspReal_mm', dist });
       comprimidoMono(cp, n1, 'Comprimido con los datos reales', R, '_uso');
       const tSt = 'IF(ISNUMBER(EspReal_mm),EspReal_mm,Espesor_obj)', WSt = `IF(ISNUMBER(EspReal_mm),EspReal_mm-2*${gn.c},hOut_C1)`;
-      c.calc('Espesor para la resistencia a la tracción medida', tSt, undefined, 'mm', 3, 'el medido o, sin él, el previsto', null, 'EspSt_mm');
-      c.calc('Altura de banda para la resistencia a la tracción medida', WSt, undefined, 'mm', 3, 'espesor − 2·profundidad de copa', null, 'BandaSt_mm');
+      c.calc('Espesor para la resistencia a la tracción real', tSt, undefined, 'mm', 3, 'el real o, sin él, el previsto', null, 'EspSt_mm');
+      c.calc('Altura de banda para la resistencia a la tracción real', WSt, undefined, 'mm', 3, 'espesor − 2·profundidad de copa', null, 'BandaSt_mm');
       kCiclo = '_U1';
     } else {
       // Bicapa y tricapa: las capas soportan la misma fuerza en la compresión final.
@@ -473,7 +473,7 @@
       x.calc('Velocidad vertical de eyección', 'Vlin_mm_s*TAN(RADIANS(AngEy_grados))', val(K.vEyeccion), 'mm/s', 1, 'v·tan α');
       x.calc('Tiempo de eyección t_{e}', 'Prof_main_mm/(Vlin_mm_s*TAN(RADIANS(AngEy_grados)))*1000', val(K.tEyeccion), 'ms', 1, 'profundidad del punzón inferior/(v·tan α)', MZ);
       const ey = ci.ey || {};
-      if (ey.F && ey.F.origen === 'medido') x.dato('Fuerza de eyección medida', ey.F.v, 'N', 0, '', 'Fej_N');
+      if (ey.F && ey.F.origen === 'medido') x.dato('Fuerza de eyección real', ey.F.v, 'N', 0, '', 'Fej_N');
       else x.valor('Fuerza de eyección', val(ey.F), 'N', 0, 'interpolada del ensayo de comprimidos a la presión de trabajo, sin extrapolar; ' + NUMERICO, ['usp1062'], 'Fej_N');
       if (ciclo) x.calc('Presión de eyección', `Fej_N/(${gC.per}*IF(ISNUMBER(${cadU.hOut}),${cadU.hOut},${cadU.hIn}))`, val(ey.P), 'MPa', 2, 'fuerza de eyección/(perímetro·altura de banda)', ['mohylyuk2025']);
       hojas.push(X);
@@ -485,7 +485,7 @@
       const U = new Hoja('Comprimidos'); U.anchos = [44, 22, 16, 28, 52];
       const filas = (un && un.filas) || [], nF = Math.max(20, filas.length);
       U.fila([{ t: 'Comprimidos fabricados', b: true }]);
-      U.fila(['Las celdas amarillas son los valores medidos en cada unidad.']);
+      U.fila(['Las celdas amarillas son los valores de cada unidad.']);
       U.fila([]);
       U.fila(['Unidad', 'Peso individual (mg)', 'Espesor (mm)', 'Fuerza de rotura diametral (N)'].map(t => ({ t, b: true })));
       const r0 = U.filas.length + 1;
@@ -503,10 +503,10 @@
       const rN = est('Número de unidades', r => `COUNT(${r})`, a => a.length, 0);
       U.fila([]);
       const u = esc(U);
-      const rT1 = U.fila(['Peso medio medido, sin unidades individuales', num(un && un.peso) ? { v: un.peso, u: true, d: 1 } : FALTA_DATO, 'mg']);
-      const rT2 = U.fila(['Espesor medido, sin unidades individuales', num(un && un.espesor) ? { v: un.espesor, u: true, d: 3 } : FALTA_DATO, 'mm']);
-      u.calc('Peso medio real', `IF(COUNT(${rg('B')})>0,B${rM},IF(ISNUMBER(B${rT1}),B${rT1},"—"))`, real.peso != null ? real.peso : undefined, 'mg', 1, 'media de las unidades o, sin ellas, el valor medido', null, 'PesoReal_mg');
-      u.calc('Espesor real', `IF(COUNT(${rg('C')})>0,C${rM},IF(ISNUMBER(B${rT2}),B${rT2},"—"))`, real.espesor != null ? real.espesor : undefined, 'mm', 3, 'media de las unidades o, sin ellas, el valor medido', null, 'EspReal_mm');
+      const rT1 = U.fila(['Peso medio real, sin unidades individuales', num(un && un.peso) ? { v: un.peso, u: true, d: 1 } : FALTA_DATO, 'mg']);
+      const rT2 = U.fila(['Espesor real, sin unidades individuales', num(un && un.espesor) ? { v: un.espesor, u: true, d: 3 } : FALTA_DATO, 'mm']);
+      u.calc('Peso medio real', `IF(COUNT(${rg('B')})>0,B${rM},IF(ISNUMBER(B${rT1}),B${rT1},"—"))`, real.peso != null ? real.peso : undefined, 'mg', 1, 'media de las unidades o, sin ellas, el valor real', null, 'PesoReal_mg');
+      u.calc('Espesor real', `IF(COUNT(${rg('C')})>0,C${rM},IF(ISNUMBER(B${rT2}),B${rT2},"—"))`, real.espesor != null ? real.espesor : undefined, 'mm', 3, 'media de las unidades o, sin ellas, el valor real', null, 'EspReal_mm');
       u.calc('Fuerza de rotura diametral real', `IF(COUNT(${rg('D')})>0,D${rM},"—")`, media(serie(2)), 'N', 0, 'media de las unidades', null, 'FrReal_N');
       U.fila([]);
       U.fila([{ t: 'Uniformidad de peso', b: true }, '', '', '', fuentes(['pheur295'])]);
@@ -529,7 +529,7 @@
     if (mono) {
       const T = new Hoja('Atributos'); T.anchos = [46, 14, 14, 14, 14, 60];
       T.fila([{ t: 'Atributos del comprimido (IPC y CQA)', b: true }]);
-      T.fila(['Objetivo: valor previsto con el proceso definido. Real: valor medido, con prioridad sobre el previsto en todos los cálculos.']);
+      T.fila(['Objetivo: valor previsto con el proceso definido. Real: valor experimental, con prioridad sobre el previsto en todos los cálculos.']);
       T.fila([]);
       T.fila([{ t: 'Límites de control en proceso respecto al objetivo', b: true }]);
       const lim = (etq, v, n) => nom(n, T, T.fila([etq, { v, u: true, d: 1 }, '%']));
@@ -574,7 +574,7 @@
       if (!e.filas.length || !e.g || !e.g.ok || !e.rhoT) continue;
       const q = e.g, E = new Hoja(('Ensayo ' + e.nombre).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31)); E.anchos = [16, 12, 12, 12, 16, 14, 14, 16, 16, 16, 18, 14, 14, 12];
       E.fila([{ t: 'Ensayo de comprimidos (USP <1062>): ' + e.nombre, b: true }]);
-      E.fila(['Las celdas amarillas son los valores medidos. Altura de banda = espesor − 2·profundidad de copa; fracción sólida = peso/(densidad verdadera·volumen); presión de eyección = fuerza de eyección/(perímetro·altura de banda).']);
+      E.fila(['Las celdas amarillas son los valores experimentales. Altura de banda = espesor − 2·profundidad de copa; fracción sólida = peso/(densidad verdadera·volumen); presión de eyección = fuerza de eyección/(perímetro·altura de banda).']);
       E.fila(['Densidad verdadera (g/cm³)', { v: e.rhoT, u: true, d: 4 }, 'Área (mm²)', { v: q.A, d: 2 }, 'Volumen de una copa (mm³)', { v: q.Vc, d: 2 }, 'Profundidad de copa (mm)', { v: q.c, d: 3 }, 'Diámetro menor (mm)', { v: q.W, d: 2 }, 'Perímetro (mm)', { v: q.per, d: 3 }, 'Radio de la copa (mm)', num(q.Rc) ? { v: q.Rc, d: 3 } : '']);
       E.fila(['Presión (MPa)', 'Peso (mg)', 'Espesor (mm)', 'Fuerza de rotura (N)', 'Altura de banda (mm)', 'Fracción sólida', 'Porosidad', 'ln[1/(1 − D)]', 'Resistencia a la tracción (MPa)', 'Fuerza de eyección (N)', 'Presión de eyección (MPa)'].map(t => ({ t, b: true })));
       const r0 = E.filas.length + 1, nE = { g: q, W: '$J$3', Rc: '$N$3' };

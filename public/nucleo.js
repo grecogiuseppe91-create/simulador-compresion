@@ -278,7 +278,7 @@
     [31, 1.45, 'Pobre'], [37, 1.59, 'Muy pobre'], [Infinity, Infinity, 'Muy, muy pobre']
   ];
   function flujo(rhoB, rhoTap) {
-    if (!pos(rhoB) || !pos(rhoTap)) return { ci: VACIO('Faltan las densidades aparente y compactada medidas de la mezcla.'), hr: VACIO('Faltan las densidades aparente y compactada medidas de la mezcla.') };
+    if (!pos(rhoB) || !pos(rhoTap)) return { ci: VACIO('Faltan las densidades aparente y compactada de la mezcla.'), hr: VACIO('Faltan las densidades aparente y compactada de la mezcla.') };
     if (rhoTap < rhoB) return { ci: VACIO('La densidad compactada no puede ser menor que la aparente.'), hr: VACIO('La densidad compactada no puede ser menor que la aparente.') };
     const ci = 100 * (rhoTap - rhoB) / rhoTap, hr = rhoTap / rhoB;
     const cl = CLASES_FLUJO.find(k => Math.round(ci) <= k[0]);
@@ -588,7 +588,7 @@
       const rhoT = pos(c.rhoTmedida) ? c.rhoTmedida : mz.rhoT.v;
       const copas = n === 1 ? 2 : (i === 0 || i === n - 1 ? 1 : 0);
       const r = capa({ g, masa: masaDe(c), rhoT, modo: S.modo === 'posicion' ? 'fuerza' : S.modo, F, SF: c.SF, heckel: c.heckel, er: c.er, rd: c.rd, copas, pred: c.pred });
-      r.mezcla = mz; r.rhoT = pos(c.rhoTmedida) ? R(c.rhoTmedida, 'medido', 'Densidad verdadera medida de la mezcla') : mz.rhoT;
+      r.mezcla = mz; r.rhoT = pos(c.rhoTmedida) ? R(c.rhoTmedida, 'medido', 'Densidad verdadera experimental de la mezcla') : mz.rhoT;
       r.flujo = flujo(c.rhoB, c.rhoTap);
       r.nombre = c.nombre || `Capa ${i + 1}`;
       return r;
@@ -605,7 +605,7 @@
     if (pos(real.F)) Fuso = real.F;
     out.capas = calc(Fuso);
     if (S.modo === 'posicion' || pos(real.F)) out.capas.forEach(r => {
-      if (pos(real.F)) { r.F = R(real.F, 'medido', 'Fuerza de compresión medida (dato real)'); if (S.modo === 'posicion') r.Fprev = out.Fprev; }
+      if (pos(real.F)) { r.F = R(real.F, 'medido', 'Fuerza de compresión real'); if (S.modo === 'posicion') r.Fprev = out.Fprev; }
       else if (out.Fprev.v) r.F = R(out.Fprev.v, 'calculado', 'Fuerza con la que la altura de banda prevista es igual a la distancia entre puntas indicada', r.SFin && r.SFin.ref);
       else { r.F = out.Fprev; r.P = VACIO(out.Fprev.motivo); }
     });
@@ -619,9 +619,9 @@
     if (n === 1 && pos(real.espesor) && g.ok && out.capas[0]) {
       const r = out.capas[0], c = capas[0], b = real.espesor - 2 * g.c;
       if (b > 0 && pos(masaDe(c)) && r.rhoT && pos(r.rhoT.v)) {
-        r.bandaOut = R(b, 'medido', 'Espesor medido − 2 × profundidad de copa');
+        r.bandaOut = R(b, 'medido', 'Espesor real − 2 × profundidad de copa');
         const D = masaDe(c) / r.rhoT.v / (g.A * b + 2 * g.Vc);
-        r.SFout = R(D, 'calculado', 'D = m/(ρt·V) con el espesor medido');
+        r.SFout = R(D, 'calculado', 'D = m/(ρt·V) con el espesor real');
         r.sigma = c.rd ? rdSigma(1 - D, c.rd) : c.pred ? tsMezclaBinaria(1 - D, c.pred) : VACIO('Sin ajuste de Ryshkewitch–Duckworth medido ni curvas publicadas para la resistencia.');
       }
     }
@@ -629,7 +629,7 @@
     out.bandaIn = bIn.every(pos) ? R(bIn.reduce((s, x) => s + x, 0), 'calculado', 'Σ alturas de banda de las capas') : VACIO('Falta la altura de alguna capa.');
     out.bandaOut = bOut.every(pos) ? R(bOut.reduce((s, x) => s + x, 0), 'calculado', 'Σ alturas de banda fuera de matriz') : VACIO('Falta la altura fuera de matriz de alguna capa.');
     out.espesor = out.bandaOut.v && g.ok ? R(out.bandaOut.v + 2 * g.c, 'calculado', 'banda + 2 × profundidad de copa') : VACIO(out.bandaOut.motivo || 'Falta la geometría.');
-    out.masa = n === 1 && pos(real.peso) ? R(real.peso, 'medido', 'Peso medio medido (dato real)') : capas.every(c => pos(c.masa)) ? R(capas.reduce((s, c) => s + c.masa, 0), 'usuario', 'Σ pesos nominales de las capas') : VACIO('Falta el peso nominal de alguna capa.');
+    out.masa = n === 1 && pos(real.peso) ? R(real.peso, 'medido', 'Peso medio real') : capas.every(c => pos(c.masa)) ? R(capas.reduce((s, c) => s + c.masa, 0), 'usuario', 'Σ pesos nominales de las capas') : VACIO('Falta el peso nominal de alguna capa.');
     // Resistencia del comprimido: solo monocapa (en multicapa la rotura depende de la interfase, sin modelo publicado aplicable).
     if (n === 1 && out.capas[0] && out.capas[0].sigma && out.capas[0].sigma.v && out.bandaOut.v) {
       out.rotura = fuerzaRotura(out.capas[0].sigma.v, g, out.espesor.v, out.bandaOut.v);
@@ -757,7 +757,7 @@
   /* Presión de eyección: Pej = Fej / (π·d·h) (Mohylyuk et al., 2025, ec. 5). Es la fuerza dividida por el área de contacto
      con la pared de la matriz; para formas no redondas esa área es perímetro × altura de banda (misma definición, geometría exacta). */
   function presionEyeccion(Fej, g, W) {
-    if (!pos(Fej)) return VACIO('Falta la fuerza de eyección medida.');
+    if (!pos(Fej)) return VACIO('Falta la fuerza de eyección real.');
     if (!g || !g.ok || !pos(W)) return VACIO('Faltan la geometría o la altura de banda.');
     return R(Fej / (g.per * W), 'calculado', g.redonda ? 'Pej = Fej / (π·D·h)' : 'Pej = Fej / (perímetro·h), área de contacto con la pared', ['mohylyuk2025']);
   }
@@ -779,12 +779,12 @@
     else it('Variación de peso por flujo deficiente', 'falta', 'Índice de Carr', '—', '≤ 20 %', 'Faltan las densidades aparente\ny compactada de la mezcla (CQA Mezcla final).', ['pheur2936']);
     // Resistencia mecánica
     if (d.sigma != null) it('Resistencia mecánica insuficiente', d.sigma >= 1.7 ? 'ok' : 'riesgo', 'Resistencia a la tracción', `${f(d.sigma, 2)} MPa`, '≥ 1,7 MPa',
-      (d.sigmaMedida ? 'Resistencia a la tracción medida\nen los comprimidos fabricados' : 'Resistencia a la tracción prevista\na la presión de trabajo') + '\nfrente al criterio de procesado industrial.', ['zakowiecki2025'], { num: d.sigma, lim: 1.7, sentido: 'min', unidad: 'MPa', eje: 'σt (MPa)' });
+      (d.sigmaMedida ? 'Resistencia a la tracción real\nde los comprimidos fabricados' : 'Resistencia a la tracción prevista\na la presión de trabajo') + '\nfrente al criterio de procesado industrial.', ['zakowiecki2025'], { num: d.sigma, lim: 1.7, sentido: 'min', unidad: 'MPa', eje: 'σt (MPa)' });
     else it('Resistencia mecánica insuficiente', 'falta', 'Resistencia a la tracción', '—', '≥ 1,7 MPa', d.sigmaMotivo || 'Sin resistencia a la tracción prevista.', ['zakowiecki2025']);
-    if (d.friab != null) it('Friabilidad excesiva', d.friab <= 1 ? 'ok' : 'riesgo', 'Friabilidad', `${f(d.friab, 2)} %`, '≤ 1,0 %', 'Friabilidad medida.\nPh. Eur. 2.9.7.', ['pheur297'], { num: d.friab, lim: 1, sentido: 'max', unidad: '%' });
-    else it('Friabilidad excesiva', 'falta', 'Friabilidad', '—', '≤ 1,0 %', 'Falta la friabilidad medida (Resultados).\nPh. Eur. 2.9.7.', ['pheur297']);
+    if (d.friab != null) it('Friabilidad excesiva', d.friab <= 1 ? 'ok' : 'riesgo', 'Friabilidad', `${f(d.friab, 2)} %`, '≤ 1,0 %', 'Friabilidad de los comprimidos fabricados.\nPh. Eur. 2.9.7.', ['pheur297'], { num: d.friab, lim: 1, sentido: 'max', unidad: '%' });
+    else it('Friabilidad excesiva', 'falta', 'Friabilidad', '—', '≤ 1,0 %', 'Falta la friabilidad (Resultados).\nPh. Eur. 2.9.7.', ['pheur297']);
     if (d.disg != null) it('Disgregación lenta', d.disg <= 15 ? 'ok' : 'riesgo', 'Tiempo de disgregación', `${f(d.disg, 1)} min`, '≤ 15 min', 'Unidad más lenta, ensayo 2.9.1.\nComprimidos no recubiertos, Ph. Eur.', ['pheurTab'], { num: d.disg, lim: 15, sentido: 'max', unidad: 'min' });
-    else it('Disgregación lenta', 'falta', 'Tiempo de disgregación', '—', '≤ 15 min', 'Falta el tiempo de disgregación medido (Resultados).\nComprimidos no recubiertos, Ph. Eur.', ['pheurTab']);
+    else it('Disgregación lenta', 'falta', 'Tiempo de disgregación', '—', '≤ 15 min', 'Falta el tiempo de disgregación (Resultados).\nComprimidos no recubiertos, Ph. Eur.', ['pheurTab']);
     // Eyección: presión de eyección a la presión de trabajo o, sin ella, la más alta del ensayo de comprimidos
     const pe = (d.eyeccion || []).filter(x => x.pej != null);
     const CRIT_EJ = 'Límite recomendado para la presión de eyección,\ncitado por Mohylyuk et al. (2025).';
@@ -792,7 +792,7 @@
     else if (pe.length) {
       const mx = pe.reduce((a, b) => (b.pej > a.pej ? b : a));
       it('Eyección difícil', mx.pej < 3 ? 'ok' : 'riesgo', 'Presión de eyección máxima del ensayo', `${f(mx.pej, 2)} MPa`, '< 3 MPa', `Valor más alto del ensayo de comprimidos,\na ${f(mx.P, 0)} MPa de compactación.\n` + CRIT_EJ, ['polak2024', 'mohylyuk2025'], { num: mx.pej, lim: 3, sentido: 'max', unidad: 'MPa', eje: 'Pej (MPa)' });
-    } else it('Eyección difícil', 'falta', 'Presión de eyección', '—', '< 3 MPa', 'Falta la fuerza de eyección medida (Proceso y Equipo)\no en el ensayo de comprimidos (Datos experimentales).', ['polak2024', 'mohylyuk2025']);
+    } else it('Eyección difícil', 'falta', 'Presión de eyección', '—', '< 3 MPa', 'Falta la fuerza de eyección real (Proceso y Equipo)\no en el ensayo de comprimidos (Datos experimentales).', ['polak2024', 'mohylyuk2025']);
     if (pe.length > 1) {
       const ord = pe.slice().sort((a, b) => a.P - b.P);
       const caida = ord.findIndex((x, i) => i > 0 && x.pej < ord[i - 1].pej);
@@ -872,7 +872,7 @@
   /* ---------------- Análisis de datos de compresión (modo manual) ----------------
      Cada fila es un comprimido monocapa hecho con el tooling indicado (dos copas). Entradas medibles:
      v ('lenta'|'rapida'), F (kN, fuerza máxima), tIn (mm, espesor mínimo en matriz = distancia mínima entre las puntas
-     de los punzones), m (mg), tOut (mm, espesor tras la expulsión), Frot (N), Fej (N). Nada se rellena por defecto. */
+     de los punzones), m (mg), tOut (mm, espesor tras la eyección), Frot (N), Fej (N). Nada se rellena por defecto. */
   function analisisCompresion(o) {
     const g = o.g, rhoT = o.rhoT, out = { filas: [], avisos: [] };
     if (!g || !g.ok) { out.motivo = 'Falta la geometría del tooling.'; return out; }

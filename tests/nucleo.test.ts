@@ -307,8 +307,8 @@ describe('análisis de riesgos', () => {
     expect(e.estado).toBe('ok');
     expect(e.num).toBe(2.2);
   });
-  it('la resistencia medida en los comprimidos fabricados se declara como tal', () => {
-    expect(de(N.riesgos({ sigma: 2.3, sigmaMedida: true }), 'Resistencia mecánica').detalle).toMatch(/medida/);
+  it('la resistencia real de los comprimidos fabricados se declara como tal', () => {
+    expect(de(N.riesgos({ sigma: 2.3, sigmaMedida: true }), 'Resistencia mecánica').detalle).toMatch(/real/);
     expect(de(N.riesgos({ sigma: 2.3 }), 'Resistencia mecánica').detalle).toMatch(/prevista/);
   });
   it('sin datos: falta, nunca un valor', () => {

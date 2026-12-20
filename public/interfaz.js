@@ -441,7 +441,7 @@
       h('table', { class: 'tcqa' },
         h('colgroup', null, h('col', { class: 'k-mat' }), h('col', { class: 'k-num' }), h('col', { class: 'k-num' }), h('col', { class: 'k-num' }), h('col', { class: 'k-num' })),
         h('thead', null, h('tr', null, h('th', null, 'CQA'), h('th', { class: 'v', title: 'Calculado a partir de la composición y de los CMA de la base de datos' }, 'Predicho'),
-          h('th', { class: 'c-real', title: 'Valor medido en la mezcla. Tiene prioridad sobre el predicho en todos los cálculos.' }, 'Real'),
+          h('th', { class: 'c-real', title: 'Valor real de la mezcla.\nTiene prioridad sobre el predicho en todos los cálculos.' }, 'Real'),
           h('th', { class: 'v', title: 'Calculado a partir de la composición, de las monografías de sus materias primas y del equipo. Cada valor explica su cálculo.' }, 'Límite inferior'),
           h('th', { class: 'v', title: 'Calculado a partir de la composición, de las monografías de sus materias primas y de la Ph. Eur. 2.9.36.' }, 'Límite superior'))),
         h('tbody', null, filas.map(([n, u, dec, r, get, set, k, ro]) => h('tr', null, h('td', { class: 'cma-n', title: DEF_CMA[k] || null }, n), celdaPred(r, dec),
@@ -664,8 +664,8 @@
         carga.length ? par(cmp('Presión mínima del intervalo lineal', 'Pmin', 'MPa', 'Intervalo lineal de Heckel.\nOpcional: sin valor se ajusta todo el tramo de carga.'), cmp('Presión máxima del intervalo lineal', 'Pmax', 'MPa', 'Intervalo lineal de Heckel.\nOpcional: sin valor se ajusta todo el tramo de carga.')) : null,
         h('div', { class: 'bloques res' },
           h('div', null, bloqueHeckel('Heckel en matriz', hk, 'Necesita el peso individual del comprimido\ny la densidad verdadera de la mezcla.'), botonUsar(c, hk, 'in-die')),
-          h('div', null, bloque('Comprimido expulsado',
-            cmp('Espesor tras la expulsión', 'tOut', 'mm'), cmp('Fuerza de rotura diametral', 'Frot', 'N'), cmp('Fuerza de eyección', 'Fej', 'N', 'Opcional.\nFuerza máxima registrada en la expulsión.')),
+          h('div', null, bloque('Comprimido tras la eyección',
+            cmp('Espesor tras la eyección', 'tOut', 'mm'), cmp('Fuerza de rotura diametral', 'Frot', 'N'), cmp('Fuerza de eyección', 'Fej', 'N', 'Opcional.\nFuerza máxima registrada en la eyección.')),
             h('div', { class: 'fila acciones' },
               R0.erIn && R0.erIn.v != null && !(pos(c.erIn) && Math.abs(c.erIn - R0.erIn.v) < 0.0006) ? h('button', { class: 'prim', title: 'Pasa la recuperación elástica en matriz\ndel registro a los cálculos.', onclick: () => { c.erIn = Number(R0.erIn.v.toFixed(3)); guardar(); render(); } }, 'Usar la recuperación elástica') : null,
               pos(rg.tOut) && pos(rg.Frot) && pos(rg.m) && R0.Pmax.v ? h('button', { class: 'prim', title: 'Añade este comprimido como una fila\ndel ensayo de comprimidos.', onclick: () => {
@@ -1139,9 +1139,9 @@
           campo('Penetración del punzón superior', p.penSupPre, 'mm', v => { p.penSupPre = v; }, AY_PEN),
           S.modo === 'fuerza' ? null : campo('Profundidad del punzón inferior', p.profInfPre, 'mm', v => { p.profInfPre = v; }, AY_PROF),
           S.modo === 'fuerza' ? campo('Fuerza de precompresión', p.Fpre, 'kN', v => { p.Fpre = v; }, 'Con ella se calcula la profundidad\ndel punzón inferior.')
-            : campo('Fuerza de precompresión medida', p.Fpre, 'kN', v => { p.Fpre = v; }, 'Lectura de la comprimidora.\nSi se indica, sustituye a la fuerza predicha.')) : null,
+            : campo('Fuerza de precompresión real', p.Fpre, 'kN', v => { p.Fpre = v; }, 'Lectura de la comprimidora.\nSi se indica, sustituye a la fuerza predicha.')) : null,
         bloque(S.tipo === 'tit' ? 'Compresión' : 'Compresión principal', principal),
-        bloque('Eyección', campo('Fuerza de eyección medida', p.Fej, 'N', v => { p.Fej = v; }, 'Lectura de la comprimidora.\nSi se deja vacía se predice con el ensayo de comprimidos.'))),
+        bloque('Eyección', campo('Fuerza de eyección real', p.Fej, 'N', v => { p.Fej = v; }, 'Lectura de la comprimidora.\nSi se deja vacía se predice con el ensayo de comprimidos.'))),
       S.modo === 'posicion' && S.tipo === 'tit' ? h('div', { class: 'aviso' }, 'En Tablet in tablet la compresión se define por la fuerza.') : null,
       avisos.map(a => h('div', { class: 'aviso' }, a)));
   }
@@ -1237,7 +1237,7 @@
     const g = et.g, cap = et.cap, c = S.capas[0];
     const W = cap && ((cap.bandaOut && cap.bandaOut.v) || (cap.bandaIn && cap.bandaIn.v)) || null;
     if (pos(p.Fej)) return { F: { v: p.Fej, origen: 'medido' }, P: N.presionEyeccion(p.Fej, g, W) };
-    const SIN = 'Sin fuerza de eyección medida (Proceso y Equipo)\nni en el ensayo de comprimidos\nde los datos experimentales.';
+    const SIN = 'Sin fuerza de eyección real (Proceso y Equipo)\nni en el ensayo de comprimidos\nde los datos experimentales.';
     if (!cap || !g.ok) return { F: VAC(SIN), P: VAC(SIN) };
     const pts = ejeccionDe(c, g).filter(r => r.pej != null && pos(r.P)).sort((a, b) => a.P - b.P), P = cap.P && cap.P.v;
     if (pts.length < 2) return { F: VAC(SIN), P: VAC(SIN) };
@@ -1412,7 +1412,7 @@
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, 'Atributos del comprimido (IPC y CQA)'),
       h('table', { class: 'tres ancha' },
         h('thead', null, h('tr', null, h('th', null, 'Atributo'), h('th', { class: 'v', title: AY_IPC }, 'Mínimo'), h('th', { class: 'v', title: 'Valor previsto con el proceso definido.' }, 'Objetivo'), h('th', { class: 'v', title: AY_IPC }, 'Máximo'),
-          h('th', { class: 'v c-real', title: 'Valor medido.\nTiene prioridad sobre el previsto en todos los cálculos.' }, 'Real'))),
+          h('th', { class: 'v c-real', title: 'Valor real.\nTiene prioridad sobre el previsto en todos los cálculos.' }, 'Real'))),
         h('tbody', null,
           fila(`Peso medio ± ${fmtN(pP[1])} % (mg)`, [pct(m, -pP[1]), pct(m, pP[1])], m, 1, campoReal('peso', 'Peso medio', 1), null, mot(P0 && P0.masa)),
           fila(`Peso medio ± ${fmtN(pP[0])} % (mg)`, [pct(m, -pP[0]), pct(m, pP[0])], m, 1, h('td'), null, mot(P0 && P0.masa)),
