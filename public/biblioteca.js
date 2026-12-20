@@ -46,8 +46,13 @@
     pheur295: { cita: 'European Pharmacopoeia. 2.9.5 Uniformity of mass of single-dose preparations (comprimidos no recubiertos y con cubierta pelicular: 10 % hasta 80 mg; 7,5 % entre 80 y 250 mg; 5 % desde 250 mg; de 20 unidades, como máximo 2 fuera del límite y ninguna fuera del doble).' },
     pheur297: { cita: 'European Pharmacopoeia. 2.9.7 Friability of uncoated tablets (pérdida de peso media máxima del 1,0 % aceptable para la mayoría de los productos).' },
     pheurTab: { cita: 'European Pharmacopoeia. Monografía Tablets (0478): los comprimidos no recubiertos se disgregan en 15 min según 2.9.1.' },
+    hpe2009: { cita: 'Rowe, R. C., Sheskey, P. J. y Quinn, M. E. (eds.) (2009). Handbook of Pharmaceutical Excipients, 6.ª ed. Pharmaceutical Press, Londres. Tablas «Pharmacopeial specifications» de cada monografía (JP XV, PhEur 6.x, USP32–NF27).' },
+    pheur2936: { cita: 'European Pharmacopoeia 9.0. 2.9.36 Powder flow, tablas 2.9.36.-1 y 2.9.36.-2 (escala de Carr: carácter «Fair», sin ayuda de flujo, índice de compresibilidad 16–20 %, razón de Hausner 1,19–1,25, ángulo de reposo 36–40°).' },
     usp1174: { cita: 'United States Pharmacopeia. General Chapter <1174> Powder Flow; European Pharmacopoeia 2.9.36 Powder flow.' },
     hancock2003: { cita: 'Hancock, B. C., Colvin, J. T., Mullarney, M. P. y Zinchuk, A. V. (2003). The relative densities of pharmaceutical powders, blends, dry granulations, and immediate-release tablets. Pharmaceutical Technology, abril de 2003, págs. 64–80 (tabla I).' },
+    choi2010: { cita: 'Choi, D. H., Kim, N. A., Chu, K. R., Jung, Y. J., Yoon, J.-H. y Jeong, S. H. (2010). Material Properties and Compressibility Using Heckel and Kawakita Equation with Commonly Used Pharmaceutical Excipients. Journal of Pharmaceutical Investigation, 40(4), 237–244 (tablas I–III).', doi: '10.4333/KPS.2010.40.4.237' },
+    wu2005: { cita: 'Wu, C.-Y., Best, S. M., Bentham, A. C., Hancock, B. C. y Bonfield, W. (2005). A simple predictive model for the tensile strength of binary tablets. European Journal of Pharmaceutical Sciences, 25, 331–336 (tabla 2, ec. 4).', doi: '10.1016/j.ejps.2005.03.004' },
+    patel2006: { cita: 'Patel, S., Kaushal, A. M. y Bansal, A. K. (2006). Compression Physics in the Formulation Development of Tablets. Critical Reviews in Therapeutic Drug Carrier Systems, 23(1), 1–65.' },
     woyna2023: { cita: 'Woyna-Orlewicz, K., Brniak, W., Tatara, W. et al. (2023). Investigating the Impact of Co-processed Excipients on the Formulation of Bromhexine Hydrochloride Orally Disintegrating Tablets (ODTs). Pharmaceutical Research, 40(12), 2947–2962 (tabla IV).', doi: '10.1007/s11095-023-03605-x' },
     nofrerias2018: { cita: 'Nofrerias, I., Nardi, A., Suñé-Pou, M. et al. (2018). Optimization of the Cohesion Index in the SeDeM Diagram Expert System and application of SeDeM Diagram. PLoS ONE, 13(9), e0203846 (tabla 3).', doi: '10.1371/journal.pone.0203846' },
     wunsch2019: { cita: 'Wünsch, I., Finke, J. H., John, E., Juhnke, M. y Kwade, A. (2019). A mathematical approach to consider solid compressibility in the compression of pharmaceutical powders. Pharmaceutics, 11(3), 121.', doi: '10.3390/pharmaceutics11030121' },
@@ -118,11 +123,56 @@
     m.origenProp = m.origenProp || {};
     m.origenProp[r.clave] = { ref: r.ref, det: r.det, nivel: r.nivel };
   }
+  /* Curvas de compactación publicadas por grado: Heckel de comprimidos expulsados (P, A e intervalo) y Ryshkewitch–Duckworth. */
+  for (const r of LIT.compactacion || []) for (const id of r.ids) {
+    const m = porId.get(id);
+    if (!m) continue;
+    m.compactacion = m.compactacion || {};
+    if (!m.compactacion[r.tipo]) m.compactacion[r.tipo] = r;
+  }
 
   /* Criterios de aceptación con fuente. */
   const CRITERIOS = {
     sigmaMin: { v: 1.7, unidad: 'MPa', texto: 'Resistencia a la tracción de 1,7 MPa o más: en general suficiente para soportar el procesado industrial.', ref: 'zakowiecki2025' }
   };
 
-  return { REF, MATERIALES, CRITERIOS, UNIDADES: DE.unidades, NOMBRES: DE.nombres, ORIGEN: DE.origen, REVISION: DE.revision };
+  /* Límites de agua de las monografías (Ph. Eur.; si la Ph. Eur. no tiene el ensayo, se indica la farmacopea usada), transcritos de
+     Rowe et al. (2009). lod = pérdida por desecación; kf = agua (Karl Fischer). Se aplican por material (campo excipiente). */
+  const LIMITES_AGUA = [
+    [/^Celulosa microcristalina$/, { lod: { max: 7.0, f: 'PhEur 6.3' } }],
+    [/^Celulosa en polvo/, { lod: { max: 6.5, f: 'PhEur 6.3' } }],
+    [/^Lactosa anhidra/, { lod: { max: 0.5, f: 'USP32–NF27' }, kf: { max: 1.0, f: 'PhEur 6.5' } }],
+    [/^(α-)?Lactosa (monohidrato(?! modificada)|atomizada)/, { lod: { max: 0.5, f: 'USP32–NF27' }, kf: { min: 4.5, max: 5.5, f: 'PhEur 6.5' } }],
+    [/^Manitol/, { lod: { max: 0.5, f: 'PhEur 6.4' } }],
+    [/^Sorbitol/, { kf: { max: 1.5, f: 'PhEur 6.4' } }],
+    [/^Maltitol/, { kf: { max: 1.0, f: 'PhEur 6.3' } }],
+    [/^Almidón de maíz$/, { lod: { max: 15.0, f: 'PhEur 6.3' } }],
+    [/^Almidón de patata/, { lod: { max: 20.0, f: 'PhEur 6.3' } }],
+    [/^Almidón (de maíz )?(parcialmente )?pregelatinizado/, { lod: { max: 15.0, f: 'PhEur 6.3' } }],
+    [/^β-ciclodextrina/, { lod: { max: 16.0, f: 'PhEur 6.0' } }],
+    [/^Hidroxipropilbetadex/, { lod: { max: 10.0, f: 'PhEur 6.3' } }],
+    [/^Hidroxietilcelulosa/, { lod: { max: 10.0, f: 'PhEur 6.0' } }],
+    [/^Hidroxipropilcelulosa(?! de baja)/, { lod: { max: 7.0, f: 'PhEur 6.0' } }],
+    [/^Hidroxipropilcelulosa de baja sustitución/, { lod: { max: 5.0, f: 'USP32–NF27' } }],
+    [/^Hipromelosa(?! acetato)/, { lod: { max: 5.0, f: 'PhEur' } }],
+    [/^Metilcelulosa/, { lod: { max: 5.0, f: 'PhEur 6.3' } }],
+    [/^Etilcelulosa/, { lod: { max: 3.0, f: 'PhEur 6.0' } }],
+    [/^Povidona/, { kf: { max: 5.0, f: 'PhEur 6.5' } }],
+    [/^Copovidona/, { lod: { max: 5.0, f: 'PhEur 6.0' } }],
+    [/^Croscarmelosa sódica/, { lod: { max: 10.0, f: 'PhEur 6.5' } }],
+    [/^Glicolato sódico de almidón/, { lod: { max: 10.0, f: 'PhEur 6.0 (tipos A y B)' } }],
+    [/^Crospovidona/, { lod: { max: 5.0, f: 'PhEur 6.3' } }],
+    [/^Sílice coloidal anhidra hidrófila/, { lod: { max: 2.5, f: 'USP32–NF27 (la PhEur solo fija la pérdida por calcinación)' } }],
+    [/^Estearato de magnesio/, { lod: { max: 6.0, f: 'PhEur 6.5' } }],
+    [/^Estearil fumarato sódico/, { kf: { max: 5.0, f: 'PhEur 6.0' } }],
+    [/^Dibehenato de glicer/, { kf: { max: 1.0, f: 'PhEur 6.0' } }],
+    [/^Poloxámero/, { kf: { max: 1.0, f: 'PhEur 6.0' } }],
+    [/^Maltodextrina/, { lod: { max: 6.0, f: 'PhEur 6.5' } }],
+    [/^Fosfato dicálcico anhidro/, { lod: { max: 1.0, f: 'JP XV (la PhEur solo fija la pérdida por calcinación)' } }],
+    [/^Fosfato dicálcico dihidrato/, { lod: { min: 19.5, max: 22.0, f: 'JP XV (la PhEur solo fija la pérdida por calcinación)' } }],
+    [/^Sulfato cálcico dihidrato/, { lod: { min: 19.0, max: 23.0, f: 'USP32–NF27' } }]
+  ];
+  const limitesAgua = m => { const e = m && (m.excipiente || ''); const r = LIMITES_AGUA.find(([re]) => re.test(e)); return r ? r[1] : null; };
+
+  return { REF, MATERIALES, CRITERIOS, limitesAgua, UNIDADES: DE.unidades, NOMBRES: DE.nombres, ORIGEN: DE.origen, REVISION: DE.revision };
 }));

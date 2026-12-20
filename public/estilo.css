@@ -530,3 +530,45 @@ table.tcqa td.nd.falta { font-size: var(--t4, .875rem); color: var(--suave); whi
 /* Título de tarjeta fijo al desplazar: fondo opaco de borde a borde de la tarjeta, para que el contenido que pasa por detrás no se vea */
 .tarjeta > h3 { background: #fff !important; margin-left: -1.5rem !important; margin-right: -1.5rem !important; padding: .5rem 1.5rem !important; }
 .tarjeta > h3:first-child { margin-top: -.5rem !important; }
+
+/* CQA de la mezcla: la tabla nunca sobresale de la tarjeta; los nombres largos pasan a otra línea */
+.tarjeta { min-width: 0; max-width: 100%; }
+table.tcqa { width: 100% !important; max-width: 100%; table-layout: auto !important; }
+table.tcqa td.cma-n, table.tcqa th { white-space: normal; overflow-wrap: anywhere; }
+table.tcqa td.lim { color: var(--tinta, #15171a); }
+/* Registro de la comprimidora: un campo por valor */
+.registro { max-height: 26rem; overflow-y: auto; margin-bottom: .75rem; }
+table.treg { border-collapse: collapse; width: auto; }
+table.treg th { position: sticky; top: 0; background: #fff; font-weight: 600; font-size: var(--t4); padding: .3rem .4rem; white-space: normal; max-width: 9rem; vertical-align: bottom; }
+table.treg td { padding: .15rem .25rem; }
+table.treg td.v { text-align: right; color: var(--suave); }
+table.treg input.num { width: 6.5rem; }
+/* Ajuste a cualquier ancho: las tablas con campos se reparten el ancho de la tarjeta */
+.tarjeta:has(table.tcqa), .tarjeta:has(table.treg) { container-type: inline-size; }
+table.treg { width: 100% !important; table-layout: fixed; }
+table.treg th:first-child, table.treg td:first-child { width: 3.25rem; }
+table.treg th:last-child, table.treg td:last-child { width: 2.25rem; }
+main table.treg input.num { width: 100% !important; min-width: 0; box-sizing: border-box; padding-left: .4rem; padding-right: .4rem; }
+table.treg th { max-width: none; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+@container (max-width: 52rem) {
+  table.tcqa { table-layout: fixed !important; }
+  table.tcqa col.k-num { width: auto !important; }
+  table.tcqa th:first-child, table.tcqa td:first-child { min-width: 0; width: 34%; padding-right: .5rem !important; }
+  table.tcqa th, table.tcqa td { padding-left: .4rem !important; padding-right: .4rem !important; overflow-wrap: break-word; }
+  table.tcqa td.v, table.tcqa td.nd, table.tcqa td.v-calc, table.tcqa th.v, table.tcqa td.c-real:not(:has(input)) { padding-right: .4rem !important; }
+  main table.tcqa td.c-real input.num { width: 100% !important; min-width: 0; box-sizing: border-box; }
+  table.tcqa td.nd.falta { white-space: normal; }
+}
+.tarjeta table { max-width: 100%; }
+.tarjeta table td, .tarjeta table th { overflow-wrap: anywhere; }
+/* Toda tarjeta se adapta a su propio ancho (ventana estrecha o zoom) */
+.tarjeta { container-type: inline-size; }
+@container (max-width: 40rem) {
+  label.campo { grid-template-columns: auto auto 1fr; gap: .5rem; }
+  label.campo > span:first-child { grid-column: 1 / -1; }
+  .tarjeta table:not(.tcma) td, .tarjeta table:not(.tcma) th { white-space: normal !important; }
+  table.riesgos .estado { white-space: normal; display: inline-block; }
+  .tarjeta table:not(.tcma):not(.tcomp) { table-layout: fixed; width: 100% !important; }
+}
+table.tcqa th.txt, table.tcqa td.txt { text-align: left !important; white-space: nowrap; }
+@container (max-width: 40rem) { table.tcqa td.txt { white-space: normal; } }

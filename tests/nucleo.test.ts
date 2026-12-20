@@ -363,3 +363,26 @@ describe('registro de la comprimidora (posiciones y fuerzas)', () => {
     expect(N.registroCompresion({ g, filas, m: 300, rhoT: 1.5 }).motivo).toMatch(/calibración/);
   });
 });
+
+describe('curvas publicadas de los componentes (Heckel de comprimidos expulsados)', () => {
+  const a = { nombre: 'A', w: 60, rhoT: 1.56, hk: { Py: 122, A: 0.73, Pmin: 23.25, Pmax: 154.99, ref: 'choi2010' } };
+  const b = { nombre: 'B', w: 40, rhoT: 1.54, hk: { Py: 270.3, A: 1.17, Pmin: 23.25, Pmax: 154.99, ref: 'choi2010' } };
+  it('un componente: ε = exp(−(P/Py + A))', () => {
+    expect(N.porosidadMezcla(100, [a]).v).toBeCloseTo(Math.exp(-(100 / 122 + 0.73)), 10);
+  });
+  it('mezcla: media de εi ponderada por volumen de sólido (Reynolds et al., 2017)', () => {
+    const ea = Math.exp(-(100 / 122 + 0.73)), eb = Math.exp(-(100 / 270.3 + 1.17));
+    const va = 60 / ((1 - ea) * 1.56), vb = 40 / ((1 - eb) * 1.54);
+    expect(N.porosidadMezcla(100, [a, b]).v).toBeCloseTo((va * ea + vb * eb) / (va + vb), 10);
+  });
+  it('fuera del intervalo publicado no calcula', () => {
+    expect(N.porosidadMezcla(200, [a, b]).v).toBeNull();
+  });
+  it('un componente sin curva bloquea el cálculo y se nombra', () => {
+    expect(N.porosidadMezcla(100, [a, { nombre: 'Estearato', w: 1, rhoT: 1.09 }]).motivo).toMatch(/Estearato/);
+  });
+  it('fracción sólida objetivo: la presión se recupera por bisección', () => {
+    const e = N.porosidadMezcla(120, [a, b]).v;
+    expect(N.presionMezclaParaSF(1 - e, [a, b]).P.v).toBeCloseTo(120, 3);
+  });
+});
