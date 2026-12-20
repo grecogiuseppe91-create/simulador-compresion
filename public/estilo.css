@@ -777,3 +777,15 @@ table.tan td.nd { color: #a3a8b0; cursor: help; }
 /* En ventanas estrechas la tabla de ocho columnas conserva sus encabezados enteros y se desplaza dentro de su tarjeta. */
 .tan-cont { overflow-x: auto; }
 .tan-cont > table.tan { min-width: 39rem; }
+
+/* Materias primas: columnas numéricas ajustadas a su cabecera. El grado va en una línea cuando hay ancho;
+   el excipiente ocupa el resto y nunca pasa de dos líneas (el nombre completo sale en la viñeta si se recorta). */
+table.bib { table-layout: auto !important; }
+table.bib th, table.bib td { padding-left: .5rem; padding-right: .5rem; }
+table.bib th.v, table.bib td.v, table.bib td.nd { width: 1%; min-width: 0; padding-left: .3rem; }
+table.bib td.exc .exc-t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+@container (min-width: 68rem) {
+  table.bib td.nom { width: 15rem; min-width: 15rem; }
+  table.bib td.exc { width: 100%; max-width: 0; min-width: 0; }
+}
+@container (min-width: 72rem) { table.bib td.nom { width: auto; white-space: nowrap; } }

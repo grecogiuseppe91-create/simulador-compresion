@@ -1727,7 +1727,7 @@
     const filas = [];
     for (const m of lista.slice(0, 400)) {
       filas.push(h('tr', { class: 'mat' + (abierto === m.id ? ' sel' : ''), onclick: () => { abierto = abierto === m.id ? null : m.id; borr = null; render(); } },
-        h('td', { class: 'nom', title: m.funcion || null }, m.grado || m.nombre), h('td', { class: 'exc' }, nombreOficial(m.excipiente) || (m.clase === 'api' ? 'Principio activo' : '')),
+        h('td', { class: 'nom', title: m.funcion || null }, m.grado || m.nombre), h('td', { class: 'exc' }, h('span', { class: 'exc-t' }, nombreOficial(m.excipiente) || (m.clase === 'api' ? 'Principio activo' : ''))),
         COLS_BIB.map(k => (typeof m.props[k] === 'number' ? h('td', { class: 'v' }, fmt(m.props[k])) : h('td', { class: 'nd' }, '—')))));
       if (abierto === m.id) filas.push(h('tr', { class: 'det' }, h('td', { colspan: 2 + COLS_BIB.length }, fichaMaterial(m))));
     }
@@ -1736,7 +1736,7 @@
       h('button', { onclick: () => { vista = 'nuevo'; render(); } }, 'Nuevo material')),
       h('div', { class: 'tarjeta' }, h('div', { class: 'tcma-wrap' }, h('table', { class: 'bib' },
         h('thead', null, h('tr', null, h('th', null, 'Grado'), h('th', null, 'Excipiente'),
-          [['Densidad verdadera', 'g/cm³'], ['Densidad aparente', 'g/mL'], ['Densidad compactada', 'g/mL'], ['Mediana de tamaño', 'µm'], ['Razón de Hausner', ''], ['Presión de fluencia', 'MPa']].map(([n, u]) => h('th', { class: 'v' }, n, u ? [h('br'), u] : null)))),
+          [['Densidad verdadera', 'g/cm³'], ['Densidad aparente', 'g/mL'], ['Densidad compactada', 'g/mL'], ['Mediana de\u00A0tamaño', 'µm'], ['Razón\u00A0de Hausner', ''], ['Presión\u00A0de fluencia', 'MPa']].map(([n, u]) => h('th', { class: 'v' }, n, u ? [h('br'), u] : null)))),
         h('tbody', null, filas))))];
   }
   function pestEquipo(tipo) {
@@ -1835,6 +1835,9 @@
       if (x + r.width > innerWidth - 8) x = e.clientX - r.width - m; if (y + r.height > innerHeight - 8) y = e.clientY - r.height - m;
       v.style.left = Math.max(8, x) + 'px'; v.style.top = Math.max(8, y) + 'px'; };
     document.addEventListener('mouseover', e => {
+      // Texto recortado por falta de ancho: el texto completo sale en la viñeta.
+      const rec = e.target.closest && e.target.closest('.exc-t');
+      if (rec) { if (rec.scrollWidth > rec.clientWidth + 1 || rec.scrollHeight > rec.clientHeight + 1) rec.dataset.tip = rec.textContent; else delete rec.dataset.tip; }
       const el = e.target.closest && e.target.closest('[title], [data-tip]');
       if (!el) return;
       if (el.hasAttribute('title')) { el.dataset.tip = el.getAttribute('title'); el.removeAttribute('title'); }
