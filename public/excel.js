@@ -88,9 +88,9 @@
   /* ---------- Contenido ----------
      S: entrada del cálculo (como la construye la interfaz); R: resultado de Nucleo.comprimido(S), con los datos reales;
      N: Nucleo; B: Biblioteca; extra: {nombre, objetivo (resultado sin datos reales), real {peso, espesor, F}, ipc,
-     ensayos [{nombre, filas, g, rhoT}], unidades {filas, friab, disg, peso, espesor},
-     ciclo {maq, cab, p, al, et, k, vf, ey, erIn}}.
-     Hojas: Datos, Cálculo, Ciclo de compresión, Atributos (monocapa), Comprimidos, un ensayo por capa y Referencias.
+     ensayos [{nombre, filas, g, rhoT, hk}] (runs de monocapa), unidades {filas, friab, disg, d1, d2}, run (nombre del run activo),
+     ciclo {maq, cab, p, al, et, k, vf, ey}}.
+     Hojas: Datos, Cálculo, Ciclo de compresión, Atributos (monocapa), Comprimidos, Runs (monocapa) y Referencias.
      Todo lo que tiene expresión cerrada es una fórmula; lo que la aplicación resuelve por búsqueda numérica se escribe
      como valor y se declara. */
   function construir(S, R, N, B, extra) {
@@ -166,7 +166,7 @@
     const gn = geo(g, '', tit ? 'Tooling del comprimido final' : 'Tooling');
     const gnN = tit ? geo(R.gNucleo || N.geometria(S.utillajeNucleo || {}), 'N', 'Tooling del núcleo') : null;
 
-    /* Resistencia a la tracción desde la fuerza de rotura, y su inversa, con las mismas ecuaciones que la aplicación. */
+    /* Tensile strength desde la resistencia a la ruptura, y su inversa, con las mismas ecuaciones que la aplicación. */
     const kPitt = (t, W, Dn) => `(2.84*${t}/${Dn}-0.126*${t}/${W}+3.15*${W}/${Dn}+0.01)`;
     const validoPitt = (W, Dn, Rc) => `OR(AND(${W}/${Dn}>=0.1,${W}/${Dn}<=0.3),AND(${W}/${Dn}>=0.06,${W}/${Dn}<0.1,${Dn}/${Rc}<1))`;
     const FUERA_PITT = '"fuera de la validez de Pitt et al. (1988)"', K_PITT = 'k = 2,84·t/D − 0,126·t/W + 3,15·W/D + 0,01; t: espesor; W: altura de banda';
@@ -192,11 +192,13 @@
     d.tit('Planteamiento del cálculo');
     d.texto('Tipo de comprimido', { mono: 'Monocapa', bi: 'Bicapa', tri: 'Tricapa', tit: 'Tablet in tablet' }[S.tipo] || '');
     d.texto('Planteamiento', PLANT[modo] || '');
+    if (extra.run) d.texto('Run', extra.run);
     if (modo === 'fuerza' && !tit) d.dato('Fuerza de compresión principal', S.F, 'kN', 2, '', 'F_dato');
     if (tit && modo !== 'sf') d.dato('Fuerza de compresión del núcleo', S.Fnucleo, 'kN', 2, '', 'Fnucleo_dato');
     if (tit) d.dato('Altura de banda del comprimido final', S.bandaTotal, 'mm', 3, '', 'BandaTotal_mm');
-    const conFReal = mono && modo !== 'fuerza';
-    if (conFReal) d.dato('Fuerza de compresión principal real', real.F, 'kN', 2, '', 'FReal_kN');
+    const multi = !mono && !tit;   // bicapa y tricapa
+    const conFReal = (mono || multi) && modo !== 'fuerza';
+    if (conFReal) d.dato(multi ? 'Fuerza de compresión final real' : 'Fuerza de compresión principal real', real.F, 'kN', 2, '', 'FReal_kN');
     if (modo === 'posicion' && mono && !ci) d.dato('Distancia entre puntas en la compresión principal', S.hIn, 'mm', 3, '', 'Dist_main_mm');
     capas.forEach((cp, i) => {
       const k = '_C' + (i + 1), nombre = cp.nombre || 'Capa ' + (i + 1), h = cp.heckel || {}, rd = cp.rd || {};
@@ -218,7 +220,7 @@
       d.dato('Presión mínima del ajuste de Heckel', h.Pmin, 'MPa', 0, '', 'Pmin' + k);
       d.dato('Presión máxima del ajuste de Heckel', h.Pmax, 'MPa', 0, '', 'Pmax' + k);
       d.dato('Recuperación elástica fuera de matriz', cp.er, '%', 2, fuentes(['zakowiecki2025']), 'ER' + k);
-      d.dato('Resistencia a la tracción a porosidad cero', rd.s0, 'MPa', 2, fuentes(['ryshkewitch1953', 'duckworth1953']), 's0' + k);
+      d.dato('Tensile strength a porosidad cero', rd.s0, 'MPa', 2, fuentes(['ryshkewitch1953', 'duckworth1953']), 's0' + k);
       d.dato('Constante de Ryshkewitch y Duckworth', rd.b, '', 3, '', 'bRD' + k);
       d.dato('Porosidad mínima del ajuste', rd.epsMin, '', 4, '', 'eMin' + k);
       d.dato('Porosidad máxima del ajuste', rd.epsMax, '', 4, '', 'eMax' + k);
@@ -249,7 +251,8 @@
           (fuera ? 'la distancia entre puntas se pasa a altura del comprimido con la recuperación elástica; ' : '') + 'D = peso/[densidad verdadera·(área·distancia entre puntas + copas)]; P = Py·[ln(1/(1 − D)) − A]; F = P·área' + EQ_FREAL, HK, Fn);
         c.calc('Presión de compactación', `${Fn}*1000/${A}`, val(rc.P), 'MPa', 1, 'fuerza/área', null, Pn);
       } else {
-        if (modo === 'fuerza' || (tit && !sf) || (modo === 'posicion' && !mono && !tit)) c.calc('Fuerza de compresión principal', o.F0, val(rc.F), 'kN', 2, modo === 'posicion' ? 'la de la compresión final' : 'dato', null, Fn);
+        if (modo === 'fuerza' || (tit && !sf) || (modo === 'posicion' && !mono && !tit)) c.calc('Fuerza de compresión principal', fFinal(o.F0), val(rc.F), 'kN', 2, (modo === 'posicion' ? 'la de la compresión final' : 'dato') + EQ_FREAL, null, Fn);
+        else if (o.FReal && num(real.F)) c.calc('Fuerza de compresión principal', o.FReal, val(rc.F), 'kN', 2, 'fuerza de compresión real', null, Fn);
         else c.valor('Fuerza de compresión principal', val(rc.F), 'kN', 2, (cp.pred && !h ? 'regla de mezcla de los componentes; ' : 'búsqueda numérica; ') + NUMERICO, cp.pred && !h ? ['reynolds2017'] : null, Fn);
         c.calc('Presión de compactación', `${Fn}*1000/${A}`, val(rc.P), 'MPa', 1, 'fuerza/área', null, Pn);
       }
@@ -281,19 +284,19 @@
           c.valor('Altura de banda en matriz', undefined, 'mm', 3, 'sin curva de compactación en matriz', null, hIn);
         }
         SFoutP = o.EspReal ? 'SFoutP' + k : SFout;
-        if (h) c.calc(o.EspReal ? 'Fracción sólida fuera de matriz prevista' : 'Fracción sólida fuera de matriz', sf ? `IF(ISNUMBER(${Pn}),SFobj${kb},"—")` : `IF(${dentro(Pn)},1-EXP(-(${Pn}/${Py}+${AH})),${FUERA})`,
+        if (h) c.calc(o.EspReal ? 'Fracción sólida fuera de matriz predicha' : 'Fracción sólida fuera de matriz', sf ? `IF(ISNUMBER(${Pn}),SFobj${kb},"—")` : `IF(${dentro(Pn)},1-EXP(-(${Pn}/${Py}+${AH})),${FUERA})`,
           o.EspReal ? undefined : val(rc.SFout), '', 4, sf ? 'fracción sólida objetivo' : '1 − exp[−(P/Py + A)], dentro del intervalo del ajuste', HK, SFoutP);
-        else c.valor(o.EspReal ? 'Fracción sólida fuera de matriz prevista' : 'Fracción sólida fuera de matriz', o.EspReal ? val(o.rc0 && o.rc0.SFout) : val(rc.SFout), '', 4,
+        else c.valor(o.EspReal ? 'Fracción sólida fuera de matriz predicha' : 'Fracción sólida fuera de matriz', o.EspReal ? val(o.rc0 && o.rc0.SFout) : val(rc.SFout), '', 4,
           cp.pred ? 'regla de mezcla de los componentes; ' + NUMERICO : 'sin curva de compactación', cp.pred ? ['reynolds2017'] : null, SFoutP);
         hOutP = `(${peso}/(${rho}*${SFoutP})-${Vc})/${A}`;
         c.calc('Altura de banda fuera de matriz', o.EspReal ? `IF(ISNUMBER(${o.EspReal}),${o.EspReal}-2*${n.c},${hOutP})` : hOutP, val(rc.bandaOut), 'mm', 3,
           '[peso/(densidad verdadera·D) − copas]/área' + (o.EspReal ? '; el espesor real tiene prioridad' : ''), null, hOut);
-        if (o.EspReal) c.calc('Fracción sólida fuera de matriz', `IF(ISNUMBER(${o.EspReal}),${peso}/${rho}/(${A}*${hOut}+${Vc}),${SFoutP})`, val(rc.SFout), '', 4, 'con el espesor real: peso/(densidad verdadera·volumen)', null, SFout);
+        if (o.EspReal) c.calc('Fracción sólida fuera de matriz', `IF(ISNUMBER(${o.EspReal}),${peso}/${rho}/(${o.Esc || 1}*(${A}*${hOut}+${Vc})),${SFoutP})`, val(rc.SFout), '', 4, 'con las dimensiones reales: peso/(densidad verdadera·volumen)', null, SFout);
       }
-      // Resistencia a la tracción
-      if (cp.rd) c.calc('Resistencia a la tracción', `IF(AND(ISNUMBER(s0${kb}),ISNUMBER(eMin${kb}),ISNUMBER(eMax${kb}),1-${SFout}>=eMin${kb}-1E-9,1-${SFout}<=eMax${kb}+1E-9),s0${kb}*EXP(-bRD${kb}*(1-${SFout})),"fuera del intervalo del ajuste")`,
+      // Tensile strength
+      if (cp.rd) c.calc('Tensile strength', `IF(AND(ISNUMBER(s0${kb}),ISNUMBER(eMin${kb}),ISNUMBER(eMax${kb}),1-${SFout}>=eMin${kb}-1E-9,1-${SFout}<=eMax${kb}+1E-9),s0${kb}*EXP(-bRD${kb}*(1-${SFout})),"fuera del intervalo del ajuste")`,
         val(rc.sigma), 'MPa', 2, 'σ0·exp(−b·porosidad), dentro del intervalo del ajuste', ['ryshkewitch1953', 'duckworth1953'], Sig);
-      else c.valor('Resistencia a la tracción', val(rc.sigma), 'MPa', 2, cp.pred ? 'modelo de interacción de los componentes; ' + NUMERICO : 'sin ajuste de Ryshkewitch y Duckworth', cp.pred ? ['valekar2025'] : null, Sig);
+      else c.valor('Tensile strength', val(rc.sigma), 'MPa', 2, cp.pred ? 'modelo de interacción de los componentes; ' + NUMERICO : 'sin ajuste de Ryshkewitch y Duckworth', cp.pred ? ['valekar2025'] : null, Sig);
       return { F: Fn, P: Pn, SFin, hIn, hOut, SFout, Sig };
     }
     const propsMezcla = (cp, i, rc) => {
@@ -308,8 +311,8 @@
       c.tit(titulo);
       c.calc('Espesor', `${nm.hOut}+2*${gn.c}`, val(rr.espesor), 'mm', 3, 'altura de banda + 2·profundidad de copa', null, 'Espesor' + sufijo);
       const fr = fRotura(nm.Sig, 'Espesor' + sufijo, nm.hOut, gn);
-      if (fr) c.calc('Fuerza de rotura diametral', fr.f, val(rr.rotura), 'N', 0, fr.eq, fr.refs, 'Rotura' + sufijo);
-      else c.valor('Fuerza de rotura diametral', val(rr.rotura), 'N', 0, 'sin ecuación publicada verificada para esta forma', null, 'Rotura' + sufijo);
+      if (fr) c.calc('Resistencia a la ruptura', fr.f, val(rr.rotura), 'N', 0, fr.eq, fr.refs, 'Rotura' + sufijo);
+      else c.valor('Resistencia a la ruptura', val(rr.rotura), 'N', 0, 'sin ecuación publicada verificada para esta forma', null, 'Rotura' + sufijo);
     };
 
     let kCiclo = '_C1';   // cadena que usa la hoja del ciclo
@@ -329,16 +332,16 @@
       const cp = capas[0] || {}, r0 = (R0.capas || [])[0] || {}, r1 = (R.capas || [])[0] || {};
       propsMezcla(cp, 0, r0);
       const dist = modo === 'posicion' ? 'Dist_main_mm' : null;
-      const n0 = cadena(cp, { titulo: 'Objetivo: previsión con el proceso definido', k: '_C1', kb: '_C1', n: gn, copas: 2, peso: 'Peso_C1', rc: r0, F0: 'F_dato', dist });
+      const n0 = cadena(cp, { titulo: 'Objetivo: predicción con los parámetros del run', k: '_C1', kb: '_C1', n: gn, copas: 2, peso: 'Peso_C1', rc: r0, F0: 'F_dato', dist });
       comprimidoMono(cp, n0, 'Comprimido objetivo', R0, '_obj');
       c.tit('Datos reales');
       c.calc('Peso en la matriz', 'IF(ISNUMBER(PesoReal_mg),PesoReal_mg,Peso_C1)', val(R.masa), 'mg', 1, 'el peso medio real tiene prioridad sobre el nominal', null, 'PesoUso_mg');
       c.calc('Hay datos reales', `IF(OR(ISNUMBER(PesoReal_mg),ISNUMBER(EspReal_mm)${conFReal ? ',ISNUMBER(FReal_kN)' : ''}),1,0)`, real.peso != null || real.espesor != null || real.F != null ? 1 : 0, '', 0, '1: sí; 0: no', null, 'HayReal');
-      const n1 = cadena(cp, { titulo: 'Con los datos reales: el valor real tiene prioridad sobre el previsto', k: '_U1', kb: '_C1', n: gn, copas: 2, peso: 'PesoUso_mg', rc: r1, rc0: r0, F0: 'F_dato', FReal: conFReal ? 'FReal_kN' : null, EspReal: 'EspReal_mm', dist });
+      const n1 = cadena(cp, { titulo: 'Con los datos reales: el valor real tiene prioridad sobre el predicho', k: '_U1', kb: '_C1', n: gn, copas: 2, peso: 'PesoUso_mg', rc: r1, rc0: r0, F0: 'F_dato', FReal: conFReal ? 'FReal_kN' : null, EspReal: 'EspReal_mm', Esc: 'EscReal', dist });
       comprimidoMono(cp, n1, 'Comprimido con los datos reales', R, '_uso');
       const tSt = 'IF(ISNUMBER(EspReal_mm),EspReal_mm,Espesor_obj)', WSt = `IF(ISNUMBER(EspReal_mm),EspReal_mm-2*${gn.c},hOut_C1)`;
-      c.calc('Espesor para la resistencia a la tracción real', tSt, undefined, 'mm', 3, 'el real o, sin él, el previsto', null, 'EspSt_mm');
-      c.calc('Altura de banda para la resistencia a la tracción real', WSt, undefined, 'mm', 3, 'espesor − 2·profundidad de copa', null, 'BandaSt_mm');
+      c.calc('Espesor para el tensile strength real', tSt, undefined, 'mm', 3, 'el real o, sin él, el predicho', null, 'EspSt_mm');
+      c.calc('Altura de banda para el tensile strength real', WSt, undefined, 'mm', 3, 'espesor − 2·profundidad de copa', null, 'BandaSt_mm');
       kCiclo = '_U1';
     } else {
       // Bicapa y tricapa: las capas soportan la misma fuerza en la compresión final.
@@ -347,7 +350,7 @@
       const ns = capas.map((cp, i) => {
         const rc = (R.capas || [])[i] || {};
         propsMezcla(cp, i, rc);
-        return cadena(cp, { titulo: (cp.nombre || 'Capa ' + (i + 1)) + ': compresión', k: '_C' + (i + 1), kb: '_C' + (i + 1), n: gn, copas: i === 0 || i === nCap - 1 ? 1 : 0, peso: 'Peso_C' + (i + 1), rc, F0: modo === 'posicion' ? 'Fpos_num' : 'F_dato' });
+        return cadena(cp, { titulo: (cp.nombre || 'Capa ' + (i + 1)) + ': compresión', k: '_C' + (i + 1), kb: '_C' + (i + 1), n: gn, copas: i === 0 || i === nCap - 1 ? 1 : 0, peso: 'Peso_C' + (i + 1), rc, F0: modo === 'posicion' ? 'Fpos_num' : 'F_dato', FReal: conFReal ? 'FReal_kN' : null });
       });
       c.tit('Comprimido');
       c.calc('Peso nominal total', capas.map((_, i) => 'Peso_C' + (i + 1)).join('+'), val(R.masa), 'mg', 1, 'suma de las capas');
@@ -393,7 +396,8 @@
         x.calc('Profundidad de llenado h_{d}', `IF(ISNUMBER(HdReal_mm),HdReal_mm,IF(ISNUMBER(Leva_mm),MIN(${hdp},Leva_mm-N(SobreMin_mm)),${hdp}))`, num(al.Hd) ? al.Hd : undefined, 'mm', 3,
           '(peso nominal/densidad aparente − volumen de la copa)/área, sin superar la leva menos el sobrellenado mínimo; la leída en la comprimidora tiene prioridad', SCH, 'Hd_mm');
         x.calc('Profundidad de llenado con la densidad mínima', 'Leva_mm-N(SobreMin_mm)', num(al.tope) ? al.tope : undefined, 'mm', 3, 'leva de llenado − sobrellenado mínimo', SCH);
-        x.calc('Sobrellenado Δh', 'Leva_mm-Hd_mm', sobre, 'mm', 3, 'h_{f} − h_{d}', SCH, 'Sobre_mm');
+        x.calc('Altura de sobrellenado Δh', 'Leva_mm-Hd_mm', sobre, 'mm', 3, 'h_{f} − h_{d}', SCH, 'Sobre_mm');
+        x.calc('Sobrellenado', `IF(Sobre_mm>=0,${gC.A}*Sobre_mm,"—")`, sobre != null && sobre >= 0 ? gC.g.A * sobre : undefined, 'mm³', 1, 'volumen de la matriz en el punto más profundo de la leva de llenado − volumen a la profundidad de llenado = área·Δh', SCH);
         x.calc('Relación de sobrellenado r_{o}', 'IF(Sobre_mm>=0,Sobre_mm/Leva_mm,"—")', sobre != null && sobre >= 0 ? sobre / hf : undefined, '', 3, 'Δh/h_{f}', SCH);
         const phi = num(al.Hd) && num(c0.masa) && num(c0.rhoTap) && c0.rhoTap > 0 ? c0.masa / ((gC.g.A * al.Hd + gC.g.Vc) * c0.rhoTap) : undefined;
         x.calc('Rendimiento de llenado φ', `Peso_C1/((${gC.A}*Hd_mm+${gC.Vc})*rhoC_C1)`, phi, '', 3, 'peso nominal/[(área·h_{d} + volumen de la copa)·densidad compactada]', SCH);
@@ -415,13 +419,14 @@
         if (usu(E.prof)) x.dato('Profundidad del punzón inferior', E.prof.v, 'mm', 3, '', Prof);
         else x.calc('Profundidad del punzón inferior', `${Pen}+${Dist}`, val(E.prof), 'mm', 3, 'penetración del punzón superior + distancia entre puntas', null, Prof);
         if (usu(E.pen) && usu(E.prof)) x.calc('Distancia entre puntas', `IF(${Prof}>${Pen},${Prof}-${Pen},"—")`, val(E.dist), 'mm', 3, 'profundidad del punzón inferior − penetración del superior: ajuste de espesor de la comprimidora', null, Dist);
-        else if (o.dist) x.calc('Distancia entre puntas', o.dist, val(E.dist), 'mm', 3, 'altura de banda en matriz prevista a la fuerza de compresión', null, Dist);
-        else x.valor('Distancia entre puntas', val(E.dist), 'mm', 3, 'altura de banda en matriz prevista a la fuerza; ' + NUMERICO, null, Dist);
+        else if (o.dist) x.calc('Distancia entre puntas', o.dist, val(E.dist), 'mm', 3, 'altura de banda en matriz predicha a la fuerza de compresión', null, Dist);
+        else x.valor('Distancia entre puntas', val(E.dist), 'mm', 3, 'altura de banda en matriz predicha a la fuerza; ' + NUMERICO, null, Dist);
+        x.calc('Volumen dentro de la matriz', `IF(ISNUMBER(${Dist}),${gC.A}*${Dist}+2*${gC.Vc},"—")`, num(val(E.dist)) && gC.g.ok ? gC.g.A * val(E.dist) + 2 * gC.g.Vc : undefined, 'mm³', 1, 'área·distancia entre puntas + 2·volumen de la copa');
         x.calc('Altura del lecho a la entrada', o.lecho, o.lechoV, 'mm', 3, o.lechoEq, null, Lecho);
         const Fn = 'F' + sx + '_kN';
         if (o.fuerza) o.fuerza(Fn);
         else if (usu(E.F)) x.dato('Fuerza', E.F.v, 'kN', 2, '', Fn);
-        else x.valor('Fuerza', val(E.F), 'kN', 2, 'prevista con la curva de compactación a esa distancia entre puntas; ' + NUMERICO, null, Fn);
+        else x.valor('Fuerza', val(E.F), 'kN', 2, 'predicha con la curva de compactación a esa distancia entre puntas; ' + NUMERICO, null, Fn);
         x.calc('Presión de compactación', o.presion || `${Fn}*1000/${gC.A}`, val(E.P), 'MPa', 1, 'fuerza/área');
         const sfD = `${pesoU}/rhoT_C1/(${gC.A}*${Dist}+2*${gC.Vc})`;
         x.calc('Fracción sólida en matriz', o.sf ? o.sf(sfD) : `IF(${sfD}<1,${sfD},"—")`, val(E.SF), '', 4, 'peso/[densidad verdadera·(área·distancia entre puntas + 2·volumen de la copa)]');
@@ -452,30 +457,39 @@
         x.calc('Tiempo hasta la compresión principal', 'Dmt_mm*ASIN(DistRod_mm/Dmt_mm)/Vlin_mm_s*1000', val(K.tPreMain), 'ms', 1, 'D_{mt}·arcsen(distancia entre centros/D_{mt})/v');
       }
       const vf = ci.vf || null;
+      /* Bicapa y tricapa: fracción sólida media del comprimido completo en matriz = volumen de sólido de todas las capas
+         (con el peso medio real, si lo hay) / volumen dentro de la matriz. Espesor en uso: el real o, sin él, el predicho. */
+      const solidoM = capas.map((_, i) => `Peso_C${i + 1}/rhoT_C${i + 1}`).join('+'), pesoM = capas.map((_, i) => `Peso_C${i + 1}`).join('+');
+      const sfMulti = `(${solidoM})${extra.unidades ? `*IF(ISNUMBER(PesoReal_mg),PesoReal_mg/(${pesoM}),1)` : ''}/(${gC.A}*Dist_main_mm+2*${gC.Vc})`;
+      const espU = mono ? 'Espesor_uso' : multi ? (extra.unidades ? `IF(ISNUMBER(EspReal_mm),EspReal_mm,BandaTotalCalc_mm+2*${gn.c})` : `(BandaTotalCalc_mm+2*${gn.c})`) : null;
       etapa('Compresión principal', '_main', mn, K.main, {
         dru: maq.rodSup, drl: maq.rodInf, des: maq.desfase,
         dist: ciclo ? `IF(ISNUMBER(${cadU.hIn}),${cadU.hIn},${cadU.hOut})` : null,
         lecho: pre ? 'Dist_pre_mm' : 'Hd_mm', lechoV: pre ? (num(pre.d) ? pre.d : undefined) : (num(al.Hd) ? al.Hd : undefined), lechoEq: pre ? 'distancia entre puntas en la precompresión' : 'profundidad de llenado',
         fuerza: ciclo ? Fn => {
-          if (vf) x.valor('Fuerza mínima', val(vf.min), 'kN', 2, `fuerza con la que la fuerza de rotura prevista baja a su mínimo de control en proceso; ` + NUMERICO);
+          if (vf) x.valor('Fuerza mínima', val(vf.min), 'kN', 2, `fuerza con la que la resistencia a la ruptura predicha baja a su mínimo de control en proceso; ` + NUMERICO);
           x.calc(vf ? 'Fuerza objetivo' : 'Fuerza', cadU.F, val(mn.F), 'kN', 2, 'hoja Cálculo', null, Fn);
-          if (vf) x.valor('Fuerza máxima', val(vf.max), 'kN', 2, `fuerza con la que la fuerza de rotura prevista sube a su máximo de control en proceso; ` + NUMERICO);
-        } : Fn => x.valor('Fuerza', undefined, 'kN', 2, 'solo se calcula en monocapa y en el núcleo de un Tablet in tablet', null, Fn),
-        presion: ciclo ? cadU.P : null,
-        sf: ciclo ? sfD => `IF(ISNUMBER(${cadU.SFin}),${cadU.SFin},IF(ISNUMBER(${cadU.hIn}),IF(${sfD}<1,${sfD},"—"),"—"))` : () => '"—"',
+          if (vf) x.valor('Fuerza máxima', val(vf.max), 'kN', 2, `fuerza con la que la resistencia a la ruptura predicha sube a su máximo de control en proceso; ` + NUMERICO);
+        } : multi ? Fn => x.calc('Fuerza', 'F_C1', val(mn.F), 'kN', 2, 'la de la compresión final, igual en todas las capas: hoja Cálculo', null, Fn)
+          : Fn => x.valor('Fuerza', undefined, 'kN', 2, 'falta el tooling', null, Fn),
+        presion: ciclo ? cadU.P : multi ? 'P_C1' : null,
+        sf: ciclo ? sfD => `IF(ISNUMBER(${cadU.SFin}),${cadU.SFin},IF(ISNUMBER(${cadU.hIn}),IF(${sfD}<1,${sfD},"—"),"—"))`
+          : multi && num(val(mn.SF)) ? () => `IF(${sfMulti}<1,${sfMulti},"—")` : () => '"—"',
         exp: 'Exp_mm'
       });
       x.tit('Eyección');
-      x.dato('Inclinación de la leva de eyección α', maq.eyec, '°', 1, fm, 'AngEy_grados');
-      x.dato('Recuperación elástica en matriz', ci.erIn, '%', 2, '', 'ERin_pct');
+      x.dato('Ángulo de inclinación de la leva de eyección α', maq.eyec, '°', 1, fm, 'AngEy_grados');
       x.calc('Profundidad del punzón inferior al iniciar la eyección', 'Prof_main_mm', val(mn.prof), 'mm', 3, 'la de la compresión principal');
-      x.calc('Expansión axial en matriz Δh', `IF(AND(ERin_pct>=0,ERin_pct<100),(${gC.A}*Dist_main_mm+2*${gC.Vc})*ERin_pct/((100-ERin_pct)*${gC.A}),"—")`, val(K.expansion), 'mm', 4, '(área·distancia entre puntas + 2·volumen de la copa)·ER/[(100 − ER)·área]', ['schonfeld2022'], 'Exp_mm');
+      if ((mono || multi) && modo === 'posicion') x.calc('Expansión axial Δh', `IF(AND(ISNUMBER(${espU}),ISNUMBER(Dist_main_mm)),IF(${espU}-(Dist_main_mm+2*${gC.c})>=0,${espU}-(Dist_main_mm+2*${gC.c}),"—"),"—")`, val(K.expansion), 'mm', 4, 'espesor del comprimido − (distancia entre puntas + 2·profundidad de copa); incluye la recuperación posterior a la eyección', ['anuar2009'], 'Exp_mm');
+      else x.valor('Expansión axial Δh', undefined, 'mm', 4, 'necesita las posiciones reales de los punzones y el espesor del comprimido', null, 'Exp_mm');
+      x.calc('Volumen en la eyección', `IF(AND(ISNUMBER(Exp_mm),ISNUMBER(Dist_main_mm)),${gC.A}*(Dist_main_mm+Exp_mm)+2*${gC.Vc},"—")`, num(val(K.expansion)) && num(val(mn.dist)) && gC.g.ok ? gC.g.A * (val(mn.dist) + val(K.expansion)) + 2 * gC.g.Vc : undefined, 'mm³', 1, 'área·(distancia entre puntas + Δh) + 2·volumen de la copa; valor máximo');
       x.calc('Velocidad vertical de eyección', 'Vlin_mm_s*TAN(RADIANS(AngEy_grados))', val(K.vEyeccion), 'mm/s', 1, 'v·tan α');
       x.calc('Tiempo de eyección t_{e}', 'Prof_main_mm/(Vlin_mm_s*TAN(RADIANS(AngEy_grados)))*1000', val(K.tEyeccion), 'ms', 1, 'profundidad del punzón inferior/(v·tan α)', MZ);
       const ey = ci.ey || {};
       if (ey.F && ey.F.origen === 'medido') x.dato('Fuerza de eyección real', ey.F.v, 'N', 0, '', 'Fej_N');
-      else x.valor('Fuerza de eyección', val(ey.F), 'N', 0, 'interpolada del ensayo de comprimidos a la presión de trabajo, sin extrapolar; ' + NUMERICO, ['usp1062'], 'Fej_N');
+      else x.valor('Fuerza de eyección', val(ey.F), 'N', 0, 'interpolada entre los runs con fuerza de eyección real a la presión de trabajo, sin extrapolar; ' + NUMERICO, ['usp1062'], 'Fej_N');
       if (ciclo) x.calc('Presión de eyección', `Fej_N/(${gC.per}*IF(ISNUMBER(${cadU.hOut}),${cadU.hOut},${cadU.hIn}))`, val(ey.P), 'MPa', 2, 'fuerza de eyección/(perímetro·altura de banda)', ['mohylyuk2025']);
+      else if (multi && gC.ok) x.calc('Presión de eyección', `Fej_N/(${gC.per}*(${espU}-2*${gC.c}))`, val(ey.P), 'MPa', 2, 'fuerza de eyección/(perímetro·altura de banda del comprimido completo)', ['mohylyuk2025']);
       hojas.push(X);
     }
 
@@ -487,10 +501,11 @@
       U.fila([{ t: 'Comprimidos fabricados', b: true }]);
       U.fila(['Las celdas amarillas son los valores de cada unidad.']);
       U.fila([]);
-      U.fila(['Unidad', 'Peso individual (mg)', 'Espesor (mm)', 'Fuerza de rotura diametral (N)'].map(t => ({ t, b: true })));
+      const redU = !g.ok || g.redonda, nCol = redU ? 4 : 5;
+      U.fila(['Unidad', 'Peso individual (mg)', 'Espesor (mm)', 'Resistencia a la ruptura (N)'].concat(redU ? ['Diámetro (mm)'] : ['Longitud (mm)', 'Anchura (mm)']).map(t => ({ t, b: true })));
       const r0 = U.filas.length + 1;
-      for (let i = 0; i < nF; i++) { const f = filas[i] || []; U.fila([i + 1].concat([0, 1, 2].map(j => (num(f[j]) && f[j] > 0 ? { v: f[j], u: true } : { u: true, vacia: true })))); }
-      const r1 = r0 + nF - 1, rg = cl => `${cl}${r0}:${cl}${r1}`, cols = ['B', 'C', 'D'], dec = [1, 3, 0];
+      for (let i = 0; i < nF; i++) { const f = filas[i] || []; U.fila([i + 1].concat([0, 1, 2, 3, 4].slice(0, nCol).map(j => (num(f[j]) && f[j] > 0 ? { v: f[j], u: true } : { u: true, vacia: true })))); }
+      const r1 = r0 + nF - 1, rg = cl => `${cl}${r0}:${cl}${r1}`, cols = ['B', 'C', 'D', 'E', 'F'].slice(0, nCol), dec = [1, 3, 0, 2, 2];
       const serie = j => filas.map(f => f[j]).filter(v => num(v) && v > 0), media = a => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : undefined);
       const sd = a => (a.length > 1 ? Math.sqrt(a.reduce((s, v) => s + (v - media(a)) ** 2, 0) / (a.length - 1)) : undefined);
       const est = (etq, fn, vfn, dd) => U.fila([{ t: etq, b: true }].concat(cols.map((cl, j) => ({ f: `IFERROR(${fn(rg(cl))},"—")`, v: vfn(serie(j)), d: dd != null ? dd : dec[j] }))));
@@ -503,11 +518,15 @@
       const rN = est('Número de unidades', r => `COUNT(${r})`, a => a.length, 0);
       U.fila([]);
       const u = esc(U);
-      const rT1 = U.fila(['Peso medio real, sin unidades individuales', num(un && un.peso) ? { v: un.peso, u: true, d: 1 } : FALTA_DATO, 'mg']);
-      const rT2 = U.fila(['Espesor real, sin unidades individuales', num(un && un.espesor) ? { v: un.espesor, u: true, d: 3 } : FALTA_DATO, 'mm']);
-      u.calc('Peso medio real', `IF(COUNT(${rg('B')})>0,B${rM},IF(ISNUMBER(B${rT1}),B${rT1},"—"))`, real.peso != null ? real.peso : undefined, 'mg', 1, 'media de las unidades o, sin ellas, el valor real', null, 'PesoReal_mg');
-      u.calc('Espesor real', `IF(COUNT(${rg('C')})>0,C${rM},IF(ISNUMBER(B${rT2}),B${rT2},"—"))`, real.espesor != null ? real.espesor : undefined, 'mm', 3, 'media de las unidades o, sin ellas, el valor real', null, 'EspReal_mm');
-      u.calc('Fuerza de rotura diametral real', `IF(COUNT(${rg('D')})>0,D${rM},"—")`, media(serie(2)), 'N', 0, 'media de las unidades', null, 'FrReal_N');
+      u.calc('Peso medio real', `IF(COUNT(${rg('B')})>0,B${rM},"—")`, real.peso != null ? real.peso : undefined, 'mg', 1, 'media de las unidades', null, 'PesoReal_mg');
+      u.calc('Espesor real', `IF(COUNT(${rg('C')})>0,C${rM},"—")`, real.espesor != null ? real.espesor : undefined, 'mm', 3, 'media de las unidades', null, 'EspReal_mm');
+      u.calc('Resistencia a la ruptura real', `IF(COUNT(${rg('D')})>0,D${rM},"—")`, media(serie(2)), 'N', 0, 'media de las unidades', null, 'FrReal_N');
+      const d1 = media(serie(3)), d2 = redU ? undefined : media(serie(4)), anchoR = redU ? d1 : d2;
+      const escV = g.ok ? (d1 != null ? d1 / (redU ? g.W : g.L) : 1) * (redU ? (d1 != null ? d1 / g.W : 1) : (d2 != null ? d2 / g.W : 1)) : 1;
+      if (!g.ok) u.calc('Sección real frente a la del tooling', '1', 1, '', 5, 'sin tooling', null, 'EscReal');
+      else if (redU) u.calc('Sección real frente a la del tooling', `IF(COUNT(${rg('E')})>0,(E${rM}/${gn.W})^2,1)`, escV, '', 5, '(diámetro real/diámetro del tooling)²; 1 sin diámetro real', null, 'EscReal');
+      else u.calc('Sección real frente a la del tooling', `IF(COUNT(${rg('E')})>0,E${rM}/${gn.L},1)*IF(COUNT(${rg('F')})>0,F${rM}/${gn.W},1)`, escV, '', 5, '(longitud real/diámetro mayor)·(anchura real/diámetro menor); 1 sin dimensiones reales', null, 'EscReal');
+      if (g.ok) u.calc(redU ? 'Diámetro para el tensile strength real' : 'Anchura para el tensile strength real', `IF(COUNT(${rg(redU ? 'E' : 'F')})>0,${redU ? 'E' : 'F'}${rM},${gn.W})`, anchoR != null ? anchoR : (g.ok ? g.W : undefined), 'mm', 2, 'la real o, sin ella, la del tooling', null, 'AnchoSt_mm');
       U.fila([]);
       U.fila([{ t: 'Uniformidad de peso', b: true }, '', '', '', fuentes(['pheur295'])]);
       const pes = serie(0), mP = media(pes), lim = mP == null ? undefined : mP <= 80 ? 10 : mP < 250 ? 7.5 : 5;
@@ -529,68 +548,77 @@
     if (mono) {
       const T = new Hoja('Atributos'); T.anchos = [46, 14, 14, 14, 14, 60];
       T.fila([{ t: 'Atributos del comprimido (IPC y CQA)', b: true }]);
-      T.fila(['Objetivo: valor previsto con el proceso definido. Real: valor experimental, con prioridad sobre el previsto en todos los cálculos.']);
+      T.fila(['Objetivo: valor predicho con los parámetros del run. Real: comprimidos del run, con prioridad sobre lo predicho en todos los cálculos.']);
       T.fila([]);
       T.fila([{ t: 'Límites de control en proceso respecto al objetivo', b: true }]);
       const lim = (etq, v, n) => nom(n, T, T.fila([etq, { v, u: true, d: 1 }, '%']));
       lim('Peso medio: primer límite', ipc.peso[0], 'IPC_peso1_pct'); lim('Peso medio: segundo límite', ipc.peso[1], 'IPC_peso2_pct');
-      lim('Espesor', ipc.espesor, 'IPC_esp_pct'); lim('Fuerza de rotura: límite inferior', ipc.durezaMin, 'IPC_rotMin_pct'); lim('Fuerza de rotura: límite superior', ipc.durezaMax, 'IPC_rotMax_pct');
+      lim('Espesor', ipc.espesor, 'IPC_esp_pct'); lim('Resistencia a la ruptura: límite inferior', ipc.durezaMin, 'IPC_rotMin_pct'); lim('Resistencia a la ruptura: límite superior', ipc.durezaMax, 'IPC_rotMax_pct');
       T.fila([]);
       T.fila(['Atributo', 'Mínimo', 'Objetivo', 'Máximo', 'Real', 'Ecuación'].map(t => ({ t, b: true })));
       const r0 = (R0.capas || [])[0] || {}, r1 = (R.capas || [])[0] || {};
-      const hay = real.peso != null || real.espesor != null || real.F != null;
+      const hay = real.peso != null && real.espesor != null, escR = num(real.escala) ? real.escala : 1;
       const m = val(R0.masa), t = val(R0.espesor), W = val(R0.bandaOut), sfO = val(r0.SFout), st = val(r0.sigma), fr = val(R0.rotura);
-      const WR = hay ? val(R.bandaOut) : undefined, sfR = hay ? val(r1.SFout) : undefined, tR = real.espesor != null ? real.espesor : undefined;
+      const tR = real.espesor != null ? real.espesor : undefined, WR = tR != null && g.ok ? tR - 2 * g.c : undefined, sfR = hay ? val(r1.SFout) : undefined;
       const frR = (() => { const a = ((un && un.filas) || []).map(f => f[2]).filter(v => num(v) && v > 0); return a.length ? a.reduce((s, v) => s + v, 0) / a.length : undefined; })();
       const q = g, vol = w => (q.ok && w != null ? q.A * w + 2 * q.Vc : undefined), sup = w => (q.ok && w != null ? 2 * q.SAcara + q.per * w : undefined);
       const pct = (v, p) => (v != null ? v * (1 + p / 100) : undefined), div = (a, b) => (a != null && b ? a / b : undefined);
       const cel = (f, v, dd) => (f == null ? '' : { f: `IFERROR(${f},"—")`, v: num(v) ? v : undefined, d: dd });
       const fila = (etq, fmin, fobj, fmax, freal, dd, vs, eq) => T.fila([etq, cel(fmin, vs[0], dd), cel(fobj, vs[1], dd), cel(fmax, vs[2], dd), cel(freal, vs[3], dd), eq || '']);
-      const siReal = f => `IF(HayReal=1,${f},"—")`;
+      const siReal = f => `IF(ISNUMBER(EspReal_mm),${f},"—")`;
       const rot = l => ({ f: `"Peso medio ± "&${l}&" % (mg)"`, v: undefined });
       fila(rot('IPC_peso2_pct'), 'Peso_C1*(1-IPC_peso2_pct/100)', 'Peso_C1', 'Peso_C1*(1+IPC_peso2_pct/100)', 'PesoReal_mg', 1, [pct(m, -ipc.peso[1]), m, pct(m, ipc.peso[1]), real.peso]);
       fila(rot('IPC_peso1_pct'), 'Peso_C1*(1-IPC_peso1_pct/100)', 'Peso_C1', 'Peso_C1*(1+IPC_peso1_pct/100)', null, 1, [pct(m, -ipc.peso[0]), m, pct(m, ipc.peso[0])]);
       fila('Espesor (mm)', 'Espesor_obj*(1-IPC_esp_pct/100)', 'Espesor_obj', 'Espesor_obj*(1+IPC_esp_pct/100)', 'EspReal_mm', 3, [pct(t, -ipc.espesor), t, pct(t, ipc.espesor), tR]);
       fila('Altura de banda (mm)', null, 'hOut_C1', null, siReal('hOut_U1'), 3, [null, W, null, WR], 'espesor − 2·profundidad de copa');
-      fila('Fuerza de rotura diametral (N)', 'Rotura_obj*(1-IPC_rotMin_pct/100)', 'Rotura_obj', 'Rotura_obj*(1+IPC_rotMax_pct/100)', 'FrReal_N', 0, [pct(fr, -ipc.durezaMin), fr, pct(fr, ipc.durezaMax), frR]);
-      const fs = fSigma('FrReal_N', 'EspSt_mm', 'BandaSt_mm', gn);
+      fila('Resistencia a la ruptura (N)', 'Rotura_obj*(1-IPC_rotMin_pct/100)', 'Rotura_obj', 'Rotura_obj*(1+IPC_rotMax_pct/100)', 'FrReal_N', 0, [pct(fr, -ipc.durezaMin), fr, pct(fr, ipc.durezaMax), frR]);
+      const fs = fSigma('FrReal_N', 'EspSt_mm', 'BandaSt_mm', Object.assign({}, gn, { W: 'AnchoSt_mm' }));
       if (fs) (fs.refs || []).forEach(k => usadas.add(k));
-      const stR = (() => { if (frR == null || !q.ok) return undefined; const tS = tR != null ? tR : t, wS = tR != null ? tR - 2 * q.c : W; if (!(tS > 0 && wS > 0)) return undefined; const r = N.tensionDesdeFuerza(frR, q, tS, wS); return val(r); })();
-      fila('Resistencia a la tracción (MPa)', null, 'Sigma_C1', null, fs ? fs.f : null, 2, [null, st, null, stR], fs ? 'real: ' + fs.eq : '');
-      fila('Fracción sólida', null, 'SFout_C1', null, siReal('SFout_U1'), 4, [null, sfO, null, sfR]);
-      fila('Porosidad (%)', null, '100*(1-SFout_C1)', null, siReal('100*(1-SFout_U1)'), 1, [null, sfO != null ? 100 * (1 - sfO) : undefined, null, sfR != null ? 100 * (1 - sfR) : undefined]);
+      const stR = (() => { if (frR == null || !q.ok) return undefined; const tS = tR != null ? tR : t, wS = tR != null ? tR - 2 * q.c : W; if (!(tS > 0 && wS > 0)) return undefined; const aS = (() => { const a = ((un && un.filas) || []).map(f => f[q.redonda ? 3 : 4]).filter(v => num(v) && v > 0); return a.length ? a.reduce((s, v) => s + v, 0) / a.length : null; })(); const r = N.tensionDesdeFuerza(frR, aS != null ? Object.assign({}, q, { W: aS }) : q, tS, wS); return val(r); })();
+      fila('Tensile strength (MPa)', null, 'Sigma_C1', null, fs ? fs.f : null, 2, [null, st, null, stR], fs ? 'real: ' + fs.eq : '');
+      fila('Fracción sólida', null, 'SFout_C1', null, `IF(AND(ISNUMBER(EspReal_mm),ISNUMBER(PesoReal_mg)),SFout_U1,"—")`, 4, [null, sfO, null, sfR]);
+      fila('Porosidad (%)', null, '100*(1-SFout_C1)', null, `IF(AND(ISNUMBER(EspReal_mm),ISNUMBER(PesoReal_mg)),100*(1-SFout_U1),"—")`, 2, [null, sfO != null ? 100 * (1 - sfO) : undefined, null, sfR != null ? 100 * (1 - sfR) : undefined]);
       fila('Relación diámetro menor/espesor', `${gn.W}/(Espesor_obj*(1+IPC_esp_pct/100))`, `${gn.W}/Espesor_obj`, `${gn.W}/(Espesor_obj*(1-IPC_esp_pct/100))`, `${gn.W}/EspReal_mm`, 3,
         q.ok ? [div(q.W, pct(t, ipc.espesor)), div(q.W, t), div(q.W, pct(t, -ipc.espesor)), div(q.W, tR)] : [], 'mínimo con el espesor máximo; máximo con el espesor mínimo');
       const V = h => `(${gn.A}*${h}+2*${gn.Vc})`, SA = h => `(2*${gn.SA}+${gn.per}*${h})`;
-      fila('Volumen (mm³)', null, V('hOut_C1'), null, siReal(V('hOut_U1')), 1, [null, vol(W), null, vol(WR)], 'área·altura de banda + 2·volumen de la copa');
+      const volR = vol(WR) != null ? escR * vol(WR) : undefined;
+      fila('Volumen (mm³)', null, V('hOut_C1'), null, siReal('EscReal*' + V('hOut_U1')), 1, [null, vol(W), null, volR], 'área·altura de banda + 2·volumen de la copa; real: con la sección real');
       fila('Superficie (mm²)', null, SA('hOut_C1'), null, siReal(SA('hOut_U1')), 1, [null, sup(W), null, sup(WR)], '2·superficie de una cara + perímetro·altura de banda');
-      fila('Relación volumen/superficie (mm)', null, `${V('hOut_C1')}/${SA('hOut_C1')}`, null, siReal(`${V('hOut_U1')}/${SA('hOut_U1')}`), 3, [null, div(vol(W), sup(W)), null, div(vol(WR), sup(WR))]);
-      fila('Relación superficie/volumen (mm⁻¹)', null, `${SA('hOut_C1')}/${V('hOut_C1')}`, null, siReal(`${SA('hOut_U1')}/${V('hOut_U1')}`), 3, [null, div(sup(W), vol(W)), null, div(sup(WR), vol(WR))]);
+      fila('Relación volumen/superficie (mm)', null, `${V('hOut_C1')}/${SA('hOut_C1')}`, null, siReal(`EscReal*${V('hOut_U1')}/${SA('hOut_U1')}`), 3, [null, div(vol(W), sup(W)), null, div(volR, sup(WR))]);
+      fila('Relación superficie/volumen (mm⁻¹)', null, `${SA('hOut_C1')}/${V('hOut_C1')}`, null, siReal(`${SA('hOut_U1')}/(EscReal*${V('hOut_U1')})`), 3, [null, div(sup(W), vol(W)), null, div(sup(WR), volR)]);
       hojas.splice(hojas.length - 1, 0, T);   // antes de la hoja de comprimidos fabricados
     }
 
-    /* ----- Ensayo de comprimidos (USP <1062>), uno por capa ----- */
+    /* ----- Runs (monocapa): un run por fila, ordenados por presión. Heckel fuera de matriz en el intervalo lineal que la
+       aplicación identifica de forma automática y Ryshkewitch–Duckworth con todos los runs con tensile strength. ----- */
     for (const e of extra.ensayos || []) {
       if (!e.filas.length || !e.g || !e.g.ok || !e.rhoT) continue;
-      const q = e.g, E = new Hoja(('Ensayo ' + e.nombre).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31)); E.anchos = [16, 12, 12, 12, 16, 14, 14, 16, 16, 16, 18, 14, 14, 12];
-      E.fila([{ t: 'Ensayo de comprimidos (USP <1062>): ' + e.nombre, b: true }]);
-      E.fila(['Las celdas amarillas son los valores experimentales. Altura de banda = espesor − 2·profundidad de copa; fracción sólida = peso/(densidad verdadera·volumen); presión de eyección = fuerza de eyección/(perímetro·altura de banda).']);
+      const q = e.g, E = new Hoja('Runs'); E.anchos = [16, 12, 12, 16, 16, 14, 14, 16, 16, 16, 18, 16, 16, 16, 14];
+      const filasE = e.filas.slice().sort((a, b) => a[0] - b[0]);
+      E.fila([{ t: 'Runs: ' + e.nombre, b: true }]);
+      E.fila(['Las celdas amarillas son los valores reales de cada run (medias de sus unidades). Altura de banda = espesor − 2·profundidad de copa; fracción sólida = peso/(densidad verdadera·volumen); porosidad = 100 − 100·fracción sólida; presión de eyección = fuerza de eyección/(perímetro·altura de banda).']);
       E.fila(['Densidad verdadera (g/cm³)', { v: e.rhoT, u: true, d: 4 }, 'Área (mm²)', { v: q.A, d: 2 }, 'Volumen de una copa (mm³)', { v: q.Vc, d: 2 }, 'Profundidad de copa (mm)', { v: q.c, d: 3 }, 'Diámetro menor (mm)', { v: q.W, d: 2 }, 'Perímetro (mm)', { v: q.per, d: 3 }, 'Radio de la copa (mm)', num(q.Rc) ? { v: q.Rc, d: 3 } : '']);
-      E.fila(['Presión (MPa)', 'Peso (mg)', 'Espesor (mm)', 'Fuerza de rotura (N)', 'Altura de banda (mm)', 'Fracción sólida', 'Porosidad', 'ln[1/(1 − D)]', 'Resistencia a la tracción (MPa)', 'Fuerza de eyección (N)', 'Presión de eyección (MPa)'].map(t => ({ t, b: true })));
-      const r0 = E.filas.length + 1, nE = { g: q, W: '$J$3', Rc: '$N$3' };
-      e.filas.forEach(([P, m, t, F, Fej], j) => {
-        const r = r0 + j, fs = fSigma(`D${r}`, `C${r}`, `E${r}`, nE);
-        E.fila([{ v: P, u: true }, { v: m, u: true }, { v: t, u: true }, { v: F, u: true }, { f: `IFERROR(C${r}-2*$H$3,"—")`, d: 3 }, { f: `IFERROR(B${r}/$B$3/($D$3*E${r}+2*$F$3),"—")`, d: 4 }, { f: `IFERROR(1-F${r},"—")`, d: 4 }, { f: `IFERROR(LN(1/(1-F${r})),"—")`, d: 4 }, { f: fs ? `IFERROR(${fs.f},"—")` : '"sin ecuación verificada"', d: 2 }]
-          .concat(Fej > 0 ? [{ v: Fej, u: true }, { f: `IFERROR(J${r}/($L$3*E${r}),"—")`, d: 2 }] : []));
+      E.fila(['Presión (MPa)', 'Peso medio (mg)', 'Espesor (mm)', 'Resistencia a la ruptura (N)', 'Altura de banda (mm)', 'Fracción sólida', 'Porosidad (%)', 'ln[1/(1 − D)]', 'Tensile strength (MPa)', 'Fuerza de eyección (N)', 'Presión de eyección (MPa)', 'Velocidad de la torreta (rpm)', 'Sección real/sección del tooling', 'Diámetro o anchura real (mm)', 'ln(tensile strength)'].map(t => ({ t, b: true })));
+      const r0 = E.filas.length + 1, dato = (v, dd) => (num(v) && v > 0 ? { v, u: true, d: dd } : { u: true, vacia: true });
+      filasE.forEach(([P, m, t, F, Fej, rpm, escF, anchoF], j) => {
+        const r = r0 + j, fs = fSigma(`D${r}`, `C${r}`, `E${r}`, { g: q, W: `(IF(ISNUMBER(N${r}),N${r},$J$3))`, Rc: '$N$3' });
+        E.fila([{ v: P, u: true }, { v: m, u: true }, { v: t, u: true }, dato(F), { f: `IFERROR(C${r}-2*$H$3,"—")`, d: 3 }, { f: `IFERROR(B${r}/$B$3/(M${r}*($D$3*E${r}+2*$F$3)),"—")`, d: 4 }, { f: `IFERROR(100*(1-F${r}),"—")`, d: 2 }, { f: `IFERROR(IF(AND(F${r}>0,F${r}<1),LN(1/(1-F${r})),"—"),"—")`, d: 4 },
+          { f: fs ? `IFERROR(IF(ISNUMBER(D${r}),${fs.f},"—"),"—")` : '"sin ecuación verificada"', d: 2 }, dato(Fej), { f: `IFERROR(IF(ISNUMBER(J${r}),J${r}/($L$3*E${r}),"—"),"—")`, d: 2 }, dato(rpm, 0), { v: num(escF) ? escF : 1, u: true, d: 5 }, dato(anchoF, 2),
+          { f: `IFERROR(IF(AND(ISNUMBER(I${r}),F${r}>0,F${r}<1),LN(I${r}),""),"")`, d: 4 }]);
       });
-      const r1 = r0 + e.filas.length - 1;
+      const r1 = r0 + filasE.length - 1, hk = e.hk;
       E.fila([]);
-      E.fila([{ t: 'Heckel fuera de matriz', b: true }, 'Presión de fluencia (MPa)', { f: `IFERROR(1/SLOPE(H${r0}:H${r1},A${r0}:A${r1}),"—")`, d: 1 }, 'Ordenada en el origen', { f: `IFERROR(INTERCEPT(H${r0}:H${r1},A${r0}:A${r1}),"—")`, d: 4 }, 'R²', { f: `IFERROR(RSQ(H${r0}:H${r1},A${r0}:A${r1}),"—")`, d: 4 }]);
-      E.fila([{ t: 'Ryshkewitch y Duckworth', b: true }, 'Resistencia a porosidad cero (MPa)', { f: `IFERROR(EXP(INTERCEPT(LN(I${r0}:I${r1}),G${r0}:G${r1})),"—")`, d: 2 }, 'Constante b', { f: `IFERROR(-SLOPE(LN(I${r0}:I${r1}),G${r0}:G${r1}),"—")`, d: 3 }, 'R²', { f: `IFERROR(RSQ(LN(I${r0}:I${r1}),G${r0}:G${r1}),"—")`, d: 4 }]);
-      E.fila(['Los ajustes usan todas las filas. Las fórmulas con LN sobre un rango son matriciales en las versiones de Excel anteriores a 365.']);
+      if (hk && num(hk.Pmin) && num(hk.Pmax)) {
+        const dentro = filasE.map((f, j) => (f[0] >= hk.Pmin - 1e-9 && f[0] <= hk.Pmax + 1e-9 ? j : -1)).filter(j => j >= 0), a = r0 + dentro[0], b = r0 + dentro[dentro.length - 1];
+        E.fila([{ t: 'Heckel fuera de matriz', b: true }, 'Presión de fluencia (MPa)', { f: `IFERROR(1/SLOPE(H${a}:H${b},A${a}:A${b}),"—")`, v: hk.Py, d: 1 }, 'Ordenada en el origen', { f: `IFERROR(INTERCEPT(H${a}:H${b},A${a}:A${b}),"—")`, v: hk.A, d: 4 }, 'R²', { f: `IFERROR(RSQ(H${a}:H${b},A${a}:A${b}),"—")`, v: hk.r2, d: 4 }, 'Intervalo lineal (MPa)', { v: hk.Pmin, d: 0 }, { v: hk.Pmax, d: 0 }]);
+        E.fila([`El intervalo lineal se identifica de forma automática: el tramo más amplio con R² de 0,95 o más (filas ${a} a ${b}).`]);
+        usadas.add('choi2010');
+      } else E.fila([{ t: 'Heckel fuera de matriz', b: true }, 'Necesita tres runs o más con fuerza de compresión real y comprimidos analizados.']);
+      E.fila([{ t: 'Ryshkewitch y Duckworth', b: true }, 'Tensile strength a porosidad cero (MPa)', { f: `IFERROR(EXP(INTERCEPT(O${r0}:O${r1},G${r0}:G${r1})),"—")`, d: 2 }, 'Constante b', { f: `IFERROR(-100*SLOPE(O${r0}:O${r1},G${r0}:G${r1}),"—")`, d: 3 }, 'R²', { f: `IFERROR(RSQ(O${r0}:O${r1},G${r0}:G${r1}),"—")`, d: 4 }]);
+      E.fila(['Ryshkewitch y Duckworth usa todos los runs con tensile strength; la constante b se da con la porosidad en fracción.']);
       hojas.push(E);
-      const fs0 = fSigma('D1', 'C1', 'E1', nE);
-      ['heckel1961', 'ryshkewitch1953', 'duckworth1953', 'usp1062'].concat(fs0 ? fs0.refs : []).concat(e.filas.some(f => f[4] > 0) ? ['mohylyuk2025'] : []).forEach(k => usadas.add(k));
+      const fs0 = fSigma('D1', 'C1', 'E1', { g: q, W: '$J$3', Rc: '$N$3' });
+      ['heckel1961', 'ryshkewitch1953', 'duckworth1953', 'usp1062'].concat(fs0 ? fs0.refs : []).concat(filasE.some(f => f[4] > 0) ? ['mohylyuk2025'] : []).forEach(k => usadas.add(k));
     }
 
     /* ----- Referencias ----- */

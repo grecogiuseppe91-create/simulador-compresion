@@ -320,9 +320,9 @@
   /* ---------------- Compactibilidad ----------------
      Ryshkewitch (1953) y Duckworth (1953): σt = σ0 · exp(−b·ε). Solo dentro del intervalo de porosidad del ajuste. */
   function rdSigma(eps, rd) {
-    if (!rd || !pos(rd.s0) || !pos(rd.b)) return VACIO('Faltan σ0 y b de Ryshkewitch–Duckworth (medidos).');
+    if (!rd || !pos(rd.s0) || !pos(rd.b)) return VACIO('Falta el ajuste de Ryshkewitch–Duckworth:\ntres runs o más con resistencia a la ruptura.');
     if (!esNum(rd.epsMin) || !esNum(rd.epsMax)) return VACIO('El ajuste de Ryshkewitch–Duckworth no indica el intervalo de porosidad.');
-    if (!enIntervalo(eps, rd.epsMin, rd.epsMax)) return VACIO(`La porosidad (${eps.toFixed(3).replace(".", ",")}) está fuera del intervalo del ajuste (${rd.epsMin.toFixed(3).replace(".", ",")}–${rd.epsMax.toFixed(3).replace(".", ",")}).`);
+    if (!enIntervalo(eps, rd.epsMin, rd.epsMax)) return VACIO(`La porosidad (${(100 * eps).toFixed(1).replace(".", ",")} %) queda fuera del intervalo\ndel ajuste de Ryshkewitch–Duckworth\n(${(100 * rd.epsMin).toFixed(1).replace(".", ",")}–${(100 * rd.epsMax).toFixed(1).replace(".", ",")} %).`);
     return R(rd.s0 * Math.exp(-rd.b * eps), 'calculado', 'σt = σ0 · exp(−b·ε)' + (rd.origen === 'medido' ? ' — σ0 y b de los datos experimentales' : ''), ['ryshkewitch1953', 'duckworth1953'].concat(rd.ref || []));
   }
 
@@ -338,7 +338,7 @@
     return `Fuera del intervalo de validez de Pitt et al. (1988).\nAltura de banda ÷ diámetro = ${wd.toFixed(3).replace(".", ",")} (válido de 0,1 a 0,3).\nDiámetro ÷ radio de copa = ${dr.toFixed(2).replace(".", ",")}.`;
   }
   function fuerzaRotura(sig, g, t, W) {
-    if (!pos(sig)) return VACIO('Falta la resistencia a la tracción.');
+    if (!pos(sig)) return VACIO('Falta el tensile strength.');
     if (!g || !g.ok) return VACIO('Falta la geometría del tooling.');
     if (g.copa !== 'concava' && g.c > 0) return VACIO('Sin ecuación publicada verificada\npara esta configuración de copa.\nPitt et al. (1988) y Pitt y Heasley (2013)\nvalen para copas cóncavas de radio único.');
     if (g.forma === 'capsule') {
@@ -405,7 +405,7 @@
        punta inferior, que en la compresión principal queda a (penetración del punzón superior + altura de banda) bajo la mesa
        de la matriz, llega a la mesa. Es cinemática de un plano inclinado; no incluye el tramo de aproximación a la leva. */
     const tgE = pos(p.angEyec) && p.angEyec < 90 ? Math.tan(p.angEyec * Math.PI / 180) : null;
-    o.vEyeccion = v && tgE ? R(v * tgE, 'calculado', 'velocidad vertical = v·tan α') : VACIO(!v ? o.v.motivo : 'Falta la inclinación de la leva de eyección.\nSe añade en Bases de datos.');
+    o.vEyeccion = v && tgE ? R(v * tgE, 'calculado', 'velocidad vertical = v·tan α') : VACIO(!v ? o.v.motivo : 'Falta el ángulo de inclinación\nde la leva de eyección.\nSe añade en Bases de datos.');
     const prof = pos(p.profInf) ? p.profInf : (esNum(p.penSup) && p.penSup >= 0 && pos(p.Ht) ? p.penSup + p.Ht : null);
     o.tEyeccion = !(v && tgE) ? VACIO(o.vEyeccion.motivo) : !pos(prof) ? VACIO('Falta la profundidad del punzón inferior\nen la compresión principal.')
       : R(prof / (v * tgE) * 1000, 'calculado', 'te = profundidad del punzón inferior en la compresión principal/(v·tan α)', ['muzzio2008']);
@@ -450,7 +450,7 @@
         else { const tD = bisect(t => S(t) - Smin - dH, tB, t1); e.marcas.tD = tD;
           e.descompresion = R(tD - tB, 'calculado', 'del fin de la distancia mínima al despegue: S − Smín = Δh (ec. 4 aplicada a la retirada de los punzones)', ref.concat(['schonfeld2022']));
           e.contacto = R(tD - tc, 'calculado', 'del primer contacto al despegue', ref); }
-      } else e.descompresion = e.contacto = VACIO(sinDH || 'Falta la recuperación elástica en matriz\n(Datos experimentales).');
+      } else e.descompresion = e.contacto = VACIO(sinDH || 'Necesita las posiciones reales de los punzones\n(Proceso y Equipo) y el espesor real\n(Datos experimentales).');
       const tF = e.marcas.tD != null ? e.marcas.tD : tB + (tA - tc) * 0.25;
       e.perfil = []; for (let i = 0; i <= 240; i++) { const t = tc + (tF - tc) * i / 240; e.perfil.push({ t, zU: pen(ru, t), zL: pen(rl, t - tau), sep: S(t) }); }
       e.tau = tau;
@@ -459,10 +459,11 @@
     };
     // expansión axial en matriz a partir de la recuperación elástica en matriz medida (Schönfeld et al., 2022, ec. 5)
     let dH = null;
-    if (esNum(p.erIn) && p.erIn >= 0 && p.erIn < 100 && pos(p.areaPunta) && esNum(p.vCopa) && pos(p.Ht)) {
+    if (esNum(p.dH) && p.dH >= 0) { dH = p.dH; o.expansion = R(dH, 'calculado', 'Δh = espesor real − altura en matriz en la compresión principal (relajación elástica total; Anuar, 2009, ec. 2.1)'); }
+    else if (esNum(p.erIn) && p.erIn >= 0 && p.erIn < 100 && pos(p.areaPunta) && esNum(p.vCopa) && pos(p.Ht)) {
       const V0 = p.areaPunta * p.Ht + 2 * p.vCopa; dH = V0 * p.erIn / (100 - p.erIn) / p.areaPunta;
       o.expansion = R(dH, 'calculado', 'Δh = (A·Ht + 2·Vcopa)·ER/[(100 − ER)·A]', ['schonfeld2022']);
-    } else o.expansion = VACIO('Falta la recuperación elástica en matriz\n(Datos experimentales).');
+    } else o.expansion = VACIO('Necesita las posiciones reales de los punzones\n(Proceso y Equipo) y el espesor real\n(Datos experimentales).');
     const hayPre = pos(p.HtPre);
     o.pre = hayPre ? etapa('precompresión', p.rodPreSup, p.rodPreInf, p.desfasePre, p.Hd, p.HtPre, null, 'La recuperación elástica tras la precompresión\nno se conoce: sin despegue calculable.') : null;
     // el lecho entra en la compresión principal con la altura que deja la precompresión; su recuperación elástica no se conoce y no se suma
@@ -512,10 +513,10 @@
       r.SFin = r.P.v ? heckelSF(r.P.v, o.heckel) : VACIO(r.P.motivo);
     }
     /* Sin Heckel de la mezcla, pero con ensayos de los componentes puros: predicción por reglas de mezcla publicadas.
-       Los ensayos son de comprimidos expulsados, así que la porosidad prevista es fuera de matriz. */
+       Los ensayos son de comprimidos eyectados, así que la porosidad prevista es fuera de matriz. */
     if (!o.heckel && o.pred && o.modo !== 'sf') {
       const vC = (o.copas || 0) * g.Vc;
-      r.SFin = VACIO('La regla de mezcla se basa en comprimidos expulsados: no da la fracción sólida bajo carga.');
+      r.SFin = VACIO('La regla de mezcla se basa en comprimidos eyectados: no da la fracción sólida bajo carga.');
       r.bandaIn = VACIO(r.SFin.motivo);
       const e = r.P.v ? porosidadMezcla(r.P.v, o.pred) : VACIO(r.P.motivo);
       r.SFout = e.v != null ? R(1 - e.v, 'calculado', 'D = 1 − ε_mix (regla de Reynolds et al., 2017)', e.ref) : e;
@@ -526,22 +527,22 @@
       return r;
     }
     /* Fracción sólida objetivo con predicción por componentes: se invierte ε_mix(P) por bisección dentro del intervalo
-       de presión ensayado en todos los componentes (sin extrapolar). La fracción sólida objetivo es la del comprimido expulsado. */
+       de presión ensayado en todos los componentes (sin extrapolar). La fracción sólida objetivo es la del comprimido eyectado. */
     if (!o.heckel && o.pred && o.modo === 'sf') {
       const vC = (o.copas || 0) * g.Vc;
-      r.SFin = VACIO('La regla de mezcla se basa en comprimidos expulsados: no da la fracción sólida bajo carga.');
+      r.SFin = VACIO('La regla de mezcla se basa en comprimidos eyectados: no da la fracción sólida bajo carga.');
       r.bandaIn = VACIO(r.SFin.motivo);
       const inv = presionMezclaParaSF(o.SF, o.pred);
       r.P = inv.P; r.F = r.P.v ? R(r.P.v * g.A / 1000, 'calculado', 'F = P · A') : VACIO(r.P.motivo);
-      r.SFout = r.P.v ? R(o.SF, 'usuario', 'Fracción sólida objetivo del comprimido expulsado (dato de diseño)') : VACIO(r.P.motivo);
+      r.SFout = r.P.v ? R(o.SF, 'usuario', 'Fracción sólida objetivo del comprimido eyectado (dato de diseño)') : VACIO(r.P.motivo);
       if (r.SFout.v && pos(o.masa) && pos(o.rhoT)) { const b = (o.masa / o.rhoT / r.SFout.v - vC) / g.A; r.bandaOut = b > 0 ? R(b, 'calculado', 'h = (m/(ρt·D) − Vcopas)/A') : VACIO('El volumen de la capa no llena las copas.'); }
       else r.bandaOut = VACIO(r.SFout.motivo || 'Faltan el peso nominal o la densidad verdadera.');
       r.sigma = r.P.v ? (o.rd ? rdSigma(1 - o.SF, o.rd) : tsMezclaBinaria(1 - o.SF, o.pred)) : VACIO(r.P.motivo);
       if (r.sigma.aviso) r.avisos.push(r.sigma.aviso);
       return r;
     }
-    /* Heckel en matriz da la fracción sólida bajo carga; el comprimido expulsado necesita la recuperación elástica medida,
-       ER = (h_fuera − h_dentro)/h_dentro × 100 (Zakowiecki et al., 2025). Heckel fuera de matriz (comprimidos expulsados,
+    /* Heckel en matriz da la fracción sólida bajo carga; el comprimido eyectado necesita la recuperación elástica medida,
+       ER = (h_fuera − h_dentro)/h_dentro × 100 (Zakowiecki et al., 2025). Heckel fuera de matriz (comprimidos eyectados,
        USP <1062>) da directamente la fracción sólida del comprimido. */
     const vCopas = (o.copas || 0) * g.Vc, kc = (o.copas || 0) * g.c;
     const fueraDeMatriz = o.heckel && o.heckel.tipo === 'out-of-die';
@@ -556,12 +557,13 @@
     } else {
       if (falta || !r.SFin.v) r.bandaIn = VACIO(falta || r.SFin.motivo);
       else { const b = banda(r.SFin.v); r.bandaIn = b ? R(b, 'calculado', 'h = (m/(ρt·D) − Vcopas)/A') : VACIO('El volumen de la capa no llena las copas:\nel peso nominal es insuficiente para este tooling.'); }
-      if (r.bandaIn.v && esNum(o.er) && o.er >= 0) {
-        const hOut = (r.bandaIn.v + kc) * (1 + o.er / 100);
+      const erP = r.bandaIn.v ? erEn(o.er, r.P.v) : null;
+      if (r.bandaIn.v && erP != null) {
+        const hOut = (r.bandaIn.v + kc) * (1 + erP / 100);
         r.bandaOut = R(hOut - kc, 'calculado', 'h_fuera = h_dentro × (1 + ER/100)', ['zakowiecki2025']);
         r.SFout = R(o.masa / o.rhoT / (g.A * r.bandaOut.v + vCopas), 'calculado', 'D_fuera = m/(ρt·V_fuera)');
       } else {
-        r.bandaOut = VACIO(r.bandaIn.v ? 'Falta la recuperación elástica medida (ER, %) para pasar de la matriz al comprimido expulsado.' : r.bandaIn.motivo);
+        r.bandaOut = VACIO(r.bandaIn.v ? 'Sin recuperación elástica real a esta presión\npara pasar de la matriz al comprimido eyectado:\nfaltan runs con posiciones de punzones y espesor real.' : r.bandaIn.motivo);
         r.SFout = VACIO(r.bandaOut.motivo);
       }
     }
@@ -581,7 +583,7 @@
     const n = capas.length;
     if (S.tipo === 'tit') return tabletInTablet(S, g, out);
     if (n > 1) out.supuestos.push('Compresión final: todas las capas soportan\nla misma fuerza axial. Equilibrio en serie,\nsin fricción con la pared de la matriz.');
-    const real = n === 1 ? (S.real || {}) : {};
+    const real = n === 1 ? (S.real || {}) : { F: (S.real || {}).F };   // multicapa: solo la fuerza de compresión final real
     const masaDe = c => n === 1 && pos(real.peso) ? real.peso : c.masa;
     const calc = F => capas.map((c, i) => {
       const mz = mezcla(c.comps);
@@ -620,21 +622,21 @@
       const r = out.capas[0], c = capas[0], b = real.espesor - 2 * g.c;
       if (b > 0 && pos(masaDe(c)) && r.rhoT && pos(r.rhoT.v)) {
         r.bandaOut = R(b, 'medido', 'Espesor real − 2 × profundidad de copa');
-        const D = masaDe(c) / r.rhoT.v / (g.A * b + 2 * g.Vc);
-        r.SFout = R(D, 'calculado', 'D = m/(ρt·V) con el espesor real');
-        r.sigma = c.rd ? rdSigma(1 - D, c.rd) : c.pred ? tsMezclaBinaria(1 - D, c.pred) : VACIO('Sin ajuste de Ryshkewitch–Duckworth medido ni curvas publicadas para la resistencia.');
+        const D = masaDe(c) / r.rhoT.v / ((pos(real.escala) ? real.escala : 1) * (g.A * b + 2 * g.Vc));   // escala: sección real/sección del tooling
+        r.SFout = R(D, 'calculado', 'D = m/(ρt·V) con las dimensiones reales');
+        r.sigma = c.rd ? rdSigma(1 - D, c.rd) : c.pred ? tsMezclaBinaria(1 - D, c.pred) : VACIO('Sin ajuste de Ryshkewitch–Duckworth de los runs\nni curvas publicadas para el tensile strength.');
       }
     }
     const bIn = out.capas.map(r => r.bandaIn && r.bandaIn.v), bOut = out.capas.map(r => r.bandaOut && r.bandaOut.v);
-    out.bandaIn = bIn.every(pos) ? R(bIn.reduce((s, x) => s + x, 0), 'calculado', 'Σ alturas de banda de las capas') : VACIO('Falta la altura de alguna capa.');
-    out.bandaOut = bOut.every(pos) ? R(bOut.reduce((s, x) => s + x, 0), 'calculado', 'Σ alturas de banda fuera de matriz') : VACIO('Falta la altura fuera de matriz de alguna capa.');
+    out.bandaIn = bIn.every(pos) ? R(bIn.reduce((s, x) => s + x, 0), 'calculado', 'Σ alturas de banda de las capas') : VACIO(n === 1 && out.capas[0] && out.capas[0].bandaIn && out.capas[0].bandaIn.motivo ? out.capas[0].bandaIn.motivo : 'Falta la altura de alguna capa.');
+    out.bandaOut = bOut.every(pos) ? R(bOut.reduce((s, x) => s + x, 0), 'calculado', 'Σ alturas de banda fuera de matriz') : VACIO(n === 1 && out.capas[0] && out.capas[0].bandaOut && out.capas[0].bandaOut.motivo ? out.capas[0].bandaOut.motivo : 'Falta la altura fuera de matriz de alguna capa.');
     out.espesor = out.bandaOut.v && g.ok ? R(out.bandaOut.v + 2 * g.c, 'calculado', 'banda + 2 × profundidad de copa') : VACIO(out.bandaOut.motivo || 'Falta la geometría.');
     out.masa = n === 1 && pos(real.peso) ? R(real.peso, 'medido', 'Peso medio real') : capas.every(c => pos(c.masa)) ? R(capas.reduce((s, c) => s + c.masa, 0), 'usuario', 'Σ pesos nominales de las capas') : VACIO('Falta el peso nominal de alguna capa.');
     // Resistencia del comprimido: solo monocapa (en multicapa la rotura depende de la interfase, sin modelo publicado aplicable).
     if (n === 1 && out.capas[0] && out.capas[0].sigma && out.capas[0].sigma.v && out.bandaOut.v) {
       out.rotura = fuerzaRotura(out.capas[0].sigma.v, g, out.espesor.v, out.bandaOut.v);
-    } else if (n > 1) out.rotura = VACIO('En multicapa depende de la adhesión entre capas.\nNo hay modelo publicado validado: se mide.');
-    else out.rotura = VACIO(out.capas[0] ? (out.capas[0].sigma && out.capas[0].sigma.motivo) || 'Falta la resistencia a la tracción.' : 'Sin capas.');
+    } else if (n > 1) out.rotura = VACIO('En multicapa depende de la adhesión entre capas.\nSin modelo validado en la bibliografía revisada:\nse obtiene de forma experimental.');
+    else out.rotura = VACIO(out.capas[0] ? (out.capas[0].sigma && out.capas[0].sigma.motivo) || 'Falta el tensile strength.' : 'Sin capas.');
     return out;
   }
 
@@ -649,14 +651,15 @@
       const cs = calc(F);
       const bi = cs.map(r => r.bandaIn && r.bandaIn.v);
       if (bi.every(pos)) return bi.reduce((a, b) => a + b, 0) - S.hIn;
-      if (n === 1 && cs[0].bandaOut && pos(cs[0].bandaOut.v) && esNum(c0.er) && c0.er >= 0) return cs[0].bandaOut.v - ((S.hIn + 2 * g.c) * (1 + c0.er / 100) - 2 * g.c);
+      const erP = n === 1 ? erEn(c0.er, F * 1000 / g.A) : null;
+      if (n === 1 && cs[0].bandaOut && pos(cs[0].bandaOut.v) && erP != null) return cs[0].bandaOut.v - ((S.hIn + 2 * g.c) * (1 + erP / 100) - 2 * g.c);
       return null;
     };
     const pts = []; for (let i = 0; i <= 160; i++) { const F = 0.05 * Math.pow(4000, i / 160), v = altura(F); if (v != null) pts.push([F, v]); }
     if (!pts.length) {
       const cs = calc(10), r = cs[0] || {};
       const sinIn = !(r.bandaIn && r.bandaIn.v != null) && r.bandaOut && r.bandaOut.v != null;
-      return VACIO(sinIn ? (n === 1 ? 'Las curvas disponibles son fuera de matriz.\nFalta la recuperación elástica medida\no un Heckel en matriz (Datos experimentales).' : 'En multicapa se necesita el Heckel en matriz de cada capa (registro de la comprimidora, Datos experimentales).') : ((r.bandaIn && r.bandaIn.motivo) || (r.bandaOut && r.bandaOut.motivo) || 'Sin curva de compactación aplicable.'));
+      return VACIO(sinIn ? (n === 1 ? 'Las curvas disponibles son fuera de matriz.\nFaltan runs con posiciones de punzones\ny espesor real (Datos experimentales).' : 'En multicapa se necesita la curva\nde compactación en matriz de cada capa.') : ((r.bandaIn && r.bandaIn.motivo) || (r.bandaOut && r.bandaOut.motivo) || 'Sin curva de compactación aplicable.'));
     }
     for (let i = 1; i < pts.length; i++) {
       const [Fa, va] = pts[i - 1], [Fb, vb] = pts[i];
@@ -723,6 +726,38 @@
     if (!r || r.m <= 0) return null;
     return { Py: 1 / r.m, A: r.b, r2: r.r2, n: r.n, sePy: r.seM / (r.m * r.m), seA: r.seB, Pmin: Math.min(...xs), Pmax: Math.max(...xs) };
   }
+  /* Heckel con el intervalo lineal identificado de forma automática: de todos los tramos contiguos de tres o más puntos se
+     toma el más amplio en presión cuyo coeficiente de determinación es 0,95 o más (criterio de selección del tramo lineal de
+     Choi et al., 2010); a igual amplitud, el de mayor R². Si ninguno llega a 0,95 se da el de mayor R² y se indica. */
+  function ajusteHeckelAuto(P, D) {
+    const pts = P.map((p, i) => [p, D[i]]).filter(([p, d]) => p > 0 && d > 0 && d < 1).sort((a, b) => a[0] - b[0]);
+    if (pts.length < 3) return null;
+    let mejor = null, resto = null;
+    for (let i = 0; i <= pts.length - 3; i++) for (let j = i + 2; j < pts.length; j++) {
+      const t = pts.slice(i, j + 1), a = ajusteHeckel(t.map(x => x[0]), t.map(x => x[1]));
+      if (!a) continue;
+      a.span = a.Pmax - a.Pmin;
+      if (a.r2 >= 0.95 && (!mejor || a.span > mejor.span + 1e-9 || (Math.abs(a.span - mejor.span) <= 1e-9 && a.r2 > mejor.r2))) mejor = a;
+      if (!resto || a.r2 > resto.r2) resto = a;
+    }
+    const r = mejor || (resto ? Object.assign({}, resto, { bajoR2: true }) : null);
+    if (r) { r.total = pts.length; r.auto = true; }
+    return r;
+  }
+  /* Recuperación elástica aplicable a una presión: un número, o una tabla [[P, ER %], …] de runs reales que se interpola
+     linealmente entre los dos puntos vecinos, sin extrapolar (con un solo run, solo a su presión). */
+  function erEn(er, P) {
+    if (esNum(er)) return er >= 0 ? er : null;
+    if (!Array.isArray(er) || !esNum(P)) return null;
+    const t = er.filter(x => x && esNum(x[0]) && esNum(x[1]) && x[1] >= 0).sort((a, b) => a[0] - b[0]);
+    if (!t.length) return null;
+    const tol = 1e-6 * Math.max(1, Math.abs(P));
+    if (P < t[0][0] - tol || P > t[t.length - 1][0] + tol) return null;
+    if (t.length === 1) return t[0][1];
+    let i = 1; while (i < t.length - 1 && t[i][0] < P) i++;
+    const a = t[i - 1], b = t[i];
+    return b[0] === a[0] ? a[1] : a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (P - a[0]) / (b[0] - a[0])));
+  }
   // Kawakita: P/C = P/a + 1/(a·b)
   function ajusteKawakita(P, C) {
     const xs = [], ys = [];
@@ -778,21 +813,21 @@
     if (d.ci != null) it('Variación de peso por flujo deficiente', d.ci <= 20 ? 'ok' : 'riesgo', 'Índice de Carr', `${f(d.ci, 1)} %`, '≤ 20 %', 'Límite del flujo aceptable sin ayuda.\nPh. Eur. 2.9.36, escala de fluidez.', ['pheur2936'], { num: d.ci, lim: 20, sentido: 'max', unidad: '%' });
     else it('Variación de peso por flujo deficiente', 'falta', 'Índice de Carr', '—', '≤ 20 %', 'Faltan las densidades aparente\ny compactada de la mezcla (CQA Mezcla final).', ['pheur2936']);
     // Resistencia mecánica
-    if (d.sigma != null) it('Resistencia mecánica insuficiente', d.sigma >= 1.7 ? 'ok' : 'riesgo', 'Resistencia a la tracción', `${f(d.sigma, 2)} MPa`, '≥ 1,7 MPa',
-      (d.sigmaMedida ? 'Resistencia a la tracción real\nde los comprimidos fabricados' : 'Resistencia a la tracción prevista\na la presión de trabajo') + '\nfrente al criterio de procesado industrial.', ['zakowiecki2025'], { num: d.sigma, lim: 1.7, sentido: 'min', unidad: 'MPa', eje: 'σt (MPa)' });
-    else it('Resistencia mecánica insuficiente', 'falta', 'Resistencia a la tracción', '—', '≥ 1,7 MPa', d.sigmaMotivo || 'Sin resistencia a la tracción prevista.', ['zakowiecki2025']);
+    if (d.sigma != null) it('Resistencia mecánica insuficiente', d.sigma >= 1.7 ? 'ok' : 'riesgo', 'Tensile strength', `${f(d.sigma, 2)} MPa`, '≥ 1,7 MPa',
+      (d.sigmaMedida ? 'Tensile strength real\nde los comprimidos fabricados' : 'Tensile strength predicho\na la presión de trabajo') + '\nfrente al criterio de procesado industrial.', ['zakowiecki2025'], { num: d.sigma, lim: 1.7, sentido: 'min', unidad: 'MPa', eje: 'Tensile strength (MPa)' });
+    else it('Resistencia mecánica insuficiente', 'falta', 'Tensile strength', '—', '≥ 1,7 MPa', d.sigmaMotivo || 'Sin tensile strength predicho.', ['zakowiecki2025']);
     if (d.friab != null) it('Friabilidad excesiva', d.friab <= 1 ? 'ok' : 'riesgo', 'Friabilidad', `${f(d.friab, 2)} %`, '≤ 1,0 %', 'Friabilidad de los comprimidos fabricados.\nPh. Eur. 2.9.7.', ['pheur297'], { num: d.friab, lim: 1, sentido: 'max', unidad: '%' });
-    else it('Friabilidad excesiva', 'falta', 'Friabilidad', '—', '≤ 1,0 %', 'Falta la friabilidad (Resultados).\nPh. Eur. 2.9.7.', ['pheur297']);
+    else it('Friabilidad excesiva', 'falta', 'Friabilidad', '—', '≤ 1,0 %', 'Falta la friabilidad (Datos experimentales).\nPh. Eur. 2.9.7.', ['pheur297']);
     if (d.disg != null) it('Disgregación lenta', d.disg <= 15 ? 'ok' : 'riesgo', 'Tiempo de disgregación', `${f(d.disg, 1)} min`, '≤ 15 min', 'Unidad más lenta, ensayo 2.9.1.\nComprimidos no recubiertos, Ph. Eur.', ['pheurTab'], { num: d.disg, lim: 15, sentido: 'max', unidad: 'min' });
-    else it('Disgregación lenta', 'falta', 'Tiempo de disgregación', '—', '≤ 15 min', 'Falta el tiempo de disgregación (Resultados).\nComprimidos no recubiertos, Ph. Eur.', ['pheurTab']);
+    else it('Disgregación lenta', 'falta', 'Tiempo de disgregación', '—', '≤ 15 min', 'Falta el tiempo de disgregación\n(Datos experimentales).\nComprimidos no recubiertos, Ph. Eur.', ['pheurTab']);
     // Eyección: presión de eyección a la presión de trabajo o, sin ella, la más alta del ensayo de comprimidos
     const pe = (d.eyeccion || []).filter(x => x.pej != null);
     const CRIT_EJ = 'Límite recomendado para la presión de eyección,\ncitado por Mohylyuk et al. (2025).';
     if (d.pejTrabajo != null) it('Eyección difícil', d.pejTrabajo < 3 ? 'ok' : 'riesgo', 'Presión de eyección', `${f(d.pejTrabajo, 2)} MPa`, '< 3 MPa', 'Presión de eyección a la presión de trabajo.\n' + CRIT_EJ, ['polak2024', 'mohylyuk2025'], { num: d.pejTrabajo, lim: 3, sentido: 'max', unidad: 'MPa' });
     else if (pe.length) {
       const mx = pe.reduce((a, b) => (b.pej > a.pej ? b : a));
-      it('Eyección difícil', mx.pej < 3 ? 'ok' : 'riesgo', 'Presión de eyección máxima del ensayo', `${f(mx.pej, 2)} MPa`, '< 3 MPa', `Valor más alto del ensayo de comprimidos,\na ${f(mx.P, 0)} MPa de compactación.\n` + CRIT_EJ, ['polak2024', 'mohylyuk2025'], { num: mx.pej, lim: 3, sentido: 'max', unidad: 'MPa', eje: 'Pej (MPa)' });
-    } else it('Eyección difícil', 'falta', 'Presión de eyección', '—', '< 3 MPa', 'Falta la fuerza de eyección real (Proceso y Equipo)\no en el ensayo de comprimidos (Datos experimentales).', ['polak2024', 'mohylyuk2025']);
+      it('Eyección difícil', mx.pej < 3 ? 'ok' : 'riesgo', 'Presión de eyección máxima de los runs', `${f(mx.pej, 2)} MPa`, '< 3 MPa', `Valor más alto de los runs,\na ${f(mx.P, 0)} MPa de compactación.\n` + CRIT_EJ, ['polak2024', 'mohylyuk2025'], { num: mx.pej, lim: 3, sentido: 'max', unidad: 'MPa', eje: 'Pej (MPa)' });
+    } else it('Eyección difícil', 'falta', 'Presión de eyección', '—', '< 3 MPa', 'Falta la fuerza de eyección real\n(Proceso y Equipo).', ['polak2024', 'mohylyuk2025']);
     if (pe.length > 1) {
       const ord = pe.slice().sort((a, b) => a.P - b.P);
       const caida = ord.findIndex((x, i) => i > 0 && x.pej < ord[i - 1].pej);
@@ -801,12 +836,11 @@
     }
     // Velocidad
     if (d.srs != null) it('Pérdida de resistencia con la velocidad', 'sin criterio', 'Sensibilidad a la velocidad de deformación', `${f(d.srs, 1)} %`, SIN, 'Roberts y Rowe (1985): los materiales plásticos\naumentan su presión de fluencia con la velocidad;\nlos que fragmentan apenas cambian.', ['roberts1985', 'mohylyuk2025']);
-    else it('Pérdida de resistencia con la velocidad', 'falta', 'Sensibilidad a la velocidad de deformación', '—', SIN, 'Falta la presión de fluencia\na dos velocidades (Datos experimentales).', ['roberts1985']);
+    else it('Pérdida de resistencia con la velocidad', 'falta', 'Sensibilidad a la velocidad de deformación', '—', SIN, 'Necesita tres runs o más a cada una\nde dos velocidades de la torreta.', ['roberts1985']);
     // Sin criterio publicado
-    it('Capping', 'sin criterio', 'Recuperación elástica en matriz', d.erIn != null ? `${f(d.erIn, 1)} %` : '—', SIN, 'El árbol de decisión de Meynard et al. (2022) usa\nenergía plástica por volumen, recuperación elástica\nen matriz y presión residual en la pared.\nSus umbrales no se han podido verificar.', ['meynard2022', 'mazel2017']);
+    it('Capping', 'sin criterio', 'Recuperación elástica axial', d.erAx != null ? `${f(d.erAx, 2)} %` : '—', SIN, 'El árbol de decisión de Meynard et al. (2022) usa\nenergía plástica por volumen, recuperación elástica\nen matriz y presión residual en la pared.\nSus umbrales no se han podido verificar.', ['meynard2022', 'mazel2017']);
     it('Laminación por aire atrapado', 'sin criterio', '—', '—', SIN, 'Mazel et al. (2015): el aire atrapado puede causar laminación;\nla presión de laminación baja al aumentar el espesor.', ['mazel2015']);
-    if (d.si != null) it('Adherencia a los punzones', 'sin criterio', 'Índice de adherencia', f(d.si, 3), SIN, 'A mayor índice, mayor propensión.\nOrdena formulaciones y aceros medidos\ncon el mismo método.\nParekh et al. (2026); Patel y Dave (2021).', ['parekh2026', 'patel2021st', 'paul2017st']);
-    else it('Adherencia a los punzones', 'falta', 'Índice de adherencia', '—', SIN, 'Faltan los ángulos de fricción con la pared\ny de fricción interna (Datos experimentales).', ['parekh2026', 'patel2021st', 'paul2017st']);
+    it('Adherencia a los punzones', 'sin criterio', '—', '—', SIN, 'Sin modelo validado que la prediga desde\nla composición en la bibliografía revisada.\nSe evalúa de forma experimental\ncon los comprimidos fabricados.', ['paul2017st', 'patel2021st', 'parekh2026']);
     if (d.multicapa) it('Separación de capas', 'sin criterio', '—', '—', SIN, 'Kim et al. (2024): resistencia axial de la interfase\ny presión de eyección como indicadores.', ['kim2024']);
     return L;
   }
@@ -819,8 +853,8 @@
     const K = -1 / r.m;
     return { K, P0: Math.exp(r.b * K), r2: r.r2, n: r.n, Pmin: Math.exp(Math.min(...xs)), Pmax: Math.exp(Math.max(...xs)) };
   }
-  /* Curva de porosidad de un componente puro (comprimido expulsado): ajuste de Gurnham de su propio ensayo o, si no lo hay,
-     Heckel publicado del grado (ln(1/ε) = P/Py + A, comprimidos expulsados) dentro de su intervalo de ajuste. */
+  /* Curva de porosidad de un componente puro (comprimido eyectado): ajuste de Gurnham de su propio ensayo o, si no lo hay,
+     Heckel publicado del grado (ln(1/ε) = P/Py + A, comprimidos eyectados) dentro de su intervalo de ajuste. */
   function curvaComp(c) {
     if (c.gur && pos(c.gur.K) && pos(c.gur.P0)) return { eps: P => -Math.log(P / c.gur.P0) / c.gur.K, Pmin: c.gur.Pmin, Pmax: c.gur.Pmax, ref: [] };
     if (c.hk && pos(c.hk.Py) && esNum(c.hk.A)) return { eps: P => Math.exp(-(P / c.hk.Py + c.hk.A)), Pmin: c.hk.Pmin, Pmax: c.hk.Pmax, ref: ['heckel1961'].concat(c.hk.ref ? [c.hk.ref] : []) };
@@ -886,7 +920,7 @@
       r.SFout = vo && pos(f.m) ? R(f.m / rhoT / vo.V, 'calculado', 'D = m/(ρt·(A·h + 2·Vcopa)), h = t − 2c') : VACIO(!pos(f.m) ? 'Falta el peso individual.' : 'Falta el espesor fuera de matriz.');
       r.eps = r.SFout.v != null ? R(1 - r.SFout.v, 'calculado', 'ε = 1 − D') : VACIO(r.SFout.motivo);
       r.ER = pos(f.tIn) && pos(f.tOut) ? R((f.tOut - f.tIn) / f.tIn * 100, 'calculado', 'ER = (t_fuera − t_dentro)/t_dentro × 100', ['zakowiecki2025']) : VACIO('Faltan los espesores en matriz y fuera de matriz.');
-      r.sigma = vo && pos(f.Frot) ? tensionDesdeFuerza(f.Frot, g, f.tOut, vo.W) : VACIO(!pos(f.Frot) ? 'Falta la fuerza de rotura.' : 'Falta el espesor fuera de matriz.');
+      r.sigma = vo && pos(f.Frot) ? tensionDesdeFuerza(f.Frot, g, f.tOut, vo.W) : VACIO(!pos(f.Frot) ? 'Falta la resistencia a la ruptura.' : 'Falta el espesor fuera de matriz.');
       r.Pej = vo ? presionEyeccion(f.Fej, g, vo.W) : VACIO('Falta el espesor fuera de matriz.');
       out.filas.push(r);
     });
@@ -983,11 +1017,11 @@
   function tsMezclaBinaria(eps, comps) {
     // comps: 2 × {nombre, w, rhoT, rd:{s0, b, epsMin, epsMax}, dcpa:bool, d50}
     const cs = (comps || []).filter(c => pos(c.w));
-    if (cs.length === 1) return cs[0].rd ? rdSigma(eps, cs[0].rd) : VACIO('Sin ajuste de Ryshkewitch–Duckworth publicado ni datos experimentales de ' + cs[0].nombre + '.');
+    if (cs.length === 1) return cs[0].rd ? rdSigma(eps, cs[0].rd) : VACIO('Sin ajuste de Ryshkewitch–Duckworth publicado\nde ' + cs[0].nombre + ' ni tres runs\ncon resistencia a la ruptura.');
     if (cs.length !== 2) return VACIO(cs.length > 2 ? 'Para tres o más componentes las ecuaciones de Valekar y Buckner (2025) están en su información de apoyo, que no se ha podido leer: no se calcula.' : 'Se necesitan dos componentes.');
     if (cs.some(c => c.dcpa)) return VACIO('Mezcla con hidrogenofosfato de calcio anhidro:\nValekar y Buckner (2025) recomiendan otra regla,\nno verificada para la resistencia. No se calcula.');
     if (!(eps >= 0.09 && eps <= 0.39)) return VACIO(`Porosidad ${eps.toFixed(3).replace(".", ",")} fuera del intervalo validado del modelo (0,09–0,39).`);
-    const sig = cs.map(c => (c.rd ? rdSigma(eps, c.rd) : VACIO('Sin ajuste de Ryshkewitch–Duckworth publicado ni datos experimentales del componente puro.')));
+    const sig = cs.map(c => (c.rd ? rdSigma(eps, c.rd) : VACIO('Sin ajuste de Ryshkewitch–Duckworth publicado\ndel componente puro.')));
     const mal = sig.findIndex(x => x.v == null);
     if (mal >= 0) return VACIO(cs[mal].nombre + ': ' + sig[mal].motivo);
     const v = cs.map(c => c.w / c.rhoT), sv = v[0] + v[1], VA = v[0] / sv, VB = v[1] / sv, a = sig[0].v, b = sig[1].v;
@@ -1000,6 +1034,6 @@
 
   return {
     psd, geometria, mezcla, flujo, CLASES_FLUJO, heckelSF, heckelP, kawakitaSF, rdSigma, fuerzaRotura, tensionDesdeFuerza,
-    capa, comprimido, regresion, ajusteHeckel, ajusteKawakita, ajusteRD, srs, bisect, ajusteGurnham, porosidadMezcla, presionMezclaParaSF, curvaComp, intervaloComun, analisisCompresion, perfilCompresion, registroCompresion, tsMezclaBinaria, presionEyeccion, riesgos, tiempos, propsMezcla
+    capa, comprimido, regresion, ajusteHeckel, ajusteHeckelAuto, erEn, ajusteKawakita, ajusteRD, srs, bisect, ajusteGurnham, porosidadMezcla, presionMezclaParaSF, curvaComp, intervaloComun, analisisCompresion, perfilCompresion, registroCompresion, tsMezclaBinaria, presionEyeccion, riesgos, tiempos, propsMezcla
   };
 }));

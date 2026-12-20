@@ -309,7 +309,15 @@ describe('análisis de riesgos', () => {
   });
   it('la resistencia real de los comprimidos fabricados se declara como tal', () => {
     expect(de(N.riesgos({ sigma: 2.3, sigmaMedida: true }), 'Resistencia mecánica').detalle).toMatch(/real/);
-    expect(de(N.riesgos({ sigma: 2.3 }), 'Resistencia mecánica').detalle).toMatch(/prevista/);
+    expect(de(N.riesgos({ sigma: 2.3 }), 'Resistencia mecánica').detalle).toMatch(/predicho/);
+  });
+  it('adherencia: una sola fila sin criterio y sin pedir ángulos de fricción; capping con la recuperación elástica axial', () => {
+    const L = N.riesgos({ erAx: 4.13 });
+    expect(L.filter((x: any) => x.incidencia === 'Adherencia a los punzones')).toHaveLength(1);
+    expect(de(L, 'Adherencia').estado).toBe('sin criterio');
+    expect(de(L, 'Adherencia').detalle).not.toMatch(/ángulo/);
+    expect(de(L, 'Capping').indicador).toBe('Recuperación elástica axial');
+    expect(de(L, 'Capping').valor).toBe('4,13 %');
   });
   it('sin datos: falta, nunca un valor', () => {
     const L = N.riesgos({});
@@ -519,3 +527,38 @@ describe('posición de los punzones definida', () => {
   });
 });
 
+
+describe('ajustes automáticos con los runs', () => {
+  it('Heckel: el intervalo lineal es el tramo más amplio con R² ≥ 0,95 (Choi et al., 2010)', () => {
+    // 5 puntos sobre una recta (Py = 100 MPa, A = 0,8) y uno muy desviado al principio (el ajuste con los seis no llega a R² 0,95)
+    const P = [20, 60, 100, 140, 180, 220], D = P.map((p, i) => 1 - Math.exp(-(p / 100 + 0.8 + (i === 0 ? 2.5 : 0))));
+    const a = N.ajusteHeckelAuto(P, D);
+    expect(a.auto).toBe(true);
+    expect(a.Pmin).toBe(60); expect(a.Pmax).toBe(220); expect(a.n).toBe(5); expect(a.total).toBe(6);
+    expect(a.Py).toBeCloseTo(100, 6); expect(a.A).toBeCloseTo(0.8, 6); expect(a.r2).toBeGreaterThanOrEqual(0.95);
+  });
+  it('Heckel: con todos los puntos sobre la recta se usa el intervalo completo; con menos de tres puntos no hay ajuste', () => {
+    const P = [50, 100, 150, 200], D = P.map(p => 1 - Math.exp(-(p / 120 + 0.7)));
+    const a = N.ajusteHeckelAuto(P, D);
+    expect(a.Pmin).toBe(50); expect(a.Pmax).toBe(200); expect(a.Py).toBeCloseTo(120, 6);
+    expect(N.ajusteHeckelAuto([50, 100], [0.7, 0.8])).toBeNull();
+  });
+  it('recuperación elástica real: interpola entre runs y no extrapola', () => {
+    const t = [[50, 3], [150, 5]];
+    expect(N.erEn(t, 100)).toBeCloseTo(4, 9);
+    expect(N.erEn(t, 50)).toBeCloseTo(3, 9);
+    expect(N.erEn(t, 200)).toBeNull();
+    expect(N.erEn(t, 20)).toBeNull();
+    expect(N.erEn(4.2, 123)).toBe(4.2);
+    expect(N.erEn(null, 100)).toBeNull();
+  });
+  it('expansión axial dada (espesor real − altura en matriz): entra en el tiempo de descompresión', () => {
+    const base = { pcd: 228.6, rpm: 40, estaciones: 16, salidas: 1, rodSup: 177.8, rodInf: 177.8, desfase: 0, r2: 7.9375, plano: 12.7, Hd: 12, Ht: 4 };
+    const sin = N.tiempos(base), con = N.tiempos({ ...base, dH: 0.15 });
+    expect(sin.expansion.v).toBeNull();
+    expect(sin.main.descompresion.v).toBeNull();
+    expect(con.expansion.v).toBeCloseTo(0.15, 9);
+    expect(con.main.descompresion.v).toBeGreaterThan(0);
+    expect(con.main.contacto.v).toBeCloseTo(con.main.aproximacion.v + con.main.dwell.v + con.main.descompresion.v, 6);
+  });
+});

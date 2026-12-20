@@ -59,13 +59,13 @@
     ['rpmMin', 'Velocidad mínima', 'rpm', null, 'Torreta'], ['rpmMax', 'Velocidad máxima', 'rpm', null, 'Torreta'],
     ['boca', 'Boca del repartidor', 'mm', 'Longitud de la abertura de llenado\nsobre el círculo de paso.', 'Llenado'],
     ['levas', 'Levas de llenado', 'mm', 'Profundidades disponibles,\nseparadas por punto y coma.', 'Llenado'],
-    ['sobreMin', 'Sobrellenado mínimo', 'mm', null, 'Llenado'], ['sobreMax', 'Sobrellenado máximo', 'mm', null, 'Llenado'],
+    ['sobreMin', 'Altura de sobrellenado mínima', 'mm', null, 'Llenado'], ['sobreMax', 'Altura de sobrellenado máxima', 'mm', null, 'Llenado'],
     ['rodPreSup', 'Diámetro del rodillo superior', 'mm', null, 'Precompresión'], ['rodPreInf', 'Diámetro del rodillo inferior', 'mm', null, 'Precompresión'],
     ['desfasePre', 'Desfase entre rodillos', 'mm', DESF, 'Precompresión'],
     ['rodSup', 'Diámetro del rodillo superior', 'mm', null, 'Compresión principal'], ['rodInf', 'Diámetro del rodillo inferior', 'mm', null, 'Compresión principal'],
     ['desfase', 'Desfase entre rodillos', 'mm', DESF, 'Compresión principal'],
     ['distPreMain', 'Distancia entre centros de rodillos', 'mm', 'Distancia entre los centros del rodillo\nde precompresión y del rodillo principal\ndel mismo lado.', 'Compresión principal'],
-    ['eyec', 'Inclinación de la leva de eyección', '°', null, 'Eyección']
+    ['eyec', 'Ángulo de inclinación de la leva de eyección', '°', 'Ángulo de la rampa de la leva de eyección\nrespecto a la mesa de matrices.', 'Eyección']
   ];
   const TEXTO_M = new Set(['fab', 'mod', 'tool', 'fuente', 'levas']);
 

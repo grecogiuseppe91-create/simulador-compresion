@@ -48,6 +48,7 @@
     pheur2936: { cita: 'European Pharmacopoeia 9.0. 2.9.36 Powder flow, tablas 2.9.36.-1 y 2.9.36.-2 (escala de Carr: carácter «Fair», sin ayuda de flujo, índice de compresibilidad 16–20 %, razón de Hausner 1,19–1,25, ángulo de reposo 36–40°).' },
     usp1174: { cita: 'United States Pharmacopeia. General Chapter <1174> Powder Flow; European Pharmacopoeia 2.9.36 Powder flow.' },
     hancock2003: { cita: 'Hancock, B. C., Colvin, J. T., Mullarney, M. P. y Zinchuk, A. V. (2003). The relative densities of pharmaceutical powders, blends, dry granulations, and immediate-release tablets. Pharmaceutical Technology, abril de 2003, págs. 64–80 (tabla I).' },
+    anuar2009: { cita: 'Anuar, M. S. (2009). The elastic relaxation during tabletting [tesis doctoral]. Imperial College London, Department of Chemical Engineering (ec. 2.1).' },
     choi2010: { cita: 'Choi, D. H., Kim, N. A., Chu, K. R., Jung, Y. J., Yoon, J.-H. y Jeong, S. H. (2010). Material Properties and Compressibility Using Heckel and Kawakita Equation with Commonly Used Pharmaceutical Excipients. Journal of Pharmaceutical Investigation, 40(4), 237–244 (tablas I–III).', doi: '10.4333/KPS.2010.40.4.237' },
     wu2005: { cita: 'Wu, C.-Y., Best, S. M., Bentham, A. C., Hancock, B. C. y Bonfield, W. (2005). A simple predictive model for the tensile strength of binary tablets. European Journal of Pharmaceutical Sciences, 25, 331–336 (tabla 2, ec. 4).', doi: '10.1016/j.ejps.2005.03.004' },
     woyna2023: { cita: 'Woyna-Orlewicz, K., Brniak, W., Tatara, W. et al. (2023). Investigating the Impact of Co-processed Excipients on the Formulation of Bromhexine Hydrochloride Orally Disintegrating Tablets (ODTs). Pharmaceutical Research, 40(12), 2947–2962 (tabla IV).', doi: '10.1007/s11095-023-03605-x' },
@@ -120,7 +121,7 @@
     m.origenProp = m.origenProp || {};
     m.origenProp[r.clave] = { ref: r.ref, det: r.det, nivel: r.nivel };
   }
-  /* Curvas de compactación publicadas por grado: Heckel de comprimidos expulsados (P, A e intervalo) y Ryshkewitch–Duckworth. */
+  /* Curvas de compactación publicadas por grado: Heckel de comprimidos eyectados (P, A e intervalo) y Ryshkewitch–Duckworth. */
   for (const r of LIT.compactacion || []) for (const id of r.ids) {
     const m = porId.get(id);
     if (!m) continue;
@@ -130,7 +131,7 @@
 
   /* Criterios de aceptación con fuente. */
   const CRITERIOS = {
-    sigmaMin: { v: 1.7, unidad: 'MPa', texto: 'Resistencia a la tracción de 1,7 MPa o más: en general suficiente para soportar el procesado industrial.', ref: 'zakowiecki2025' }
+    sigmaMin: { v: 1.7, unidad: 'MPa', texto: 'Tensile strength de 1,7 MPa o más: en general suficiente para soportar el procesado industrial.', ref: 'zakowiecki2025' }
   };
 
   /* Límites de agua de las monografías (Ph. Eur.; si la Ph. Eur. no tiene el ensayo, se indica la farmacopea usada), transcritos de

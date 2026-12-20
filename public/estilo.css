@@ -789,3 +789,34 @@ table.bib td.exc .exc-t { display: -webkit-box; -webkit-box-orient: vertical; -w
   table.bib td.exc { width: 100%; max-width: 0; min-width: 0; }
 }
 @container (min-width: 72rem) { table.bib td.nom { width: auto; white-space: nowrap; } }
+
+/* Tablas con una columna por run: parámetros de la comprimidora (Proceso y Equipo), su reflejo y el cálculo por run
+   (Datos experimentales). La primera columna queda fija; las de los runs se desplazan dentro de la tarjeta si no caben. */
+.runs { overflow-x: auto; max-width: 100%; margin: .25rem 0 .75rem; }
+table.truns { border-collapse: collapse; width: auto; font-variant-numeric: tabular-nums; }
+table.truns th, table.truns td { padding: .3rem .4rem; border-bottom: 1px solid #eceef1; vertical-align: middle; white-space: nowrap; }
+table.truns thead th { text-align: right; font-weight: 600; vertical-align: bottom; }
+table.truns thead th:first-child, table.truns td.rn { text-align: left; padding-left: 0; padding-right: 2rem; position: sticky; left: 0; background: var(--tarjeta, #fff); z-index: 1; }
+table.truns td.rn[title] { cursor: help; }
+table.truns tr.grupo th { text-align: left; padding: .9rem 0 .3rem; font-size: var(--t4, .875rem); font-weight: 600; color: var(--suave); border-bottom: 1px solid #dfe2e6; position: sticky; left: 0; }
+table.truns tr.grupo th[title] { cursor: help; }
+table.truns td.v, table.truns th.v { text-align: right; min-width: 5.5rem; }
+table.truns td.v { font-weight: 600; }
+table.truns td.nd { text-align: right; color: #a3a8b0; cursor: help; min-width: 5.5rem; }
+table.truns td.c-real { text-align: right; padding-top: .15rem; padding-bottom: .15rem; }
+main table.truns td.c-real input.num, main table.truns td.c-real select { width: 5.75rem !important; padding-left: .35rem; padding-right: .35rem; min-width: 0; text-align: right; box-sizing: border-box; margin: 0; }
+table.truns tfoot td { border-bottom: 0; padding-top: .35rem; }
+button.quitar.conf { font-size: var(--t4, .875rem) !important; padding: .2rem .5rem; color: #15171a; box-shadow: inset 0 0 0 1px #dfe2e6; }
+.tarjeta > .fila { margin: .25rem 0 .75rem; }
+table.truns td.rn { font-weight: 400; }
+/* Tabla de unidades con filas de estadística: la primera columna da sitio a sus nombres y la tabla se ve entera. */
+table.treg.conpie th:first-child, table.treg.conpie td:first-child { width: 10.5rem; }
+.registro:has(table.conpie) { max-height: none; overflow-y: visible; }
+/* Gráfico que no se puede dibujar: título y, a la vista, lo que falta; sin marco vacío. */
+.fig.sin-datos { align-self: start; }
+.fig.sin-datos .aviso { margin: .35rem 0 0; }
+/* En pantallas estrechas el nombre del parámetro se parte por palabras y los valores no se parten: la tabla se desplaza dentro de la tarjeta. */
+.tarjeta table.truns th, .tarjeta table.truns td { white-space: nowrap !important; overflow-wrap: normal; word-break: normal; }
+.tarjeta table.truns td.rn, .tarjeta table.truns thead th:first-child { white-space: normal !important; min-width: 11rem; }
+.tarjeta .runs table.truns { max-width: none; }
+@container (max-width: 40rem) { .tarjeta .runs table.truns:not(.tcma):not(.tcomp) { table-layout: auto !important; width: auto !important; } }

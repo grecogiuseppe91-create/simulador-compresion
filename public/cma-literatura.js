@@ -1621,7 +1621,7 @@
    "Pmax": 154.99,
    "medio": "fuera de matriz",
    "ref": "choi2010",
-   "det": "Choi et al. (2010), tabla III: k = 0.30×10⁻² MPa⁻¹ (Py = 1/k), A = 1.02, r² = 0.87; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos expulsados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
+   "det": "Choi et al. (2010), tabla III: k = 0.30×10⁻² MPa⁻¹ (Py = 1/k), A = 1.02, r² = 0.87; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos eyectados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
   },
   {
    "ids": [
@@ -1636,7 +1636,7 @@
    "Pmax": 154.99,
    "medio": "fuera de matriz",
    "ref": "choi2010",
-   "det": "Choi et al. (2010), tabla III: k = 0.82×10⁻² MPa⁻¹ (Py = 1/k), A = 0.73, r² = 0.95; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos expulsados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
+   "det": "Choi et al. (2010), tabla III: k = 0.82×10⁻² MPa⁻¹ (Py = 1/k), A = 0.73, r² = 0.95; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos eyectados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
   },
   {
    "ids": [
@@ -1651,7 +1651,7 @@
    "Pmax": 154.99,
    "medio": "fuera de matriz",
    "ref": "choi2010",
-   "det": "Choi et al. (2010), tabla III: k = 0.85×10⁻² MPa⁻¹ (Py = 1/k), A = 0.73, r² = 0.96; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos expulsados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
+   "det": "Choi et al. (2010), tabla III: k = 0.85×10⁻² MPa⁻¹ (Py = 1/k), A = 0.73, r² = 0.96; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos eyectados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
   },
   {
    "ids": [
@@ -1666,7 +1666,7 @@
    "Pmax": 154.99,
    "medio": "fuera de matriz",
    "ref": "choi2010",
-   "det": "Choi et al. (2010), tabla III: k = 0.82×10⁻² MPa⁻¹ (Py = 1/k), A = 0.73, r² = 0.95; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos expulsados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
+   "det": "Choi et al. (2010), tabla III: k = 0.82×10⁻² MPa⁻¹ (Py = 1/k), A = 0.73, r² = 0.95; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos eyectados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
   },
   {
    "ids": [
@@ -1681,7 +1681,7 @@
    "Pmax": 154.99,
    "medio": "fuera de matriz",
    "ref": "choi2010",
-   "det": "Choi et al. (2010), tabla III: k = 0.84×10⁻² MPa⁻¹ (Py = 1/k), A = 0.77, r² = 0.96; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos expulsados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
+   "det": "Choi et al. (2010), tabla III: k = 0.84×10⁻² MPa⁻¹ (Py = 1/k), A = 0.77, r² = 0.96; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos eyectados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
   },
   {
    "ids": [
@@ -1696,7 +1696,7 @@
    "Pmax": 154.99,
    "medio": "fuera de matriz",
    "ref": "choi2010",
-   "det": "Choi et al. (2010), tabla III: k = 0.65×10⁻² MPa⁻¹ (Py = 1/k), A = 1.03, r² = 0.99; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos expulsados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
+   "det": "Choi et al. (2010), tabla III: k = 0.65×10⁻² MPa⁻¹ (Py = 1/k), A = 1.03, r² = 0.99; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos eyectados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
   },
   {
    "ids": [
@@ -1711,7 +1711,7 @@
    "Pmax": 154.99,
    "medio": "fuera de matriz",
    "ref": "choi2010",
-   "det": "Choi et al. (2010), tabla III: k = 0.35×10⁻² MPa⁻¹ (Py = 1/k), A = 1.22, r² = 0.96; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos expulsados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
+   "det": "Choi et al. (2010), tabla III: k = 0.35×10⁻² MPa⁻¹ (Py = 1/k), A = 1.22, r² = 0.96; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos eyectados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
   },
   {
    "ids": [
@@ -1726,7 +1726,7 @@
    "Pmax": 154.99,
    "medio": "fuera de matriz",
    "ref": "choi2010",
-   "det": "Choi et al. (2010), tabla III: k = 0.37×10⁻² MPa⁻¹ (Py = 1/k), A = 1.17, r² = 0.97; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos expulsados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
+   "det": "Choi et al. (2010), tabla III: k = 0.37×10⁻² MPa⁻¹ (Py = 1/k), A = 1.17, r² = 0.97; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos eyectados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
   },
   {
    "ids": [
@@ -1741,7 +1741,7 @@
    "Pmax": 154.99,
    "medio": "fuera de matriz",
    "ref": "choi2010",
-   "det": "Choi et al. (2010), tabla III: k = 0.40×10⁻² MPa⁻¹ (Py = 1/k), A = 1.11, r² = 0.95; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos expulsados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
+   "det": "Choi et al. (2010), tabla III: k = 0.40×10⁻² MPa⁻¹ (Py = 1/k), A = 1.11, r² = 0.95; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos eyectados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
   },
   {
    "ids": [
@@ -1756,7 +1756,7 @@
    "Pmax": 154.99,
    "medio": "fuera de matriz",
    "ref": "choi2010",
-   "det": "Choi et al. (2010), tabla III: k = 0.41×10⁻² MPa⁻¹ (Py = 1/k), A = 1.02, r² = 0.97; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos expulsados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
+   "det": "Choi et al. (2010), tabla III: k = 0.41×10⁻² MPa⁻¹ (Py = 1/k), A = 1.02, r² = 0.97; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos eyectados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
   },
   {
    "ids": [
@@ -1771,7 +1771,7 @@
    "Pmax": 154.99,
    "medio": "fuera de matriz",
    "ref": "choi2010",
-   "det": "Choi et al. (2010), tabla III: k = 0.35×10⁻² MPa⁻¹ (Py = 1/k), A = 1.24, r² = 0.98; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos expulsados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
+   "det": "Choi et al. (2010), tabla III: k = 0.35×10⁻² MPa⁻¹ (Py = 1/k), A = 1.24, r² = 0.98; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos eyectados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
   },
   {
    "ids": [
@@ -1786,7 +1786,7 @@
    "Pmax": 154.99,
    "medio": "fuera de matriz",
    "ref": "choi2010",
-   "det": "Choi et al. (2010), tabla III: k = 0.30×10⁻² MPa⁻¹ (Py = 1/k), A = 1.33, r² = 0.96; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos expulsados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
+   "det": "Choi et al. (2010), tabla III: k = 0.30×10⁻² MPa⁻¹ (Py = 1/k), A = 1.33, r² = 0.96; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos eyectados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
   },
   {
    "ids": [
@@ -1801,7 +1801,7 @@
    "Pmax": 154.99,
    "medio": "fuera de matriz",
    "ref": "choi2010",
-   "det": "Choi et al. (2010), tabla III: k = 0.42×10⁻² MPa⁻¹ (Py = 1/k), A = 0.98, r² = 0.95; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos expulsados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
+   "det": "Choi et al. (2010), tabla III: k = 0.42×10⁻² MPa⁻¹ (Py = 1/k), A = 0.98, r² = 0.95; comprimidos de 500 mg, punzones planos de 12 mm, comprimidora Carver de un punzón; D de comprimidos eyectados (peso y dimensiones); ajuste de 23,25 a 154,99 MPa."
   },
   {
    "ids": [
