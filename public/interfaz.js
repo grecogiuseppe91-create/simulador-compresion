@@ -165,9 +165,26 @@
     'Lactosa monohidrato modificada (tipo según fuente)': 'Lactosa monohidrato',
     'Copolímero de injerto PVA-PEG': 'Copolímero de injerto de macrogol y alcohol polivinílico',
     'Copolímero de injerto PVCap–PVAc–PEG': 'Copolímero de injerto de polivinilcaprolactama, poliacetato de vinilo y macrogol',
+    'Sílice coloidal anhidra hidrófila': 'Sílice coloidal anhidra',
+    'Sílice coloidal anhidra hidrófila (densificada)': 'Sílice coloidal anhidra',
+    'Sílice coloidal granulada (mesoporosa)': 'Sílice coloidal anhidra',
+    'Lactosa atomizada (spray-dried)': 'Lactosa monohidrato',
+    'Lactosa anhidra granulada': 'Lactosa anhidra',
+    'Almidón de maíz parcialmente pregelatinizado': 'Almidón pregelatinizado',
+    'Almidón de maíz parcialmente pregelatinizado, baja humedad': 'Almidón pregelatinizado',
+    'Almidón parcialmente pregelatinizado': 'Almidón pregelatinizado',
+    'β-ciclodextrina para compresión directa': 'Betadex',
+    'Sulfato cálcico dihidrato': 'Sulfato de calcio dihidrato',
+    'Dibehenato de glicerilo': 'Dibehenato de glicerol',
+    'Glicolato sódico de almidón': 'Carboximetilalmidón sódico',
+    'Glicolato sódico de almidón (baja viscosidad)': 'Carboximetilalmidón sódico',
+    'Glicolato sódico de almidón tipo B': 'Carboximetilalmidón sódico tipo B',
     '80 % poli(acetato de vinilo) + 19 % povidona + 0,8 % SLS + 0,2 % sílice': 'Coprocesado: 80 % poliacetato de vinilo + 19 % povidona + 0,8 % laurilsulfato sódico + 0,2 % sílice coloidal anhidra'
   };
-  const SIGLAS = [[/\bMCC\b/g, 'celulosa microcristalina'], [/SiO2 coloidal/g, 'sílice coloidal anhidra'], [/HPMC K4M/g, 'hipromelosa 2208'], [/\bSLS\b/g, 'laurilsulfato sódico'], [/copolímero PVA-PEG/g, 'copolímero de injerto de macrogol y alcohol polivinílico'], [/poli\(acetato de vinilo\)/g, 'poliacetato de vinilo'], [/fosfato dicálcico anhidro/g, 'hidrogenofosfato de calcio anhidro']];
+  const SIGLAS = [[/\bMCC\b/g, 'celulosa microcristalina'], [/SiO2 coloidal/g, 'sílice coloidal anhidra'], [/HPMC K4M/g, 'hipromelosa 2208'], [/\bSLS\b/g, 'laurilsulfato sódico'], [/copolímero PVA-PEG/g, 'copolímero de injerto de macrogol y alcohol polivinílico'], [/poli\(acetato de vinilo\)/g, 'poliacetato de vinilo'], [/fosfato dicálcico anhidro/g, 'hidrogenofosfato de calcio anhidro'],
+    // Ph. Eur.: el estado o el proceso de fabricación (atomizado, molido, tamizado, granulado…) no forma parte del nombre oficial
+    [/^α-Lactosa monohidrato.*$/, 'Lactosa monohidrato'], [/^Lactosa monohidrato (atomizada|aglomerada|granulada|molida|tamizada)$/, 'Lactosa monohidrato'],
+    [/^Manitol .*$/, 'Manitol'], [/^Sorbitol .*$/, 'Sorbitol'], [/^Maltitol .*$/, 'Maltitol']];
   const nombreOficial = t => { if (!t) return ''; if (NOMBRE_OFICIAL[t]) return NOMBRE_OFICIAL[t]; let r = t; for (const [re, x] of SIGLAS) r = r.replace(re, x); return r.replace(/\s*\([^)]*\)/g, '').trim(); };
   function selectorMaterial(alElegir) {
     /* Desplegable con búsqueda (no usa <datalist>, que algunos navegadores integrados no muestran). */

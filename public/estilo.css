@@ -507,3 +507,22 @@ table.tcqa td.c-real input.num { width: var(--num-w) !important; text-align: rig
 button.quitar:hover { background: #eceef1 !important; color: #15171a !important; }
 .br { background: #15171a !important; }
 input.num.calc { background: #f3f4f6 !important; box-shadow: none !important; color: #15171a; font-weight: 600; pointer-events: none; }
+/* Composición: se ajusta al ancho disponible (ventana estrecha o zoom) sin desbordar la tarjeta */
+.tarjeta.comp { container-type: inline-size; }
+.comp-bloque { min-width: min(40rem, 100%) !important; }
+.comp .selmat { flex-wrap: wrap; }
+.comp .selmat-caja { min-width: min(16rem, 100%); }
+@container (max-width: 46rem) {
+  .comp-bloque { --num-w: 5.75rem; }
+  table.tcomp td.c-mat, table.tcomp th:first-child { min-width: 8rem; padding-right: .75rem !important; }
+  table.tcomp td.c-mat b, table.tcomp .c-tipo { overflow-wrap: anywhere; }
+  table.tcomp th { white-space: normal; }
+}
+@container (max-width: 26rem) {
+  .comp-bloque { --num-w: 5.25rem; }
+  table.tcomp, table.tcomp thead, table.tcomp tbody, table.tcomp tfoot { display: block; width: 100% !important; }
+  table.tcomp colgroup { display: none; }
+  table.tcomp tr { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; border-bottom: 1px solid var(--borde); }
+  table.tcomp td, table.tcomp th { border-bottom: 0 !important; }
+  table.tcomp td.c-mat, table.tcomp th:first-child { flex: 1 0 100%; min-width: 0; max-width: none; }
+}
