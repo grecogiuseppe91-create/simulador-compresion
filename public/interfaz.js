@@ -1323,7 +1323,7 @@
       h('div', { class: 'proy' }, h('input', { value: S.nombre, title: 'Nombre del producto', 'aria-label': 'Nombre del producto', onchange: e => { S.nombre = e.target.value; guardar(); } }),
       h('div', { class: 'zoom', title: 'Tamaño del texto' }, h('button', { class: 'peq', 'aria-label': 'Reducir', onclick: () => { zoom -= 0.1; aplicarZoom(); } }, '−'), h('span', { id: 'zoomv' }, Math.round(zoom * 100) + ' %'), h('button', { class: 'peq', 'aria-label': 'Ampliar', onclick: () => { zoom += 0.1; aplicarZoom(); } }, '+')),
       (window.extrasCabecera || []).map(f => f())));
-    const pasos = h('nav', { class: 'pasos' }, h('ol', null, PASOS.map((t, i) => h('li', null, h('button', { class: (vista === 'pasos' && paso === i + 1 ? 'act' : '') + (hecho(i + 1) ? ' hecho' : ''), onclick: () => { vista = 'pasos'; paso = i + 1; render(); } }, h('span', { class: 'n' }, i + 1), t)))),
+    const pasos = h('nav', { class: 'pasos' }, h('ol', null, PASOS.map((t, i) => h('li', null, h('button', { 'aria-label': t, class: (vista === 'pasos' && paso === i + 1 ? 'act' : '') + (hecho(i + 1) ? ' hecho' : ''), onclick: () => { vista = 'pasos'; paso = i + 1; render(); } }, h('span', { class: 'n' }, i + 1), h('span', { class: 't' }, t))))),
       h('div', { class: 'extra' }, h('button', { class: vista === 'analisis' ? 'prim' : '', title: 'Análisis de datos de compresión medidos', onclick: () => { vista = 'analisis'; render(); } }, 'Análisis de datos'),
         h('button', { class: vista === 'bib' || vista === 'nuevo' ? 'prim' : '', onclick: () => { vista = 'bib'; render(); } , title: 'Base de datos de materias primas' }, 'Base de datos')));
     let cont;

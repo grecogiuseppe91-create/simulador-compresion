@@ -572,3 +572,28 @@ table.treg th { max-width: none; overflow-wrap: normal; word-break: normal; hyph
 }
 table.tcqa th.txt, table.tcqa td.txt { text-align: left !important; white-space: nowrap; }
 @container (max-width: 40rem) { table.tcqa td.txt { white-space: normal; } }
+/* Ajuste a la ventana: el contenido ocupa todo el ancho disponible; la composición se estira con su tarjeta */
+.principal { max-width: none !important; }
+.cab .proy { max-width: none !important; }
+.comp-bloque { display: block !important; width: 100% !important; min-width: 0 !important; }
+.comp-bloque table.tcomp { width: 100% !important; }
+table.tcomp td.c-mat, table.tcomp th:first-child { max-width: none !important; width: auto; }
+table.tcomp .c-suma { white-space: nowrap; }
+/* Ventana estrecha o zoom alto: la barra de pasos pasa a una fila de círculos numerados bajo la cabecera */
+@media (max-width: 62rem) {
+  .cab { grid-template-columns: auto minmax(0, 1fr) !important; }
+  .cab .marca h1 { font-size: var(--t3) !important; white-space: nowrap; }
+  .cab .proy { padding: 0 1rem !important; }
+  .cuerpo { grid-template-columns: minmax(0, 1fr) !important; background: none !important; }
+  .cuerpo > nav.pasos { position: static !important; max-height: none; overflow: visible; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .5rem 1rem !important; background: var(--panel, #fff); border-bottom: 1px solid var(--borde); }
+  nav.pasos ol { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0 !important; padding: 0 !important; }
+  nav.pasos li { margin: 0 !important; }
+  nav.pasos li button { width: auto !important; padding: .25rem !important; gap: 0 !important; }
+  nav.pasos li button .t { display: none; }
+  nav.pasos li button.act .t { display: inline; margin-left: .5rem; padding-right: .5rem; }
+  nav.pasos .extra { display: flex; gap: .5rem; margin: 0 0 0 auto !important; padding: 0 !important; border: 0 !important; }
+  nav.pasos .extra button { width: auto !important; padding: 0 .75rem !important; }
+  .principal { padding: 1.25rem 1rem 3rem !important; }
+  .tarjeta { padding-left: 1rem !important; padding-right: 1rem !important; }
+  .tarjeta > h3 { margin-left: -1rem !important; margin-right: -1rem !important; padding-left: 1rem !important; padding-right: 1rem !important; }
+}
