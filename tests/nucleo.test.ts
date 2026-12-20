@@ -13,6 +13,24 @@ const N = (ctx as any).Nucleo;
 const B = (ctx as any).Biblioteca;
 
 describe('geometría del utillaje', () => {
+  it('cara plana con bisel redonda: volumen exacto (cilindro central + anillo cónico)', () => {
+    const r = 5, c = 0.5, w = c / Math.tan(30 * Math.PI / 180);
+    const g = N.geometria({ forma: 'round', D: 10, c, copa: 'bisel', aW: 30 });
+    expect(g.ok).toBe(true);
+    const ex = Math.PI * c * (r - w) ** 2 + 2 * Math.PI * (c / w) * (r * (r * r - (r - w) ** 2) / 2 - (r ** 3 - (r - w) ** 3) / 3);
+    expect(g.Vc / ex).toBeCloseTo(1, 3);
+    expect(N.tensionDesdeFuerza(100, g, 4, 3).v).toBeNull();
+  });
+  it('bisel más ancho que la semianchura: no se calcula', () => {
+    expect(N.geometria({ forma: 'round', D: 10, c: 2, copa: 'bisel', aW: 10 }).ok).toBe(false);
+  });
+  it('oblongo: óvalo de cuatro arcos, área entre la elipse y el rectángulo', () => {
+    const g = N.geometria({ forma: 'oblong', D: 8, L: 17, c: 0, rSide: 30, rEnd: 3.7 });
+    expect(g.ok).toBe(true);
+    expect(g.A).toBeGreaterThan(Math.PI * 8.5 * 4);
+    expect(g.A).toBeLessThan(17 * 8);
+    expect(N.geometria({ forma: 'oblong', D: 8, L: 17, c: 0 }).ok).toBe(false);
+  });
   it('punzón plano redondo de 10 mm: área π·25', () => {
     const g = N.geometria({ forma: 'round', D: 10, c: 0 });
     expect(g.ok).toBe(true);

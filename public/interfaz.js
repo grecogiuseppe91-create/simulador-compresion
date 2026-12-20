@@ -286,7 +286,7 @@
     const lim = x => x != null && Number.isFinite(x);
     const fs = filas.filter(f => (lim(f.min) || lim(f.max)) && (f.pred != null || f.real != null));
     if (!fs.length) return null;
-    const W = 640, fila = 54, top = 12, L = 250, Rr = W - 120, H = top + fs.length * fila + 8;
+    const W = Math.round(anchoGrafico(true) / zoom), fila = 54, top = 12, L = Math.min(250, Math.round(W * 0.4)), Rr = W - 120, H = top + fs.length * fila + 8;
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     let s = `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="CQA de la mezcla frente a su especificación">`;
     fs.forEach((f, i) => {
@@ -306,7 +306,7 @@
     });
     s += '</svg>';
     const ley = [['#eceef1', 'Especificación'], ['#fff', 'Predicho'], ['#c8ff00', 'Real']].map(([c, n]) => h('span', { class: 'ley' }, h('i', { style: `background:${c};border:1px solid #3b4047` }), n));
-    return h('figure', { class: 'fig' }, h('div', { html: s }), h('div', { class: 'leyenda' }, ley));
+    return h('figure', { class: 'fig ancha' }, h('div', { html: s }), h('div', { class: 'leyenda' }, ley));
   }
   function tarjetaCQAMezcla(c) {
     c.real = c.real || {};
@@ -441,14 +441,24 @@
     return out;
   }
   // Gráfico sin datos: marco con ejes y el motivo, para que se vea qué falta (nunca puntos inventados).
+  /* Ancho de los gráficos según la ventana (px): la rejilla .graficos tiene columnas de 30 rem como mínimo; el gráfico se dibuja
+     con el ancho real de su columna para que el texto conserve su tamaño. Se recalcula al cambiar el tamaño de la ventana. */
+  function anchoGrafico(unico) {
+    const rem = 16 * zoom, vw = document.documentElement.clientWidth;
+    const estrecho = window.matchMedia('(max-width: 62rem)').matches;
+    const avail = vw - (estrecho ? 0 : 17 * rem) - (estrecho ? 2 : 4.5) * rem - (estrecho ? 2 : 3) * rem - 4;
+    if (unico) return Math.max(300, avail);
+    const col = 30 * rem, gap = rem, cols = Math.max(1, Math.floor((avail + gap) / (col + gap)));
+    return Math.max(300, (avail - gap * (cols - 1)) / cols);
+  }
   function marcoVacio(titulo, ejeX, ejeY, motivo) {
-    const W = 560, H = 320;
+    const W = Math.round(anchoGrafico() / zoom), H = 320;
     const svg = `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="${ejeY} frente a ${ejeX}: sin datos"><line x1="64" y1="${H - 48}" x2="${W - 16}" y2="${H - 48}" stroke="#999"/><line x1="64" y1="16" x2="64" y2="${H - 48}" stroke="#999"/><text x="${(W + 64) / 2}" y="${H - 8}" text-anchor="middle" font-size="14" fill="#666">${ejeX}</text><text x="16" y="${(H - 32) / 2}" text-anchor="middle" font-size="14" fill="#666" transform="rotate(-90 16 ${(H - 32) / 2})">${ejeY}</text></svg>`;
     return h('figure', { class: 'fig vacia' }, titulo ? h('figcaption', null, titulo) : null, h('div', { html: svg }), h('p', { class: 'vacio-txt' }, motivo));
   }
   function grafico(series, ejeX, ejeY, extra = {}) {
     series = series.filter(se => se.pts && se.pts.some(p => Number.isFinite(p[0]) && Number.isFinite(p[1])));
-    const W = 560, H = 320, m = { l: 64, r: 16, t: 16, b: 48 };
+    const W = Math.round(anchoGrafico() / zoom), H = 320, m = { l: 64, r: 16, t: 16, b: 48 };
     const todos = series.flatMap(se => se.pts).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
     if (!todos.length) return extra.vacio ? marcoVacio(extra.titulo, ejeX, ejeY, extra.vacio) : null;
     const xs = todos.map(p => p[0]).concat((extra.refX || []).map(r => r.v)), ys = todos.map(p => p[1]).concat((extra.refY || []).map(r => r.v));
@@ -762,27 +772,81 @@
       filas.length ? barras(filas) : null);
   }
 
-  /* Planta y alzado de la punta a escala (mm). */
-  function dibujoUtillaje(g, banda) {
-    const W = 900, H = 300, cy = 145, esc = Math.min(240 / g.L, 170 / g.W, 190 / ((banda || 0) + 2 * g.c + 0.5));
-    const pl = g.contorno.map(([x, y]) => (150 + x * esc).toFixed(1) + ',' + (cy - y * esc).toFixed(1)).join(' ');
-    const bh = pos(banda) ? banda : 0;
-    // perfil de copa a lo largo de una sección: z(s) medido desde el borde de la banda hacia fuera
-    const zMenor = y => g.c > 0 ? Math.sqrt(Math.max(0, g.RW * g.RW - y * y)) - (g.RW - g.c) : 0;
-    const zMayor = x => { if (!(g.c > 0)) return 0; if (g.forma === 'capsule') { const e = Math.max(0, Math.abs(x) - (g.L - g.W) / 2); return Math.sqrt(Math.max(0, g.RW * g.RW - e * e)) - (g.RW - g.c); } return Math.sqrt(Math.max(0, g.RL * g.RL - x * x)) - (g.RL - g.c); };
-    const seccion = (cx, semi, zf, etq, radio) => {
-      let up = '', dn = ''; const n = 60;
-      for (let i = 0; i <= n; i++) { const s = -semi + 2 * semi * i / n, z = Math.max(0, zf(s)); up += (cx + s * esc).toFixed(1) + ',' + (cy - (bh / 2 + z) * esc).toFixed(1) + ' '; dn = (cx + s * esc).toFixed(1) + ',' + (cy + (bh / 2 + z) * esc).toFixed(1) + ' ' + dn; }
-      let t = `<polygon points="${up}${dn}" fill="#eef0f2" stroke="#3b4047" stroke-width="2"/>`;
-      t += `<text x="${cx}" y="22" font-size="13" text-anchor="middle">${etq}</text>`;
-      if (g.c > 0) t += `<text x="${cx}" y="${H - 34}" font-size="12" text-anchor="middle">radio de copa ${nf(radio, 2)} mm · copa ${nf(g.c, 3)} mm</text>`;
-      t += `<text x="${cx}" y="${H - 16}" font-size="12" text-anchor="middle">${bh ? 'banda ' + nf(bh, 3) + ' mm · espesor ' + nf(bh + 2 * g.c, 3) + ' mm' : 'banda: se calcula en Resultados'}</text>`;
+  /* Dibujo del tooling a escala (mm): planta de la punta y secciones por el eje menor y por el eje mayor, con punzón superior,
+     punzón inferior, matriz y comprimido. La disposición se adapta al ancho disponible (vistas en fila o apiladas) y se redibuja
+     mientras se escriben las dimensiones. Sin geometría completa se dibujan los marcos de las vistas con lo que falta. */
+  function dibujoUtillaje(g, banda, forma, falta) {
+    const TW = Math.round(anchoGrafico(true) / zoom);
+    const redonda = g && g.ok ? g.redonda : forma === 'round';
+    const vistas = redonda ? ['planta', 'menor'] : ['planta', 'menor', 'mayor'];
+    const fila = TW / vistas.length >= 300, cw = fila ? TW / vistas.length : TW, ch = 330;
+    const W = TW, H = fila ? ch : ch * vistas.length;
+    const tit = { planta: 'Planta de la punta', menor: redonda ? 'Sección por el diámetro' : 'Sección por el eje menor', mayor: 'Sección por el eje mayor' };
+    const y0 = k => fila ? 0 : vistas.indexOf(k) * ch;
+    const pos0 = k => { const i = vistas.indexOf(k), x = fila ? i * cw + cw / 2 : cw / 2; return k === 'planta' ? [x, y0(k) + 28 + (ch - 70) / 2] : [x, y0(k) + 52 + (ch - 88) / 2]; };
+    const T = (x, y, t, o) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${(o && o.fs) || 12}" text-anchor="${(o && o.a) || 'middle'}" fill="${(o && o.c) || '#3b4047'}"${o && o.w ? ' font-weight="600"' : ''}>${t}</text>`;
+    const L_ = (x1, y1, x2, y2, o) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${(o && o.c) || '#3b4047'}" stroke-width="${(o && o.w) || 1}"${o && o.d ? ` stroke-dasharray="${o.d}"` : ''}${o && o.m ? ' marker-start="url(#fl)" marker-end="url(#fl)"' : ''}/>`;
+    let s = `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dibujo del tooling"><defs><marker id="fl" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#3b4047"/></marker><pattern id="rayado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9aa0a7" stroke-width="1"/></pattern></defs>`;
+    vistas.forEach(k => { const [cx] = pos0(k); s += T(cx, y0(k) + 18, tit[k], { fs: 13, c: '#15171a', w: 1 }); });
+    if (!g || !g.ok) {
+      vistas.forEach(k => { const [cx] = pos0(k); s += `<rect x="${(cx - cw / 2 + 12).toFixed(1)}" y="${(y0(k) + 30).toFixed(1)}" width="${(cw - 24).toFixed(1)}" height="${ch - 48}" fill="none" stroke="#d5d8dc"/>`; });
+      const [cx, cy] = fila ? [W / 2, ch / 2 + 6] : [W / 2, H / 2];
+      s += T(cx, cy, 'Falta: ' + (falta || []).join(', '), { c: '#6b7178' });
+      return h('div', { class: 'dibujo', html: s + '</svg>' });
+    }
+    const bh = pos(banda) ? banda : 0, Tt = bh + 2 * g.c, pTip = Math.max(1.2, 0.3 * g.W), dw = Math.max(0.6, 0.1 * g.W);
+    // escala común a todas las vistas, para que las proporciones se comparen directamente
+    const anchoMax = redonda ? g.W : g.L;
+    const esc = Math.min((cw - 240) / (anchoMax + 2 * dw), (ch - 88) / (Tt + 2 * pTip), (ch - 80) / g.W, (cw - 120) / g.L);
+    const f2 = x => nf(x, 2), f3 = x => nf(x, 3);
+    // planta
+    { const [cx, cy] = pos0('planta');
+      const pl = g.contorno.map(([x, y]) => (cx + x * esc).toFixed(1) + ',' + (cy - y * esc).toFixed(1)).join(' ');
+      s += `<polygon points="${pl}" fill="#e4e7ea" stroke="#3b4047" stroke-width="2"/>`;
+      s += L_(cx - (g.L / 2 + 0.8) * esc, cy, cx + (g.L / 2 + 0.8) * esc, cy, { d: '8 3 2 3', c: '#6b7178' }) + L_(cx, cy - (g.W / 2 + 0.8) * esc, cx, cy + (g.W / 2 + 0.8) * esc, { d: '8 3 2 3', c: '#6b7178' });
+      const yb = cy + g.W / 2 * esc + 22;
+      s += L_(cx - g.L / 2 * esc, yb, cx + g.L / 2 * esc, yb, { m: 1 }) + T(cx, yb + 16, (redonda ? 'Ø ' : '') + f2(g.L) + ' mm');
+      if (!redonda) { const xb = cx + g.L / 2 * esc + 22; s += L_(xb, cy - g.W / 2 * esc, xb, cy + g.W / 2 * esc, { m: 1 }) + `<text x="${xb + 14}" y="${cy}" font-size="12" fill="#3b4047" text-anchor="middle" transform="rotate(-90 ${xb + 14} ${cy})">${f2(g.W)} mm</text>`; }
+    }
+    // secciones: perfil de la copa z(s) desde el borde de la banda
+    const bis = g.copa === 'bisel', tg = a => Math.tan(a * Math.PI / 180);
+    const zMenor = y => bis ? Math.min(g.c, Math.max(0, g.W / 2 - Math.abs(y)) * tg(g.aW)) : g.c > 0 ? Math.sqrt(Math.max(0, g.RW * g.RW - y * y)) - (g.RW - g.c) : 0;
+    const zMayor = x => { if (!(g.c > 0)) return 0; if (bis) return Math.min(g.c, Math.max(0, g.L / 2 - Math.abs(x)) * tg(g.aL)); if (g.forma === 'capsule') { const e = Math.max(0, Math.abs(x) - (g.L - g.W) / 2); return Math.sqrt(Math.max(0, g.RW * g.RW - e * e)) - (g.RW - g.c); } return Math.sqrt(Math.max(0, g.RL * g.RL - x * x)) - (g.RL - g.c); };
+    const seccion = (k, semi, zf, radio) => {
+      const [cx, cy] = pos0(k), n = 80, X = v => cx + v * esc, Y = v => cy - v * esc, top = Tt / 2 + pTip;
+      let cara = []; for (let i = 0; i <= n; i++) { const t = -semi + 2 * semi * i / n; cara.push([t, bh / 2 + Math.max(0, zf(t))]); }
+      const pts = a => a.map(([x, y]) => X(x).toFixed(1) + ',' + Y(y).toFixed(1)).join(' ');
+      let t = '';
+      // matriz (paredes) a ambos lados
+      t += `<rect x="${X(-semi - dw).toFixed(1)}" y="${Y(top).toFixed(1)}" width="${(dw * esc).toFixed(1)}" height="${(2 * top * esc).toFixed(1)}" fill="url(#rayado)" stroke="#6b7178"/>`;
+      t += `<rect x="${X(semi).toFixed(1)}" y="${Y(top).toFixed(1)}" width="${(dw * esc).toFixed(1)}" height="${(2 * top * esc).toFixed(1)}" fill="url(#rayado)" stroke="#6b7178"/>`;
+      // punzón superior e inferior (la cara de la punta es la superficie de la copa)
+      t += `<polygon points="${pts([[-semi, top], [semi, top]])} ${pts(cara.slice().reverse())}" fill="#c9cdd2" stroke="#3b4047" stroke-width="1.5"/>`;
+      t += `<polygon points="${pts([[-semi, -top], [semi, -top]])} ${pts(cara.slice().reverse().map(([x, y]) => [x, -y]))}" fill="#c9cdd2" stroke="#3b4047" stroke-width="1.5"/>`;
+      // comprimido
+      t += `<polygon points="${pts(cara)} ${pts(cara.slice().reverse().map(([x, y]) => [x, -y]))}" fill="#fff" stroke="#15171a" stroke-width="2"/>`;
+      t += L_(X(-semi - dw - 0.4), cy, X(semi + dw + 0.4), cy, { d: '8 3 2 3', c: '#9aa0a7' });
+      if (2 * semi * esc >= 110) t += T(X(0), Y(top) + 14, 'Punzón superior', { fs: 10.5, c: '#3b4047' }) + T(X(0), Y(-top) - 6, 'Punzón inferior', { fs: 10.5, c: '#3b4047' });
+      // cota de anchura, bajo el punzón inferior
+      const yb = Y(-top) + 9; t += L_(X(-semi), yb, X(semi), yb, { m: 1 });
+      t += T(X(0), yb + 15, `${f2(2 * semi)} mm`, { fs: 12 });
+      // cotas verticales: espesor total y banda (derecha), profundidad de copa (izquierda)
+      const xr = X(semi + dw) + 14;
+      if (Tt > 0 && bh > 0) {
+        t += L_(xr, Y(Tt / 2), xr, Y(-Tt / 2), { m: 1 }) + T(xr + 6, cy - 4, `${f3(Tt)}`, { a: 'start', fs: 11 }) + T(xr + 6, cy + 10, 'espesor', { a: 'start', fs: 10.5, c: '#6b7178' });
+        const xr2 = xr + 52; t += L_(xr2, Y(bh / 2), xr2, Y(-bh / 2), { m: 1 }) + T(xr2 + 6, cy - 4, `${f3(bh)}`, { a: 'start', fs: 11 }) + T(xr2 + 6, cy + 10, 'banda', { a: 'start', fs: 10.5, c: '#6b7178' });
+      }
+      if (g.c > 0) {
+        const xl = X(-semi - dw) - 12;
+        t += L_(xl, Y(bh / 2), xl, Y(bh / 2 + g.c), {}) + L_(xl - 4, Y(bh / 2), X(-semi), Y(bh / 2), { c: '#9aa0a7', d: '2 2' }) + L_(xl - 4, Y(bh / 2 + g.c), X(0), Y(bh / 2 + g.c), { c: '#9aa0a7', d: '2 2' });
+        t += T(xl - 4, Y(bh / 2 + g.c / 2) + 4, `c ${f3(g.c)}`, { a: 'end', fs: 11 });
+        t += T(X(0), y0(k) + 38, bis ? `Bisel ${nf(radio, 1)}°` : `R copa ${f2(radio)} mm`, { fs: 12, c: '#15171a' });
+      } else t += T(X(0), y0(k) + 38, 'Cara plana', { fs: 12, c: '#15171a' });
+      if (!bh) t += T(X(0), cy + 4, 'banda: se calcula en Resultados', { fs: 10.5, c: '#6b7178' });
       return t;
     };
-    let s = `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Planta y secciones del comprimido"><polygon points="${pl}" fill="#eef0f2" stroke="#3b4047" stroke-width="2"/>`;
-    s += `<text x="150" y="22" font-size="13" text-anchor="middle">Planta</text><text x="150" y="${cy + g.W / 2 * esc + 24}" font-size="12" text-anchor="middle">${nf(g.L, 2)} × ${nf(g.W, 2)} mm</text>`;
-    s += seccion(g.redonda ? 560 : 440, g.W / 2, zMenor, 'Sección por el eje menor', g.RW);
-    if (!g.redonda) s += seccion(730, g.L / 2, zMayor, 'Sección por el eje mayor', g.forma === 'capsule' ? g.RW : g.RL);
+    s += seccion('menor', g.W / 2, zMenor, bis ? g.aW : g.RW);
+    if (!redonda) s += seccion('mayor', g.L / 2, zMayor, bis ? g.aL : g.forma === 'capsule' ? g.RW : g.RL);
     return h('div', { class: 'dibujo', html: s + '</svg>' });
   }
 
@@ -795,27 +859,37 @@
     } catch (e) { return null; }
   }
   function editorUtillaje(u, titulo) {
-    const g = N.geometria(u);
+    const g = N.geometria(u), banda = bandaDe(u);
+    const dib = h('div', null, dibujoUtillaje(g, banda, u.forma, g.ok ? null : g.falta));
+    const redibujar = () => { const g2 = N.geometria(u); dib.replaceChildren(dibujoUtillaje(g2, banda, u.forma, g2.ok ? null : g2.falta)); };
+    const campoU = (etq, k, ayuda, ud) => campo(etq, u[k], ud || 'mm', v => { u[k] = v; }, ayuda, { oninput: e => { u[k] = lee(e.target.value); redibujar(); } });
     const sel = h('select', { onchange: e => { u.forma = e.target.value || undefined; guardar(); render(); } },
-      h('option', { value: '' }, '— elija —'),
-      [['round', 'Redondo'], ['capsule', 'Cápsula'], ['modcap', 'Cápsula modificada (óvalo de cuatro arcos)'], ['oblong', 'Oblongo (rectángulo con esquinas redondeadas)'], ['ellipse', 'Elíptico']].map(([v, t]) => h('option', { value: v, selected: u.forma === v }, t)));
+      h('option', { value: '' }, ''),
+      [['round', 'Redondo'], ['capsule', 'Cápsula'], ['oblong', 'Oblongo'], ['modcap', 'Cápsula modificada'], ['ellipse', 'Elíptico']].map(([v, t]) => h('option', { value: v, selected: u.forma === v }, t)));
     return h('div', { class: 'tarjeta' }, h('h3', { style: 'margin-top:0' }, titulo),
       h('label', { class: 'campo' }, h('span', null, 'Forma de la punta'), sel, h('span')),
-      campo(u.forma === 'round' ? 'Diámetro' : 'Anchura (eje menor)', u.D, 'mm', v => { u.D = v; }),
-      u.forma && u.forma !== 'round' ? campo('Longitud (eje mayor)', u.L, 'mm', v => { u.L = v; }) : null,
-      campo('Profundidad de copa', u.c, 'mm', v => { u.c = v; }, '0 para caras planas.'),
-      u.forma === 'oblong' ? campo('Radio de esquina', u.rc, 'mm', v => { u.rc = v; }) : null,
-      u.forma === 'modcap' ? [campo('Radio lateral', u.rSide, 'mm', v => { u.rSide = v; }, 'Radio de los lados, centrado sobre el eje menor.'), campo('Radio de extremo', u.rEnd, 'mm', v => { u.rEnd = v; }, 'Radio de los extremos, centrado sobre el eje mayor.')] : null,
-      u.forma && u.forma !== 'round' && u.forma !== 'capsule' ? [campo('Radio de copa del eje menor (del plano)', u.RW, 'mm', v => { u.RW = v; }, 'Opcional: sin profundidad de copa, se calcula de él; con ella, se comprueba.'), campo('Radio de copa del eje mayor (del plano)', u.RL, 'mm', v => { u.RL = v; }, 'Opcional: se comprueba frente a la profundidad.')] : null,
+      campoU(u.forma === 'round' ? 'Diámetro' : 'Anchura', 'D', u.forma === 'round' ? null : 'Eje menor del contorno.'),
+      u.forma && u.forma !== 'round' ? campoU('Longitud', 'L', 'Eje mayor del contorno.') : null,
+      h('label', { class: 'campo' }, h('span', null, 'Tipo de copa'), h('select', { onchange: e => { u.copa = e.target.value; guardar(); render(); } },
+        [['concava', 'Cóncava'], ['bisel', 'Plana con bisel']].map(([v, t]) => h('option', { value: v, selected: (u.copa || 'concava') === v }, t))), h('span')),
+      u.copa === 'bisel'
+        ? [campoU('Profundidad del bisel', 'c', 'Altura del bisel, del borde de la banda al plano central de la cara.'),
+          campoU(u.forma === 'round' || u.forma === 'capsule' || !u.forma ? 'Ángulo del bisel' : 'Ángulo del bisel, eje menor', 'aW', 'Ángulo del bisel medido desde el plano de la cara, según el plano del tooling.', '°'),
+          u.forma && u.forma !== 'round' && u.forma !== 'capsule' ? campoU('Ángulo del bisel, eje mayor', 'aL', 'Ángulo del bisel en los extremos, medido desde el plano de la cara.', '°') : null]
+        : campoU('Profundidad de copa', 'c', '0 para caras planas.'),
+      u.forma === 'modcap' || u.forma === 'oblong' ? [campoU('Radio lateral', 'rSide', 'Radio de los lados, centrado sobre el eje menor.'), campoU('Radio de extremo', 'rEnd', 'Radio de los extremos, centrado sobre el eje mayor.')] : null,
+      u.copa !== 'bisel' && u.forma && u.forma !== 'round' && u.forma !== 'capsule' ? [campoU('Radio de copa, eje menor', 'RW', 'Opcional: sin profundidad de copa, se calcula de él; con ella, se comprueba.'), campoU('Radio de copa, eje mayor', 'RL', 'Opcional: se comprueba frente a la profundidad.')] : null,
       g.ok ? (g.avisos || []).map(a => h('div', { class: 'aviso' }, a)) : null,
-      g.ok ? dibujoUtillaje(g, bandaDe(u)) : null,
+      dib,
       g.ok ? tablaR([
         filaR('Área de la cara', { v: g.A, origen: 'calculado', eq: 'geometría exacta del contorno' }, 'mm²'),
         filaR('Perímetro', { v: g.per, origen: 'calculado', eq: 'geometría exacta del contorno' }, 'mm'),
-        filaR('Volumen de una copa', { v: g.Vc, origen: 'calculado', eq: g.forma === 'round' ? 'casquete esférico: π·c·(3a² + c²)/6' : g.forma === 'capsule' ? 'casquetes esféricos + segmento circular × tramo recto' : 'copa de doble radio: arco de círculo en cada dirección, integrado' }, 'mm³', 2),
-        g.c > 0 ? filaR(g.redonda ? 'Radio de la copa' : 'Radio de copa, eje menor', { v: g.RW, origen: 'calculado', eq: 'R = (b² + c²)/(2c), b = semieje menor' }, 'mm') : null,
-        g.c > 0 && !g.redonda ? filaR('Radio de copa, eje mayor', { v: g.RL, origen: 'calculado', eq: g.forma === 'capsule' ? 'cápsula: extremos esféricos del mismo radio y tramo central recto' : 'R = (a² + c²)/(2c), a = semieje mayor' }, 'mm') : null])
-        : h('p', { class: 'vacio-txt' }, 'Falta: ' + g.falta.join(', ') + '.'));
+        filaR('Volumen de una copa', { v: g.Vc, origen: 'calculado', eq: g.copa === 'bisel' ? 'cara plana con bisel: integración numérica del perfil' : g.forma === 'round' ? 'casquete esférico: π·c·(3a² + c²)/6' : g.forma === 'capsule' ? 'casquetes esféricos + segmento circular × tramo recto' : 'copa de doble radio: arco de círculo en cada dirección, integrado' }, 'mm³', 2),
+        g.c > 0 && g.copa === 'bisel' ? filaR(g.redonda ? 'Anchura del bisel' : 'Anchura del bisel, eje menor', { v: g.wW, origen: 'calculado', eq: 'w = c / tan(ángulo)' }, 'mm', 3) : null,
+        g.c > 0 && g.copa === 'bisel' && !g.redonda ? filaR('Anchura del bisel, eje mayor', { v: g.wL, origen: 'calculado', eq: 'w = c / tan(ángulo)' }, 'mm', 3) : null,
+        g.c > 0 && g.copa !== 'bisel' ? filaR(g.redonda ? 'Radio de la copa' : 'Radio de copa, eje menor', { v: g.RW, origen: 'calculado', eq: 'R = (b² + c²)/(2c), b = semieje menor' }, 'mm') : null,
+        g.c > 0 && g.copa !== 'bisel' && !g.redonda ? filaR('Radio de copa, eje mayor', { v: g.RL, origen: 'calculado', eq: g.forma === 'capsule' ? 'cápsula: extremos esféricos del mismo radio y tramo central recto' : 'R = (a² + c²)/(2c), a = semieje mayor' }, 'mm') : null])
+        : null);
   }
   function paso4() {
     if (!S.tipo) return [h('h2', null, 'Tooling'), h('div', { class: 'aviso' }, 'Falta el tipo de comprimido (paso 1).')];
@@ -1337,10 +1411,16 @@
         paso < PASOS.length ? h('button', { class: 'prim', onclick: () => { paso++; render(); window.scrollTo(0, 0); } }, PASOS[paso] + ' →') : h('span')));
     }
     app.append(cab, h('div', { class: 'cuerpo' }, pasos, h('main', { class: 'principal' }, cont)));
+    app.querySelectorAll('.principal figure.fig').forEach(f => { if (!f.parentElement.classList.contains('graficos')) { const g = h('div', { class: 'graficos' }); f.replaceWith(g); g.append(f); } });
     aViñetas(app.querySelector('.principal'));
     const fijar = () => { document.documentElement.style.setProperty('--cabH', cab.offsetHeight + 'px'); const t = app.querySelector('.principal > h2'); document.documentElement.style.setProperty('--h2H', (t ? t.offsetHeight : 0) + 'px'); };
     fijar(); requestAnimationFrame(fijar);
   }
+  let tRedim = null, anchoPrevio = document.documentElement.clientWidth;
+  window.addEventListener('resize', () => { clearTimeout(tRedim); tRedim = setTimeout(() => {
+    const w = document.documentElement.clientWidth; if (w === anchoPrevio) return; anchoPrevio = w;
+    const a = document.activeElement; if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
+    const y = window.scrollY; render(); window.scrollTo(0, y); }, 150); });
   /* Puente para la app de escritorio (src/main.ts): guardar y abrir proyectos en la base local. */
   window.SimcompV2 = {
     exportar: () => JSON.stringify({ formato: 'simcomp-v2', proyecto: S, propios }),

@@ -17,7 +17,7 @@
   const VACIO = motivo => ({ v: null, origen: 'vacio', motivo });
 
   /* ---------------- Geometría del tooling (relaciones geométricas exactas) ----------------
-     Formas: round, capsule, oblong, ellipse. La copa es un perfil de arco de círculo de profundidad c.
+     Formas: round, capsule, oblong (óvalo de cuatro arcos), modcap, ellipse. La copa es un perfil de arco de círculo de profundidad c.
      Redonda: casquete esférico. Cápsula: casquete + segmento cilíndrico. Óvalo y elipse: integración numérica
      del mismo perfil en función de la distancia al borde. */
   function bisect(f, a, b, n = 60) {
@@ -40,11 +40,13 @@
     if (!forma) falta.push('forma del punzón');
     if (!pos(u && u.D)) falta.push(forma === 'round' ? 'diámetro' : 'eje menor (anchura)');
     if (forma && forma !== 'round' && !pos(u.L)) falta.push('eje mayor (longitud)');
-    if (u && !(esNum(u.c) && u.c >= 0) && pos(u.RW) && pos(u.D) && u.RW > u.D / 2) u = Object.assign({}, u, { c: u.RW - Math.sqrt(u.RW * u.RW - u.D * u.D / 4) });
-    if (!(u && esNum(u.c) && u.c >= 0)) falta.push('profundidad de copa (0 si es plana) o radio de copa del eje menor');
-    if (forma === 'oblong' && !(esNum(u.rc) && u.rc >= 0)) falta.push('radio de esquina');
-    if (forma === 'modcap' && !pos(u.rSide)) falta.push('radio lateral');
-    if (forma === 'modcap' && !pos(u.rEnd)) falta.push('radio de extremo');
+    if (u && u.copa !== 'bisel' && !(esNum(u.c) && u.c >= 0) && pos(u.RW) && pos(u.D) && u.RW > u.D / 2) u = Object.assign({}, u, { c: u.RW - Math.sqrt(u.RW * u.RW - u.D * u.D / 4) });
+    const bisel = u && u.copa === 'bisel';
+    if (!(u && esNum(u.c) && u.c >= 0)) falta.push(bisel ? 'profundidad del bisel' : 'profundidad de copa (0 si es plana) o radio de copa del eje menor');
+    if (bisel && !(u.aW > 0 && u.aW < 90)) falta.push(forma === 'round' ? 'ángulo del bisel' : 'ángulo del bisel en el eje menor');
+    if (bisel && forma && forma !== 'round' && !(u.aL > 0 && u.aL < 90)) falta.push('ángulo del bisel en el eje mayor');
+    if ((forma === 'modcap' || forma === 'oblong') && !pos(u.rSide)) falta.push('radio lateral');
+    if ((forma === 'modcap' || forma === 'oblong') && !pos(u.rEnd)) falta.push('radio de extremo');
     if (falta.length) return { ok: false, falta };
     const W = u.D, L = forma === 'round' ? W : u.L;
     if (L < W) return { ok: false, falta: ['el eje mayor debe ser igual o mayor que el menor'] };
@@ -66,8 +68,8 @@
       const q = [];
       if (forma === 'ellipse') {
         for (let i = 0; i <= 180; i++) { const t = Math.PI / 2 * i / 180; q.push([a * Math.cos(t), b * Math.sin(t)]); }
-      } else if (forma === 'modcap') {
-        /* Cápsula modificada (óvalo de cuatro arcos): lados en arco de radio lateral Rs centrado en el eje menor; extremos en arco
+      } else if (forma === 'modcap' || forma === 'oblong') {
+        /* Oblongo y cápsula modificada (óvalo de cuatro arcos, extremos menos curvados que una elipse): lados en arco de radio lateral Rs centrado en el eje menor; extremos en arco
            de radio Re centrado en el eje mayor. Geometría exacta; si los radios no cierran un contorno tangente, no se calcula. */
         const Rs = u.rSide, Re = u.rEnd, RsMin = (a * a + b * b) / (2 * b);
         if (!(Rs > RsMin)) return { ok: false, falta: [`el radio lateral debe superar ${RsMin.toFixed(2).replace(".", ",")} mm para que el contorno alcance el eje mayor`] };
@@ -107,10 +109,33 @@
         Vc *= 4;
       }
     }
+    /* Cara plana con bisel (flat-face bevel edge, Natoli 2008, tabla 2 y fig. de configuraciones de copa): en cada eje, el bisel
+       sube desde el borde con el ángulo del plano (medido desde el plano de la cara) hasta la profundidad c y el centro es plano.
+       Anchura del bisel w = c/tan(ángulo). Entre ejes, la anchura del bisel se interpola de forma elíptica en la dirección
+       polar (construcción geométrica declarada); el volumen se integra numéricamente: V = ∫θ∫ρ min(c, (r − ρ)·c/w(θ)) ρ dρ dθ. */
+    let wW = null, wL = null;
+    if (bisel) {
+      const ang = forma === 'round' || forma === 'capsule' ? [u.aW, u.aW] : [u.aW, u.aL];
+      wW = c > 0 ? c / Math.tan(ang[0] * Math.PI / 180) : 0; wL = c > 0 ? c / Math.tan(ang[1] * Math.PI / 180) : 0;
+      if (c > 0 && wW > b) return { ok: false, falta: [`con ese ángulo el bisel del eje menor (${wW.toFixed(2).replace('.', ',')} mm) supera la semianchura: aumente el ángulo o reduzca la profundidad`] };
+      if (c > 0 && wL > a) return { ok: false, falta: [`con ese ángulo el bisel del eje mayor (${wL.toFixed(2).replace('.', ',')} mm) supera el semieje mayor`] };
+      Vc = 0;
+      if (c > 0) {
+        const pol = q0.map(([x, y]) => [Math.atan2(y, x), Math.hypot(x, y)]).sort((m, n) => m[0] - n[0]);
+        const rho = th => { let i = 1; while (i < pol.length - 1 && pol[i][0] < th) i++; const [t0, r0] = pol[i - 1], [t1, r1] = pol[i]; return t1 > t0 ? r0 + (r1 - r0) * (th - t0) / (t1 - t0) : r1; };
+        const n = 720, m = 200;
+        for (let i = 0; i < n; i++) {
+          const th = (i + 0.5) / n * Math.PI / 2, r = rho(th), w = 1 / Math.hypot(Math.cos(th) / wL, Math.sin(th) / wW);
+          let acc = 0; for (let j = 0; j < m; j++) { const p = (j + 0.5) / m * r; acc += Math.min(c, (r - p) * c / w) * p * (r / m); }
+          Vc += acc * (Math.PI / 2 / n);
+        }
+        Vc *= 4;
+      }
+    }
     const RW = c > 0 ? (b * b + c * c) / (2 * c) : Infinity, RL = c > 0 ? (forma === 'capsule' ? RW : (a * a + c * c) / (2 * c)) : Infinity;
     // contorno completo (cuatro cuadrantes) para dibujar la planta
     const cont = q0 ? [...q0, ...q0.slice().reverse().map(([x, y]) => [-x, y]), ...q0.map(([x, y]) => [-x, -y]), ...q0.slice().reverse().map(([x, y]) => [x, -y])] : [];
-    return { ok: true, forma, W, L, c, Rc, RW, RL, A, per, Vc, Dh: 4 * A / per, contorno: cont, redonda: forma === 'round', avisos: copaAvisos(u, c, b, a, forma) };
+    return { ok: true, forma, copa: bisel ? 'bisel' : 'concava', aW: bisel ? u.aW : null, aL: bisel ? (forma === 'round' || forma === 'capsule' ? u.aW : u.aL) : null, wW, wL, W, L, c, Rc: bisel ? Infinity : Rc, RW: bisel ? null : RW, RL: bisel ? null : RL, A, per, Vc, Dh: 4 * A / per, contorno: cont, redonda: forma === 'round', avisos: bisel ? [] : copaAvisos(u, c, b, a, forma) };
   }
 
   /* ---------------- Mezcla ----------------
@@ -229,7 +254,8 @@
   function fuerzaRotura(sig, g, t, W) {
     if (!pos(sig)) return VACIO('Falta la resistencia a la tracción.');
     if (!g || !g.ok) return VACIO('Falta la geometría del tooling.');
-    if (g.forma === 'capsule' || g.forma === 'oblong') {
+    if (g.copa === 'bisel' && g.c > 0) return VACIO('Sin ecuación publicada verificada para caras planas con bisel (Pitt et al., 1988, y Pitt y Heasley, 2013, son para caras cóncavas).');
+    if (g.forma === 'capsule') {
       const k = 2.84 * t / g.W - 0.126 * t / W + 3.15 * W / g.W + 0.01;
       return R(sig * Math.PI * g.W * g.W * k / 10 * 1.5, 'calculado', 'F = σt · π · d² · k / (10 · 2/3), d = anchura (Pitt y Heasley, 2013)', ['pittheasley2013']);
     }
@@ -243,12 +269,13 @@
   }
   function tensionDesdeFuerza(F, g, t, W) {
     if (!pos(F) || !pos(t) || !g || !g.ok) return VACIO('Faltan datos.');
-    if (g.forma === 'capsule' || g.forma === 'oblong') {
+    if (g.copa === 'bisel' && g.c > 0) return VACIO('Sin ecuación publicada verificada para caras planas con bisel (Pitt et al., 1988, y Pitt y Heasley, 2013, son para caras cóncavas).');
+    if (g.forma === 'capsule') {
       const k = 2.84 * t / g.W - 0.126 * t / W + 3.15 * W / g.W + 0.01;
       return R((2 / 3) * 10 * F / (Math.PI * g.W * g.W) / k, 'calculado', 'σt = (2/3)·10F/(π·d²·k), d = anchura', ['pittheasley2013']);
     }
-    if (g.forma === 'modcap') {
-      // Cápsula modificada: comprimido alargado de caras convexas; la ecuación de Pitt y Heasley (2013) usa solo espesor total,
+    if (g.forma === 'modcap' || g.forma === 'oblong') {
+      // Oblongo y cápsula modificada: comprimido alargado de caras convexas; la ecuación de Pitt y Heasley (2013) usa solo espesor total,
       // banda y anchura, no el radio de la copa. Su validación experimental fue con copa de radio único: se declara.
       const k = 2.84 * t / g.W - 0.126 * t / W + 3.15 * W / g.W + 0.01;
       return R((2 / 3) * 10 * F / (Math.PI * g.W * g.W) / k, 'calculado', 'σt = (2/3)·10F/(π·d²·k), d = anchura (Pitt y Heasley, 2013, para comprimidos alargados convexos). La copa compuesta de dos radios no forma parte de su validación y el factor 2/3 es exacto solo para razones longitud/anchura grandes (Razavi, 2017).', ['pittheasley2013', 'razavi2017']);

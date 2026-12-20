@@ -182,7 +182,7 @@
       const r0 = E.filas.length + 1;
       e.filas.forEach(([P, m, t, F, Fej], j) => {
         const r = r0 + j;
-        const sig = e.g.redonda && e.g.c === 0 ? `2*D${r}/(PI()*$J$3*C${r})` : (e.g.redonda ? `10*D${r}/(PI()*$J$3^2*(2.84*C${r}/$J$3-0.126*C${r}/E${r}+3.15*E${r}/$J$3+0.01))` : (e.g.forma === 'capsule' || e.g.forma === 'oblong') ? `(2/3)*10*D${r}/(PI()*$J$3^2*(2.84*C${r}/$J$3-0.126*C${r}/E${r}+3.15*E${r}/$J$3+0.01))` : '"sin ecuación validada"');
+        const sig = e.g.copa === 'bisel' && e.g.c > 0 ? '"sin ecuación validada"' : e.g.redonda && e.g.c === 0 ? `2*D${r}/(PI()*$J$3*C${r})` : (e.g.redonda ? `10*D${r}/(PI()*$J$3^2*(2.84*C${r}/$J$3-0.126*C${r}/E${r}+3.15*E${r}/$J$3+0.01))` : (e.g.forma === 'capsule' || e.g.forma === 'oblong') ? `(2/3)*10*D${r}/(PI()*$J$3^2*(2.84*C${r}/$J$3-0.126*C${r}/E${r}+3.15*E${r}/$J$3+0.01))` : '"sin ecuación validada"');
         E.fila([{ v: P, u: true }, { v: m, u: true }, { v: t, u: true }, { v: F, u: true }, { f: `C${r}-2*$H$3` }, { f: `B${r}/$B$3/($D$3*E${r}+2*$F$3)` }, { f: `1-F${r}` }, { f: `LN(1/(1-F${r}))` }, { f: sig }].concat(Fej > 0 ? [{ v: Fej, u: true }, { f: `J${r}/($L$3*E${r})` }] : []));
       });
       const r1 = r0 + e.filas.length - 1;

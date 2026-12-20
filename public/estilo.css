@@ -127,7 +127,7 @@ td.eq { color: var(--suave); font-size: .92rem; }
 @media (max-width: 600px) { .barra { grid-template-columns: 1fr; } .bv { text-align: left; } }
 table.riesgos td { vertical-align: top; }
 table.riesgos .estado { color: #fff; border-radius: 4px; padding: 2px 8px; white-space: nowrap; font-size: .9em; }
-.dibujo svg { width: 100%; max-width: 1100px; height: auto; }
+.dibujo svg { width: 100%; max-width: none; height: auto; }
 
 /* Títulos fijos al desplazarse; sin descripciones bajo los títulos (petición del usuario). */
 .principal > h2 { position: sticky; top: var(--cabH, 3.5rem); z-index: 6; background: var(--fondo); margin: 0; padding: .7rem 0 .6rem; }
@@ -597,3 +597,8 @@ table.tcomp .c-suma { white-space: nowrap; }
   .tarjeta { padding-left: 1rem !important; padding-right: 1rem !important; }
   .tarjeta > h3 { margin-left: -1rem !important; margin-right: -1rem !important; padding-left: 1rem !important; padding-right: 1rem !important; }
 }
+
+/* Gráficos al ancho de su columna (anchoGrafico en interfaz.js usa la misma rejilla) */
+.grafico { max-width: none !important; width: 100%; }
+.graficos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); }
+.graficos > .ancha { grid-column: 1 / -1; }
